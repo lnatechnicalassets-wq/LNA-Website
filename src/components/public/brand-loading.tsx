@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import styles from "./brand-loading.module.css";
 
 type BrandLoadingProps = {
@@ -11,7 +12,14 @@ type BrandLoadingProps = {
   initial?: boolean;
 };
 
-export function BrandLoading({ name, message, logo, initial = false }: BrandLoadingProps) {
+export function BrandLoading(props: BrandLoadingProps) {
+  const pathname = usePathname();
+  if (!pathname || pathname === "/admin" || pathname.startsWith("/admin/")) return null;
+
+  return <PublicBrandLoading {...props} />;
+}
+
+function PublicBrandLoading({ name, message, logo, initial = false }: BrandLoadingProps) {
   const [openingFinished, setOpeningFinished] = useState(false);
 
   useEffect(() => {

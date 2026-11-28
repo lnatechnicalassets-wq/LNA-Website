@@ -1,6 +1,10 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrandLoading } from "./brand-loading";
+
+let pathname: string | null = "/";
+
+vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 const props = {
   name: "Lead Nation Academy",
@@ -9,7 +13,33 @@ const props = {
 };
 
 describe("BrandLoading", () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    pathname = "/";
+  });
+
+  it.each(["/admin", "/admin/login", "/admin/enrollments", null])(
+    "does not render branded loading on %s",
+    (route) => {
+      pathname = route;
+      const { container } = render(<BrandLoading {...props} initial />);
+      expect(container.querySelector("#lna-opening-screen")).toBeNull();
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(container.querySelector("img")).toBeNull();
+      cleanup();
+      render(<BrandLoading {...props} />);
+      expect(screen.queryByRole("status")).toBeNull();
+    }
+  );
+
+  it("removes the branded loader when entering an admin route", () => {
+    const { rerender } = render(<BrandLoading {...props} initial />);
+    expect(screen.getByRole("status")).toBeDefined();
+    pathname = "/admin/account";
+    rerender(<BrandLoading {...props} initial />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 
   it("keeps the route loader visible while the destination is pending", () => {
     render(<BrandLoading {...props} />);

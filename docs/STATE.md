@@ -2,7 +2,11 @@
 
 **Last Updated:** 28 November 2026
 
-## Branded opening and route loading (local patch)
+## PL-03: Public preloader admin isolation (patch prepared)
+
+Baseline `24843e5`, branch `perf/homepage-partners-streaming`. Owner requested public-only branded loading. `BrandLoading` now gates by pathname, including the root opening and shared route fallback; `src/app/admin/loading.tsx` uses the existing neutral `AdminStatusNotice`. Added route isolation cases to `brand-loading.test.tsx`. Existing logo, animation and public loading remain unchanged. Patch applicability checked against the source archive; focused tests, lint, TypeScript, build and Preview remain pending on the pinned toolchain. Owner commit pending. Next: PL-04 public route loading behavior after PL-03 verification. D74 acceptance remains NOT RUN.
+
+## Branded opening and route loading (V1 historical baseline)
 
 The opening screen uses the original LNA logo, fills its artwork, and reveals the hydrated page after a 480 ms opening beat (zero for reduced motion). Route-level `loading.tsx` fallbacks cover pending public, program, enrollment, and admin navigation, and leave immediately when the destination resolves. The opening layer has a no-JavaScript escape and a reduced-motion state. This local patch does not claim deployment or cover nonblocking background fetches on a page already shown. The homepage hero stays static-first; secondary sections continue streaming below it. Verify navigation visually in Preview and compare Core Web Vitals before release. Email remains the next operational task.
 

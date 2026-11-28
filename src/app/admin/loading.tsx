@@ -1,13 +1,10 @@
-import { BrandLoading } from "@/components/public/brand-loading";
+import { AdminStatusNotice } from "@/components/admin/admin-patterns";
 import { loadingContent } from "@/lib/content/loading";
-import { getOrganizationConfig } from "@/lib/content/organization";
 
 export default function Loading() {
   return (
-    <BrandLoading
-      name={getOrganizationConfig().name}
-      message={loadingContent.admin}
-      logo={loadingContent.logo}
-    />
+    <div className="mx-auto max-w-7xl p-6">
+      <AdminStatusNotice tone="loading" message={loadingContent.admin} />
+    </div>
   );
 }
