@@ -1,5 +1,10 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+### PL-04 - Public route loading coverage (D74)
+- Reused BrandLoading for the existing enrollment, status and news page Suspense fallbacks. Root and course/enrollment route boundaries remain unchanged; homepage streaming skeletons and auth/admin behavior are preserved.
+- Files: src/app/enroll/page.tsx, src/app/status/page.tsx, src/app/news/page.tsx. PL-03 focused tests (7/7), typecheck, lint and build passed locally per owner output; browser acceptance remains unconfirmed.
+- PL-04 implementation pending local tests, build and Preview; next: PL-05 centralized operation loading controller after acceptance.
+
 **Last Updated:** 28 November 2026
 
 ## PL-03: Public preloader admin isolation (patch prepared)
