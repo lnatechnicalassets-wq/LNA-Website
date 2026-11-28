@@ -1,5 +1,10 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+### PL-05 - Centralized public operation loading (D74)
+- Added PublicLoadingProvider and usePublicLoading with explicit start/release and run/finally APIs, independent concurrent operation tokens and pathname isolation. Mounted in root layout around PublicShell; no automatic fetch interception or operation callers yet.
+- Files: src/app/layout.tsx, src/components/public/public-loading-controller.tsx and its focused test. Existing opening and route loaders remain unchanged.
+- PL-04 local verification not supplied. PL-05 patch prepared; focused runtime tests, typecheck, lint, build and Preview pending. Next: PL-06 application submission integration after verification; blocking interaction accessibility and timing must be verified before enabling real callers. D74 acceptance remains NOT RUN.
+
 ### PL-04 - Public route loading coverage (D74)
 - Reused BrandLoading for the existing enrollment, status and news page Suspense fallbacks. Root and course/enrollment route boundaries remain unchanged; homepage streaming skeletons and auth/admin behavior are preserved.
 - Files: src/app/enroll/page.tsx, src/app/status/page.tsx, src/app/news/page.tsx. PL-03 focused tests (7/7), typecheck, lint and build passed locally per owner output; browser acceptance remains unconfirmed.
