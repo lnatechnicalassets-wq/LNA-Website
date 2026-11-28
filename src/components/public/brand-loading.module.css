@@ -61,3 +61,11 @@
     transition: none;
   }
 }
+
+.slow {
+  position: absolute;
+  top: calc(50% + clamp(5rem, 13vw, 7rem));
+  inset-inline: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+}

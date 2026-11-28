@@ -6,6 +6,10 @@ import { getPublicPartners } from "@/server/catalog/partners";
 import { getPublicCatalogFromSupabase } from "@/server/enrollment/service";
 import { hasConfiguredSupabaseServerEnv } from "@/server/supabase/clients";
 
+vi.mock("@/components/public/public-loading-controller", () => ({
+  usePublicLoading: () => ({ start: () => () => {} }),
+}));
+
 vi.mock("@/server/catalog/visibility", () => ({
   getArchivedCatalogSlugs: async () => ({ courses: new Set(), batches: new Set() }),
 }));

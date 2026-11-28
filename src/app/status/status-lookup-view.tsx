@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { usePublicLoading } from "@/components/public/public-loading-controller";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -18,6 +19,8 @@ const buttonClass =
   "min-h-11 rounded-lg bg-[#086477] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]";
 export function StatusLookupView({ enabled = false }: { enabled?: boolean }) {
   const params = useSearchParams();
+  const { start } = usePublicLoading();
+  const submitting = useRef(false);
   const [reference, setReference] = useState(params.get("ref") ?? "");
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
@@ -38,7 +41,7 @@ export function StatusLookupView({ enabled = false }: { enabled?: boolean }) {
   }, []);
 
   async function submit(action: "request" | "redeem") {
-    if (pending || !enabled) return;
+    if (submitting.current || pending || !enabled) return;
     const input = recoveryRequestSchema.safeParse(
       action === "request" ? { action, email, reference } : { action, token }
     );
@@ -46,6 +49,8 @@ export function StatusLookupView({ enabled = false }: { enabled?: boolean }) {
       setError("Enter a valid email and, if supplied, LNA Application ID.");
       return;
     }
+    submitting.current = true;
+    const finish = start(action === "request" ? "Sending your secure link" : "Checking your application");
     setPending(true);
     setError("");
     setMessage("");
@@ -73,6 +78,8 @@ export function StatusLookupView({ enabled = false }: { enabled?: boolean }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Try again later.");
     } finally {
+      submitting.current = false;
+      finish();
       setPending(false);
     }
   }

@@ -1,8 +1,20 @@
 import React from "react";
-import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render as testingRender, screen, fireEvent, act } from "@testing-library/react";
+import { PublicLoadingProvider } from "@/components/public/public-loading-controller";
+import { submitContactInquiry } from "@/server/actions/contact";
 import { ContactSection } from "./contact-section";
 import { ContactConfig } from "@/lib/content";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("@/server/actions/contact", () => ({ submitContactInquiry: vi.fn() }));
+function render(ui: React.ReactElement) {
+  return testingRender(ui, { wrapper: ({ children }) => (
+    <PublicLoadingProvider name="LNA" logo="/images/brand/logo.png" message="Loading">
+      {children}
+    </PublicLoadingProvider>
+  ) });
+}
 
 const mockContactConfig: ContactConfig = {
   eyebrow: "CONTACT US",
@@ -59,6 +71,18 @@ const mockContactConfig: ContactConfig = {
 };
 
 describe("ContactSection (Section 7: Contact Us)", () => {
+  it("shows the branded overlay for slow contact submissions and recovers from rejection", async () => {
+    let reject!: (reason: Error) => void;
+    vi.mocked(submitContactInquiry).mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+    render(<ContactSection config={mockContactConfig} />);
+    const button = screen.getByRole("button", { name: /send message/i });
+    fireEvent.submit(button.closest("form")!);
+    await screen.findByText(/Sending your message/);
+    await act(async () => { reject(new Error("Network unavailable")); });
+    expect(screen.getByRole("alert").textContent).toContain("Unable to send your message");
+    expect(screen.queryByText(/Sending your message/)).toBeNull();
+  });
+
   it("renders 3 distinct zones: intro & shortcuts, contact form, and contact info panel", () => {
     render(<ContactSection config={mockContactConfig} />);
 

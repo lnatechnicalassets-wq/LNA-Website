@@ -1,5 +1,9 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+### PL-07 through PL-10 - Consolidated public operation loading (D74)
+- Integrated status recovery and contact inquiry operations with public loading tokens, synchronous guards and finally cleanup. Operation overlay waits 180 ms before display; slow requests show guidance after 8 seconds. Existing route and opening loaders, logo, admin exclusion and streaming skeletons retained. No forced retry or timeout on financial operations.
+- No new compact loader designs. PL-06 and final patch local verification and browser acceptance pending; D74 remains NOT RUN.
+
 ### PL-06 - Enrollment operation loading (D74)
 - PL-03 through PL-05 focused tests, typecheck, lint and builds passed per owner terminal output (latest 11/11 focused tests); browser acceptance and Git checkpoints unconfirmed.
 - Connected validated enrollment submissions and checkout retry to public loading tokens with finally cleanup and a synchronous duplicate-request guard. Public shell is inert during active operation; existing validation, payloads and redirect logic unchanged. Added enrollment regression coverage.

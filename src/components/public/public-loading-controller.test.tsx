@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PublicLoadingProvider, usePublicLoading } from "./public-loading-controller";
 
@@ -24,7 +24,7 @@ describe("PublicLoadingProvider", () => {
     pathname = "/enroll";
   });
 
-  it("keeps loading until all operations finish; release is idempotent", () => {
+  it("keeps loading until all operations finish; release is idempotent", async () => {
     render(tree());
     let first!: () => void;
     let second!: () => void;
@@ -32,10 +32,17 @@ describe("PublicLoadingProvider", () => {
       first = controller.start("First");
       second = controller.start("Second");
     });
-    expect(screen.getByRole("status").textContent).toContain("Second");
+    expect(screen.queryByRole("status")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Second"));
     act(() => { second(); second(); });
     expect(screen.getByRole("status").textContent).toContain("First");
     act(() => first());
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("does not flash for an operation completed before the reveal delay", () => {
+    render(tree());
+    act(() => { controller.start()(); });
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -56,11 +63,11 @@ describe("PublicLoadingProvider", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("does not show branded loading in admin and clears abandoned public operations", () => {
+  it("does not show branded loading in admin and clears abandoned public operations", async () => {
     const { rerender } = render(tree());
     let finish!: () => void;
     act(() => { finish = controller.start(); });
-    expect(screen.getByRole("status")).toBeDefined();
+    await waitFor(() => expect(screen.getByRole("status")).toBeDefined());
     pathname = "/admin/login";
     rerender(tree());
     act(() => { controller.start(); });

@@ -454,7 +454,7 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     });
     const button = screen.getByRole("button", { name: /Continue to bKash Checkout/i });
     fireEvent.click(button);
-    expect(screen.getByRole("status").textContent).toContain("Submitting your application");
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Submitting your application"));
     expect(button.closest("[inert]")).not.toBeNull();
     fireEvent.click(button);
     expect(startSpy).toHaveBeenCalledTimes(1);

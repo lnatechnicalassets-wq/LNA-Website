@@ -14,6 +14,7 @@ import {
 import { ContactCategoryOption } from "@/lib/content";
 import { submitContactInquiry } from "@/server/actions/contact";
 import { type ContactFormState } from "@/lib/contact-types";
+import { usePublicLoading } from "@/components/public/public-loading-controller";
 import { cn } from "@/lib/utils";
 
 interface ContactFormProps {
@@ -29,6 +30,8 @@ export function ContactForm({
   onCategoryChange,
   formRef: externalFormRef,
 }: ContactFormProps) {
+  const { start } = usePublicLoading();
+  const submitting = React.useRef(false);
   const [isPending, startTransition] = useTransition();
   const [formState, setFormState] = useState<ContactFormState | null>(null);
 
@@ -49,16 +52,22 @@ export function ContactForm({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting.current || isPending) return;
     const formData = new FormData(e.currentTarget);
     formData.set("category", selectedCategory);
 
+    submitting.current = true;
+    const finish = start("Sending your message");
     startTransition(async () => {
-      const result = await submitContactInquiry({ success: false }, formData);
-      setFormState(result);
-
-      if (result.success) {
-        // Clear message upon successful transmission, keep contact coordinates for convenience
-        setMessage("");
+      try {
+        const result = await submitContactInquiry({ success: false }, formData);
+        setFormState(result);
+        if (result.success) setMessage("");
+      } catch {
+        setFormState({ success: false, error: "Unable to send your message. Please try again later." });
+      } finally {
+        submitting.current = false;
+        finish();
       }
     });
   };

@@ -64,12 +64,39 @@ export function PublicLoadingProvider({
   const active = [...operations.values()].filter((entry) => entry.pathname === publicPath);
   const current = active[active.length - 1];
 
+  const busy = Boolean(current);
+  const [displayPath, setDisplayPath] = useState<string | null>(null);
+  const [slowPath, setSlowPath] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!busy || !publicPath) {
+      setDisplayPath(null);
+      setSlowPath(null);
+      return;
+    }
+    const reveal = window.setTimeout(() => setDisplayPath(publicPath), 180);
+    const slow = window.setTimeout(() => setSlowPath(publicPath), 8000);
+    return () => {
+      window.clearTimeout(reveal);
+      window.clearTimeout(slow);
+      setDisplayPath(null);
+      setSlowPath(null);
+    };
+  }, [busy, publicPath]);
+
   return (
     <LoadingContext.Provider value={controller}>
-      <div style={{ display: "contents" }} inert={Boolean(current)}>
+      <div style={{ display: "contents" }} inert={busy}>
         {children}
       </div>
-      {current && <BrandLoading name={name} logo={logo} message={current.message || message} />}
+      {current && displayPath === publicPath && (
+        <BrandLoading
+          name={name}
+          logo={logo}
+          message={current.message || message}
+          slow={slowPath === publicPath}
+        />
+      )}
     </LoadingContext.Provider>
   );
 }

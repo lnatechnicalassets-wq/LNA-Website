@@ -10,6 +10,7 @@ type BrandLoadingProps = {
   message: string;
   logo: string;
   initial?: boolean;
+  slow?: boolean;
 };
 
 export function BrandLoading(props: BrandLoadingProps) {
@@ -19,7 +20,7 @@ export function BrandLoading(props: BrandLoadingProps) {
   return <PublicBrandLoading {...props} />;
 }
 
-function PublicBrandLoading({ name, message, logo, initial = false }: BrandLoadingProps) {
+function PublicBrandLoading({ name, message, logo, initial = false, slow = false }: BrandLoadingProps) {
   const [openingFinished, setOpeningFinished] = useState(false);
 
   useEffect(() => {
@@ -59,6 +60,9 @@ function PublicBrandLoading({ name, message, logo, initial = false }: BrandLoadi
           priority={initial}
         />
       </div>
+      {slow && (
+        <p className={styles.slow}>Still processing. Please do not submit again.</p>
+      )}
       <span className="sr-only">
         {name}. {message}.
       </span>
