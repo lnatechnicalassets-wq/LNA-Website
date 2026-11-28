@@ -3,22 +3,19 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { MtoCampaign } from "@/lib/content/mto-campaign";
 import styles from "./mto-campaign-hero.module.css";
 
 export function MtoCampaignHero({
   campaign,
   framing,
-  rotation,
 }: {
   campaign: MtoCampaign;
   framing: Record<string, { width: number; height: number; offset: number; center: number }>;
-  rotation: { start: string; stop: string };
 }) {
   const [selection, setSelection] = useState({ active: 0, requested: 0, previous: -1, turn: 0 });
-  const [rotationEnabled, setRotationEnabled] = useState(true);
-  const [hovered, setHovered] = useState(false);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
   const [pageVisible, setPageVisible] = useState(false);
   const [stageVisible, setStageVisible] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -35,7 +32,7 @@ export function MtoCampaignHero({
   const nextIndex = (activeIndex + 1) % mentors.length;
   const firstSettled = loadedPortraits.includes(0) || failedPortraits.includes(0);
   const waitingForPortrait = requestedIndex !== activeIndex;
-  const rotating = rotationEnabled && pageVisible && stageVisible && !hovered && !reducedMotion;
+  const rotating = pageVisible && stageVisible && !keyboardFocused && !reducedMotion;
 
   useEffect(() => {
     const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -148,12 +145,9 @@ export function MtoCampaignHero({
         role="group"
         aria-roledescription="carousel"
         aria-label={campaign.carouselLabel}
-        onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") setHovered(true);
-        }}
-        onPointerLeave={() => setHovered(false)}
-        onFocus={(event) => {
-          if (event.target.matches(":focus-visible")) setRotationEnabled(false);
+        onFocus={(event) => setKeyboardFocused(event.target.matches(":focus-visible"))}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocused(false);
         }}
         onTouchStart={(event) => {
           const touch = event.touches[0];
@@ -259,20 +253,6 @@ export function MtoCampaignHero({
         </div>
 
         <div className={styles.controls}>
-          {!reducedMotion && (
-            <button
-              type="button"
-              className={styles.rotationButton}
-              onClick={() => setRotationEnabled((enabled) => !enabled)}
-            >
-              {rotationEnabled ? (
-                <Pause size={14} aria-hidden="true" />
-              ) : (
-                <Play size={14} aria-hidden="true" />
-              )}
-              {rotationEnabled ? rotation.stop : rotation.start}
-            </button>
-          )}
           <div className={styles.thumbnails}>
             {mentors.map((profile, index) => (
               <button

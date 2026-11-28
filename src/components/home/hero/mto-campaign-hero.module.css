@@ -282,25 +282,6 @@
   gap: 0.375rem;
 }
 
-.rotationButton {
-  display: inline-flex;
-  min-height: 2rem;
-  align-items: center;
-  gap: 0.375rem;
-  padding-inline: 0.625rem;
-  border: 1px solid rgb(255 255 255 / 30%);
-  border-radius: var(--radius-md);
-  background: var(--campaign-deep);
-  color: white;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.rotationButton:hover {
-  border-color: var(--campaign-amber);
-}
-
 .thumbnails {
   display: flex;
   align-items: center;
@@ -416,10 +397,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rotationButton {
-    display: none;
-  }
-
   .portrait {
     transform: none;
     transition: none;

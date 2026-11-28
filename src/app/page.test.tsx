@@ -140,7 +140,6 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     const region = screen.getByRole("region", { name: "MTO Readiness Program" });
     const hero = within(region);
     expect(screen.queryByRole("navigation", { name: "Mentor carousel preview" })).toBeNull();
-    expect(hero.getByRole("button", { name: "Stop rotation" })).toBeTruthy();
     const first = region.querySelector('img[src$="/salekeen.webp"]');
     expect(first?.getAttribute("fetchpriority")).toBe("high");
     expect(region.querySelector('img[src$="/syed.webp"]')).toBeNull();
@@ -161,7 +160,7 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     expect(hero.getByText("Transforming Financial Services Programme, Bangladesh")).toBeDefined();
   });
 
-  it("locks autoplay as the homepage default and lets visitors stop or restart it", async () => {
+  it("shows mentor thumbnails without a rotation control", async () => {
     const page = await HomePage();
     await act(async () => {
       render(page);
@@ -169,10 +168,8 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
 
     expect(screen.queryByRole("navigation", { name: "Mentor carousel preview" })).toBeNull();
     const hero = within(screen.getByRole("region", { name: "MTO Readiness Program" }));
-    fireEvent.click(hero.getByRole("button", { name: "Stop rotation" }));
-    expect(hero.getByRole("button", { name: "Start rotation" })).toBeTruthy();
-    fireEvent.click(hero.getByRole("button", { name: "Start rotation" }));
-    expect(hero.getByRole("button", { name: "Stop rotation" })).toBeTruthy();
+    expect(hero.queryByRole("button", { name: /stop rotation|start rotation/i })).toBeNull();
+    expect(hero.getAllByRole("button", { name: /^show mentor/i })).toHaveLength(5);
   });
 
   it("keeps MTO and IRGP in the course catalog", async () => {

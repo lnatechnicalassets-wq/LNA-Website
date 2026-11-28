@@ -6,8 +6,6 @@ export const mtoCampaign = { ...campaign, backdrop: "/images/mto-campaign/backdr
 
 export type MtoCampaign = typeof mtoCampaign;
 
-export const mtoRotationLabels = { start: "Start rotation", stop: "Stop rotation" };
-
 export const mtoPortraitFraming: Record<
   string,
   { width: number; height: number; offset: number; center: number }

@@ -12,7 +12,7 @@ import {
   MentorQuickViewProvider,
 } from "@/components/home";
 import { MtoCampaignHero } from "@/components/home/hero/mto-campaign-hero";
-import { mtoCampaign, mtoPortraitFraming, mtoRotationLabels } from "@/lib/content/mto-campaign";
+import { mtoCampaign, mtoPortraitFraming } from "@/lib/content/mto-campaign";
 import { getPublicMentors } from "@/server/catalog/mentors";
 import { getArchivedCatalogSlugs } from "@/server/catalog/visibility";
 import { getPublicCatalogFromSupabase } from "@/server/enrollment/service";
@@ -125,11 +125,7 @@ export default async function HomePage({
   return (
     <MentorQuickViewProvider>
       <div className="flex flex-col bg-surface-base">
-        <MtoCampaignHero
-          campaign={mtoCampaign}
-          framing={mtoPortraitFraming}
-          rotation={mtoRotationLabels}
-        />
+        <MtoCampaignHero campaign={mtoCampaign} framing={mtoPortraitFraming} />
         <Suspense fallback={<HomepageSkeleton kind="partners" />}>
           <div className="homepage-streamed">
             <HomepagePartners partners={partners} />
