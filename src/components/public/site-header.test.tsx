@@ -63,7 +63,7 @@ describe("SiteHeader Component (WCAG 2.2 AA)", () => {
     expect(screen.getByRole("link", { name: "Courses" })).toBeDefined();
     expect(screen.getByRole("link", { name: "About" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Status" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Browse Courses" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Browse Courses" })).toBeDefined();
   });
 
   it("renders mobile menu trigger with aria-label and aria-expanded", () => {

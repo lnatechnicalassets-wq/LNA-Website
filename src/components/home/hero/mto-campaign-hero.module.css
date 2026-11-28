@@ -1,0 +1,676 @@
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42% 58%;
+  width: min(86rem, calc(100% - 3rem));
+  min-height: clamp(37rem, 48vw, 43rem);
+  margin: 1.75rem auto;
+  overflow: hidden;
+  border-radius: 1.375rem;
+  background: linear-gradient(111deg, var(--surface-base) 61%, #04333c 61%);
+  color: var(--text-primary);
+}
+
+.copy {
+  z-index: 1;
+  align-self: center;
+  padding: 2.625rem 1rem 2.625rem clamp(2rem, 3.6vw, 3.25rem);
+}
+
+.program {
+  margin-bottom: 1.25rem;
+  color: var(--primary-800);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  max-width: 29rem;
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.emphasis {
+  display: block;
+  margin-top: 0.18rem;
+  color: var(--primary-800);
+}
+
+.stages {
+  max-width: 29rem;
+  margin: 1.6875rem 0 1.125rem;
+  padding: 0;
+  list-style: none;
+}
+
+.stages li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.875rem;
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.stages li span {
+  color: var(--primary-800);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.facts strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6875rem 1.375rem;
+  margin-top: 1.5rem;
+}
+
+.enroll,
+.curriculum {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.enroll {
+  gap: 0.875rem;
+  min-height: 3.25rem;
+  padding: 0.875rem 1.4rem;
+  font-size: 1rem;
+  border-radius: var(--radius-md);
+  background: var(--primary-800);
+  color: white;
+}
+
+.enroll:hover {
+  background: var(--primary-700);
+}
+
+.curriculum {
+  color: var(--primary-800);
+  gap: 0.5rem;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--primary-800);
+  border-radius: var(--radius-md);
+}
+
+.stage {
+  position: relative;
+  min-width: 0;
+  color: white;
+  touch-action: pan-y;
+  --campaign-amber: #ffc34a;
+  --campaign-deep: #04333c;
+  --mentor-inset: clamp(1.375rem, 3vw, 2.75rem);
+  --mentor-width: 36%;
+}
+
+.portraits {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% - var(--mentor-width) - var(--mentor-inset));
+  overflow: hidden;
+  container-type: size;
+}
+
+.portrait {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateX(0.65rem);
+  transition:
+    opacity var(--motion-normal) var(--motion-ease),
+    transform var(--motion-slow) var(--motion-ease);
+}
+
+.portrait[data-active="true"] {
+  z-index: 1;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.portraitFrame {
+  position: absolute;
+  left: 53%;
+  bottom: calc(-1cqh * var(--portrait-offset, 0));
+  width: calc(var(--portrait-width, 83) * 1cqh);
+  height: calc(var(--portrait-height, 88) * 1cqh);
+  transform: translateX(calc(-1 * var(--portrait-center, 50%)));
+}
+
+.portraitFrame img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.portrait[data-active="true"][data-loaded="true"] .portraitFrame {
+  animation: portrait-arrive var(--motion-slow) var(--motion-ease) both;
+}
+
+@keyframes portrait-arrive {
+  from {
+    opacity: 0.76;
+    translate: 0 0.65rem;
+  }
+}
+
+.profile {
+  position: absolute;
+  z-index: 1;
+  top: clamp(7rem, 24%, 10.25rem);
+  right: var(--mentor-inset);
+  width: var(--mentor-width);
+}
+
+.details[data-entered="true"] > * {
+  animation: details-in var(--motion-normal) var(--motion-ease) both;
+}
+
+.details[data-entered="true"] > :nth-child(2) {
+  animation-delay: 45ms;
+}
+.details[data-entered="true"] > :nth-child(3) {
+  animation-delay: 85ms;
+}
+.details[data-entered="true"] > :nth-child(4) {
+  animation-delay: 120ms;
+}
+
+@keyframes details-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+    filter: blur(1px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.mentorLabel {
+  margin-bottom: 0.625rem;
+  color: var(--accent-50);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.profile h2 {
+  margin-bottom: 0.6875rem;
+  color: var(--campaign-amber);
+  font-size: clamp(1.375rem, 2.3vw, 2.0625rem);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.role,
+.organization {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.role {
+  color: var(--accent-50);
+}
+
+.organization {
+  margin-top: 0.2rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-wrap: pretty;
+}
+
+.logo {
+  display: inline-grid;
+  align-items: center;
+  width: min(100%, 12rem);
+  height: 3.625rem;
+  margin-top: 0.875rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--radius-md);
+  background: white;
+  opacity: 0;
+  transition: opacity var(--motion-normal) var(--motion-ease);
+}
+
+.logo[data-loaded="true"] {
+  opacity: 1;
+}
+
+.logo img {
+  width: auto;
+  height: auto;
+  max-width: min(12rem, 100%);
+  max-height: 2.875rem;
+  justify-self: center;
+  object-fit: contain;
+}
+
+.controls {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(4.5rem, 15%, 6.5rem);
+  left: calc(100% - var(--mentor-inset) - var(--mentor-width));
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+}
+
+.rotationButton {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 0.625rem;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: var(--radius-md);
+  background: var(--campaign-deep);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rotationButton:hover {
+  border-color: var(--campaign-amber);
+}
+
+.thumbnails {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.375rem;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: var(--radius-lg);
+  background: rgb(4 51 60 / 93%);
+}
+
+.pick {
+  position: relative;
+  display: grid;
+  width: clamp(2.25rem, 3.6vw, 3.25rem);
+  height: clamp(2.25rem, 3.6vw, 3.25rem);
+  flex: none;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 26%);
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 9%);
+  color: white;
+  cursor: pointer;
+}
+
+.pick img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  opacity: 0.8;
+}
+
+.pick[aria-pressed="true"],
+.pick[aria-busy="true"] {
+  border-color: var(--campaign-amber);
+}
+
+.pick:hover img,
+.pick[aria-pressed="true"] img {
+  opacity: 1;
+}
+
+.pick[data-thumbnail-ready="false"]::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 16%);
+  content: "";
+  animation: thumbnail-loading 1.3s ease-in-out infinite;
+}
+
+@keyframes thumbnail-loading {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--campaign-amber);
+  transform-origin: left;
+  animation: thumbnail-progress 6s linear both paused;
+}
+
+.progress[data-running="true"] {
+  animation-play-state: running;
+}
+
+@keyframes thumbnail-progress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.waiting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(4 51 60 / 65%);
+}
+
+.waiting::after {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-top-color: var(--campaign-amber);
+  border-radius: 50%;
+  content: "";
+  animation: waiting-spin 800ms linear infinite;
+}
+
+@keyframes waiting-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.stage button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotationButton {
+    display: none;
+  }
+
+  .portrait {
+    transform: none;
+    transition: none;
+  }
+
+  .details[data-entered="true"] > *,
+  .portrait[data-active="true"][data-loaded="true"] .portraitFrame,
+  .backdrop img,
+  .word > span,
+  .stages,
+  .actions,
+  .pick[data-thumbnail-ready="false"]::before,
+  .progress,
+  .waiting::after {
+    animation: none;
+  }
+}
+
+@media (900px <= width < 1100px) {
+  .stage {
+    --mentor-width: 33%;
+  }
+
+  .profile {
+    top: clamp(5.5rem, 18%, 7.5rem);
+    width: 33%;
+  }
+
+  .controls {
+    right: var(--mentor-inset);
+    bottom: 2.5rem;
+    left: auto;
+  }
+
+  .portraits {
+    left: 0;
+  }
+}
+
+@media (width < 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(38rem, calc(100% - 2rem));
+    margin-block: 1rem;
+    background: var(--surface-base);
+  }
+
+  .copy {
+    padding: clamp(1.25rem, 6vw, 2rem);
+  }
+
+  .title {
+    font-size: clamp(1.8rem, 8vw, 2.5rem);
+    text-wrap: unset;
+  }
+
+  .program {
+    margin-bottom: 0.875rem;
+  }
+
+  .stages {
+    margin-block: 1.25rem 1rem;
+    max-width: 100%;
+  }
+
+  .actions {
+    margin-top: 1.125rem;
+  }
+
+  .backdrop {
+    display: none;
+  }
+
+  .stage {
+    display: grid;
+    background: var(--campaign-deep);
+  }
+
+  .portraits {
+    position: relative;
+    inset: auto;
+    width: min(100%, 25rem);
+    aspect-ratio: 1.08;
+    margin: 0 auto;
+  }
+
+  .profile {
+    position: static;
+    width: auto;
+    min-height: 15rem;
+    padding: 1.125rem 1.375rem 0.75rem;
+    border-top: 1px solid rgb(255 255 255 / 18%);
+  }
+
+  .controls {
+    position: static;
+    justify-self: start;
+    margin: 0.375rem 1.375rem 1.25rem;
+  }
+}
+
+@media (width <= 440px) {
+  .pick {
+    width: clamp(2rem, 9.5vw, 2.5rem);
+    height: clamp(2rem, 9.5vw, 2.5rem);
+  }
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.backdrop img {
+  object-fit: fill;
+}
+
+.backdrop img[data-loaded="true"] {
+  animation: seam-arrive var(--motion-slow) var(--motion-ease) both;
+}
+
+@keyframes seam-arrive {
+  from {
+    opacity: 0.52;
+    transform: translateX(0.85rem) scale(1.015);
+  }
+}
+
+.word {
+  display: inline-block;
+  overflow: clip;
+  padding-block-end: 0.08em;
+  margin-block-end: -0.08em;
+  vertical-align: top;
+}
+
+.word > span {
+  display: inline-block;
+  animation: word-arrive var(--motion-normal) var(--motion-ease) both;
+  animation-delay: calc(var(--word) * 40ms);
+}
+
+@keyframes word-arrive {
+  from {
+    opacity: 0.82;
+    transform: translateY(0.16em);
+  }
+}
+
+.stages,
+.actions {
+  animation: hero-copy-arrive var(--motion-normal) var(--motion-ease) both;
+}
+
+.stages {
+  animation-delay: 280ms;
+}
+.actions {
+  animation-delay: 420ms;
+}
+
+@keyframes hero-copy-arrive {
+  from {
+    opacity: 0.78;
+    transform: translateY(0.35rem);
+  }
+}
+
+.enroll,
+.curriculum,
+.enroll svg,
+.curriculum svg {
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.enroll:active,
+.curriculum:active {
+  transform: scale(0.96);
+}
+.enroll:hover svg,
+.curriculum:hover svg {
+  transform: translateX(0.2rem);
+}
+
+.thumbnailName {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 0.375rem);
+  left: 50%;
+  width: max-content;
+  max-width: 10rem;
+  padding: 0.35rem 0.5rem;
+  transform: translateX(-50%);
+  border-radius: var(--radius-md);
+  background: var(--campaign-deep);
+  color: white;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+
+.pick:hover .thumbnailName,
+.pick:focus-visible .thumbnailName {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop img[data-loaded="true"],
+  .word > span,
+  .stages,
+  .actions,
+  .details[data-entered="true"] > *,
+  .portrait[data-active="true"][data-loaded="true"] .portraitFrame {
+    animation: none;
+  }
+  .enroll:active,
+  .curriculum:active,
+  .enroll:hover svg,
+  .curriculum:hover svg {
+    transform: none;
+  }
+}
+
+.pick:first-child .thumbnailName {
+  left: 0;
+  transform: none;
+}
+
+.pick:last-child .thumbnailName {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+@media (width >= 900px) {
+  .portraits {
+    mask-image: linear-gradient(to right, #000 86%, transparent);
+  }
+
+  .hero::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: clamp(3rem, 7vw, 7rem);
+    aspect-ratio: 0.94;
+    background: #ffc34a;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%, 27% 46%);
+    pointer-events: none;
+    content: "";
+  }
+}

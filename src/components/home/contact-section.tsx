@@ -1,5 +1,6 @@
 "use client";
 
+import { Reveal } from "@/components/ui/reveal";
 import React, { useState, useRef } from "react";
 import Image from "next/image";
 import { UserCheck, Calendar, CreditCard, HelpCircle } from "lucide-react";
@@ -61,7 +62,7 @@ export function ContactSection({ config }: ContactSectionProps) {
         aria-hidden="true"
       />
 
-      <div className="relative lna-content">
+      <Reveal className="relative lna-content">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-10 items-start">
           {/* Left Column (Zone 1): Introduction, 4 Enquiry Shortcuts & Desk Visual */}
           <div className="lg:col-span-5 xl:col-span-4 flex flex-col items-start">
@@ -169,7 +170,7 @@ export function ContactSection({ config }: ContactSectionProps) {
             <ContactInfo config={config} />
           </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

@@ -84,7 +84,7 @@ export function ContactForm({
       {formState?.success && (
         <div
           role="status"
-          className="mb-6 p-4 rounded-xl bg-teal-50/90 border border-teal-200 text-primary-900 flex items-start gap-3 animate-in fade-in"
+          className="mb-6 p-4 rounded-xl bg-teal-50/90 border border-teal-200 text-primary-900 flex items-start gap-3 animate-in fade-in motion-fast"
         >
           <CheckCircle2 className="w-5 h-5 text-primary-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-sm">
@@ -98,7 +98,7 @@ export function ContactForm({
       {formState && !formState.success && formState.error && (
         <div
           role="alert"
-          className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3 animate-in fade-in"
+          className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3 animate-in fade-in motion-fast"
         >
           <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-sm">

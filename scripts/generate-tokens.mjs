@@ -34,7 +34,7 @@ export function loadBrandConfig() {
  * Generates the tokens.css file content
  */
 export function generateTokensCss(brand) {
-  const { colors, typography, radii, shadows } = brand;
+  const { colors, typography, motion, radii, shadows } = brand;
 
   let css = `/* ===================================================================
    DESIGN TOKENS - AUTO-GENERATED FROM content/site/brand.json
@@ -48,6 +48,12 @@ export function generateTokensCss(brand) {
   --font-sans: ${typography.fontSans};
   --font-mono: ${typography.fontMono};
   --font-heading: ${typography.fontHeading};
+
+  /* Shared motion */
+  --motion-ease: ${motion.easing};
+  --motion-fast: ${motion.fastMs}ms;
+  --motion-normal: ${motion.normalMs}ms;
+  --motion-slow: ${motion.slowMs}ms;
 
   /* Brand Primary Palette (Academic & Corporate) */
   --primary-50: ${colors.primary["50"]};

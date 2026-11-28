@@ -60,7 +60,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {error && (
           <p
             id={errorId}
-            className="text-xs font-medium text-status-danger-text animate-in fade-in"
+            className="text-xs font-medium text-status-danger-text animate-in fade-in motion-fast"
             role="alert"
           >
             {error}

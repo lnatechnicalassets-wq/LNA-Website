@@ -118,14 +118,15 @@ export function CourseCard({
 
   return (
     <article
+      data-reveal-item
       data-testid="course-card"
       data-course-id={course.id}
       data-mentor-count={mentors.length}
-      className={`group relative flex flex-col justify-between h-full w-full rounded-2xl bg-surface-card border shadow-xs transition-all duration-200 overflow-hidden ${
+      className={`lna-motion-card group relative flex flex-col justify-between h-full w-full rounded-2xl bg-surface-card border shadow-xs overflow-hidden ${
         isOpenForEnrollment
           ? "border-border-default hover:border-primary"
           : "border-border-subtle hover:border-border-strong"
-      } hover:shadow-lg`}
+      }`}
     >
       {/* Top Editorial Accent Strip */}
       <div
@@ -241,7 +242,7 @@ export function CourseCard({
                         alt={mentor.name}
                         fill
                         sizes="44px"
-                        className="object-cover object-top"
+                        className="lna-card-media object-cover object-top"
                       />
                     </button>
                   );

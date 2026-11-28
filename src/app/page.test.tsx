@@ -1,7 +1,9 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import HomePage from "./page";
-import { loadHomepageCatalog } from "@/server/enrollment/service";
+import { getPublicMentors } from "@/server/catalog/mentors";
+import { getPublicPartners } from "@/server/catalog/partners";
+import { getPublicCatalogFromSupabase } from "@/server/enrollment/service";
 import { hasConfiguredSupabaseServerEnv } from "@/server/supabase/clients";
 
 vi.mock("@/server/catalog/visibility", () => ({
@@ -9,18 +11,14 @@ vi.mock("@/server/catalog/visibility", () => ({
 }));
 vi.mock("@/server/catalog/mentors", async () => {
   const { getHomeRepository } = await import("@/lib/content");
-  return { getPublicMentors: () => getHomeRepository().getMentors() };
+  return { getPublicMentors: vi.fn(() => getHomeRepository().getMentors()) };
 });
 vi.mock("@/server/catalog/partners", async () => {
   const { getHomeRepository } = await import("@/lib/content");
-  return { getPublicPartners: () => getHomeRepository().getPartners() };
+  return { getPublicPartners: vi.fn(() => getHomeRepository().getPartners()) };
 });
-vi.mock("@/server/enrollment/config", () => ({
-  getEnrollmentRuntimeConfig: () => ({ submissionEnabled: false }),
-}));
 vi.mock("@/server/enrollment/service", () => ({
-  getPublicCatalogFromSupabase: async () => ({ courses: [], batches: [] }),
-  loadHomepageCatalog: vi.fn(),
+  getPublicCatalogFromSupabase: vi.fn(async () => ({ courses: [], batches: [] })),
 }));
 vi.mock("@/server/supabase/clients", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/supabase/clients")>()),
@@ -30,12 +28,9 @@ vi.mock("@/server/supabase/clients", async (importOriginal) => ({
 describe("HomePage - Phase 4 Approved Architecture", () => {
   it("renders the requested Mentors section before the catalog resolves", async () => {
     const { promise, resolve } =
-      Promise.withResolvers<Awaited<ReturnType<typeof loadHomepageCatalog>["availability"]>>();
+      Promise.withResolvers<Awaited<ReturnType<typeof getPublicCatalogFromSupabase>>>();
     vi.mocked(hasConfiguredSupabaseServerEnv).mockReturnValueOnce(true);
-    vi.mocked(loadHomepageCatalog).mockReturnValueOnce({
-      presentation: promise,
-      availability: promise,
-    });
+    vi.mocked(getPublicCatalogFromSupabase).mockReturnValueOnce(promise);
 
     const page = await HomePage({ searchParams: Promise.resolve({ section: "mentors" }) });
     await act(async () => {
@@ -100,19 +95,84 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     expect(contactHeading).toBeDefined();
   }, 15000);
 
-  it("shows the MTO program with View Program and Enroll Now actions", async () => {
-    const Component = await HomePage();
+  it("renders the campaign and links while all live homepage data is still pending", async () => {
+    const catalog =
+      Promise.withResolvers<Awaited<ReturnType<typeof getPublicCatalogFromSupabase>>>();
+    const mentors = Promise.withResolvers<Awaited<ReturnType<typeof getPublicMentors>>>();
+    const partners = Promise.withResolvers<Awaited<ReturnType<typeof getPublicPartners>>>();
+    vi.mocked(hasConfiguredSupabaseServerEnv).mockReturnValueOnce(true);
+    vi.mocked(getPublicCatalogFromSupabase).mockReturnValueOnce(catalog.promise);
+    vi.mocked(getPublicMentors).mockReturnValueOnce(mentors.promise);
+    vi.mocked(getPublicPartners).mockReturnValueOnce(partners.promise);
+
+    const component = await HomePage();
     await act(async () => {
-      render(Component);
+      render(component);
     });
-    const hero = screen.getByRole("region", { name: /MTO Readiness/i });
-    expect(hero.querySelector("h1")?.textContent).toMatch(/MTO\s+Readiness/i);
-    expect(hero.querySelectorAll("button, [role=tab]")).toHaveLength(0);
-    expect(screen.getByRole("link", { name: "View Program" }).getAttribute("href")).toBe(
+
+    const hero = within(screen.getByRole("region", { name: "MTO Readiness Program" }));
+    expect(hero.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Three MTO selection rounds. Train for all three."
+    );
+    expect(hero.getByRole("link", { name: "See curriculum" }).getAttribute("href")).toBe(
       "/courses/mto-readiness"
     );
-    expect(screen.getByRole("link", { name: /Enroll Now/i })).toBeDefined();
-    expect(screen.getByText("Limited Seats")).toBeDefined();
+    expect(hero.getByRole("link", { name: "Enroll Now" }).getAttribute("href")).toBe(
+      "/enroll?course=mto-readiness"
+    );
+    expect(hero.getByRole("heading", { name: "Mohammad Salekeen Ibrahim" })).toBeDefined();
+    expect(screen.queryByRole("heading", { name: /Courses & Programs/i })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Meet Our Mentors/i })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Our Partners" })).toBeNull();
+    await act(async () => {
+      catalog.resolve({ courses: [], batches: [] });
+      mentors.resolve([]);
+      partners.resolve([]);
+    });
+  });
+
+  it("prioritizes the first portrait and changes mentor after the selected portrait loads", async () => {
+    const component = await HomePage();
+    await act(async () => {
+      render(component);
+    });
+
+    const region = screen.getByRole("region", { name: "MTO Readiness Program" });
+    const hero = within(region);
+    expect(screen.queryByRole("navigation", { name: "Mentor carousel preview" })).toBeNull();
+    expect(hero.getByRole("button", { name: "Stop rotation" })).toBeTruthy();
+    const first = region.querySelector('img[src$="/salekeen.webp"]');
+    expect(first?.getAttribute("fetchpriority")).toBe("high");
+    expect(region.querySelector('img[src$="/syed.webp"]')).toBeNull();
+    await act(async () => fireEvent.load(first!));
+
+    const button = hero.getByRole("button", { name: "Show mentor Syed Himyanuddin Ahmed" });
+    fireEvent.click(button);
+    const next = region.querySelector('img[src$="/syed.webp"]');
+    expect(next).not.toBeNull();
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(hero.getByRole("heading", { name: "Mohammad Salekeen Ibrahim" })).toBeDefined();
+    expect(first?.getAttribute("data-active")).toBe("true");
+    await act(async () => fireEvent.load(next!));
+    expect(button.getAttribute("aria-busy")).toBeNull();
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(first?.getAttribute("data-active")).toBe("false");
+    expect(hero.getByRole("heading", { name: "Syed Himyanuddin Ahmed" })).toBeDefined();
+    expect(hero.getByText("Transforming Financial Services Programme, Bangladesh")).toBeDefined();
+  });
+
+  it("locks autoplay as the homepage default and lets visitors stop or restart it", async () => {
+    const page = await HomePage();
+    await act(async () => {
+      render(page);
+    });
+
+    expect(screen.queryByRole("navigation", { name: "Mentor carousel preview" })).toBeNull();
+    const hero = within(screen.getByRole("region", { name: "MTO Readiness Program" }));
+    fireEvent.click(hero.getByRole("button", { name: "Stop rotation" }));
+    expect(hero.getByRole("button", { name: "Start rotation" })).toBeTruthy();
+    fireEvent.click(hero.getByRole("button", { name: "Start rotation" }));
+    expect(hero.getByRole("button", { name: "Stop rotation" })).toBeTruthy();
   });
 
   it("keeps MTO and IRGP in the course catalog", async () => {

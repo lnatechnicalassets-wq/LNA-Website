@@ -11,11 +11,11 @@ import {
   ContactSection,
   MentorQuickViewProvider,
 } from "@/components/home";
-import { MtoHero } from "@/components/home/hero/mto-hero";
-import { getMtoHeroCourse } from "@/server/catalog/mto-hero";
+import { MtoCampaignHero } from "@/components/home/hero/mto-campaign-hero";
+import { mtoCampaign, mtoPortraitFraming, mtoRotationLabels } from "@/lib/content/mto-campaign";
 import { getPublicMentors } from "@/server/catalog/mentors";
 import { getArchivedCatalogSlugs } from "@/server/catalog/visibility";
-import { loadHomepageCatalog } from "@/server/enrollment/service";
+import { getPublicCatalogFromSupabase } from "@/server/enrollment/service";
 import { hasConfiguredSupabaseServerEnv } from "@/server/supabase/clients";
 import { getPublicPartners } from "@/server/catalog/partners";
 
@@ -44,11 +44,6 @@ async function loadHomepageFixtureCatalog(): Promise<Catalog> {
   };
 }
 
-function ConfirmedHero({ program }: { program: ReturnType<typeof getMtoHeroCourse> }) {
-  const resolved = use(program);
-  return resolved && <MtoHero program={resolved} />;
-}
-
 function HomepagePartners({ partners }: { partners: ReturnType<typeof getPublicPartners> }) {
   return <PartnersSection partners={use(partners)} />;
 }
@@ -72,28 +67,6 @@ function HomepageMentors({ mentors }: { mentors: Promise<Mentor[]> }) {
   );
 }
 
-function HomepageHero({
-  presentation,
-  confirmed,
-}: {
-  presentation: ReturnType<typeof getMtoHeroCourse>;
-  confirmed: ReturnType<typeof getMtoHeroCourse> | null;
-}) {
-  const program = use(presentation);
-  if (!program) return null;
-  if (!confirmed) return <MtoHero program={program} />;
-
-  return (
-    <Suspense
-      fallback={
-        <MtoHero program={{ ...program, enrollHref: null, deadline: null }} availabilityPending />
-      }
-    >
-      <ConfirmedHero program={confirmed} />
-    </Suspense>
-  );
-}
-
 function HomepageStories({ data }: { data: ReturnType<typeof loadHomepageStories> }) {
   const { reviews, irgpData, internships, contactConfig } = use(data);
   return (
@@ -104,6 +77,21 @@ function HomepageStories({ data }: { data: ReturnType<typeof loadHomepageStories
       <ContactSection config={contactConfig} />
       <HomepageSectionScroll id="contact" />
     </>
+  );
+}
+
+function HomepageSkeleton({ kind }: { kind: "partners" | "courses" | "mentors" | "stories" }) {
+  return (
+    <div aria-hidden="true" className="homepage-skeleton" data-kind={kind}>
+      <div className="lna-content">
+        <div className="homepage-skeleton-heading" />
+        <div className="homepage-skeleton-tiles">
+          <span />
+          <span />
+          <span />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -123,27 +111,12 @@ export default async function HomePage({
 }: {
   searchParams?: Promise<{ section?: string | string[] }>;
 } = {}) {
-  const prioritizeMentors = (await searchParams)?.section === "mentors";
-  const live = hasConfiguredSupabaseServerEnv() ? loadHomepageCatalog() : null;
+  const params = await searchParams;
+  const prioritizeMentors = params?.section === "mentors";
+  const catalog = hasConfiguredSupabaseServerEnv()
+    ? getPublicCatalogFromSupabase().catch(() => ({ courses: [], batches: [] }))
+    : loadHomepageFixtureCatalog();
   const mentors = getPublicMentors();
-
-  const catalog = live?.availability ?? loadHomepageFixtureCatalog();
-  const presentation = live
-    ? Promise.all([live.presentation, mentors]).then(([data, roster]) =>
-        getMtoHeroCourse(data.courses, data.batches, roster, data)
-      )
-    : Promise.all([catalog, mentors]).then(([data, roster]) =>
-        getMtoHeroCourse(data.courses, data.batches, roster, null)
-      );
-  const confirmed = live
-    ? Promise.all([live.availability, mentors]).then(([data, roster]) =>
-        getMtoHeroCourse(data.courses, data.batches, roster, data)
-      )
-    : null;
-
-  // Let the requested content reach the browser before starting secondary sections.
-  await (prioritizeMentors ? mentors : presentation);
-
   const partners = getPublicPartners();
   const courseSection = Promise.all([catalog, mentors] as const);
   const mentorSection = prioritizeMentors ? mentors : catalog.then(() => mentors);
@@ -152,20 +125,30 @@ export default async function HomePage({
   return (
     <MentorQuickViewProvider>
       <div className="flex flex-col bg-surface-base">
-        <Suspense fallback={null}>
-          <HomepageHero presentation={presentation} confirmed={confirmed} />
+        <MtoCampaignHero
+          campaign={mtoCampaign}
+          framing={mtoPortraitFraming}
+          rotation={mtoRotationLabels}
+        />
+        <Suspense fallback={<HomepageSkeleton kind="partners" />}>
+          <div className="homepage-streamed">
+            <HomepagePartners partners={partners} />
+          </div>
         </Suspense>
-        <Suspense fallback={null}>
-          <HomepagePartners partners={partners} />
+        <Suspense fallback={<HomepageSkeleton kind="courses" />}>
+          <div className="homepage-streamed">
+            <HomepageCourses data={courseSection} />
+          </div>
         </Suspense>
-        <Suspense fallback={null}>
-          <HomepageCourses data={courseSection} />
+        <Suspense fallback={<HomepageSkeleton kind="mentors" />}>
+          <div className="homepage-streamed">
+            <HomepageMentors mentors={mentorSection} />
+          </div>
         </Suspense>
-        <Suspense fallback={null}>
-          <HomepageMentors mentors={mentorSection} />
-        </Suspense>
-        <Suspense fallback={null}>
-          <HomepageStories data={stories} />
+        <Suspense fallback={<HomepageSkeleton kind="stories" />}>
+          <div className="homepage-streamed">
+            <HomepageStories data={stories} />
+          </div>
         </Suspense>
       </div>
     </MentorQuickViewProvider>

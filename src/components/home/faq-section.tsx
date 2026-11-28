@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/ui/reveal";
 import React from "react";
 import Image from "next/image";
 import { HelpCircle, ArrowRight } from "lucide-react";
@@ -25,7 +26,7 @@ export function FaqSection({ faqs }: FaqSectionProps) {
         aria-hidden="true"
       />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <Reveal className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 xl:gap-16 items-start">
           {/* Left Column: Editorial Information, Academic Illustration & Single Contact CTA */}
           <div className="lg:col-span-5 flex flex-col items-start lg:sticky lg:top-24">
@@ -94,7 +95,7 @@ export function FaqSection({ faqs }: FaqSectionProps) {
             <FaqAccordion items={faqs} />
           </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }
