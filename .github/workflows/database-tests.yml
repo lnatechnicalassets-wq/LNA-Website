@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - task/w0-gap-closing
+      - perf/homepage-partners-streaming
   workflow_dispatch:
 
 permissions:
