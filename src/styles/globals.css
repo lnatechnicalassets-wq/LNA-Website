@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
 @import "./tokens.css";
 
 @layer base {
@@ -49,6 +49,73 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+@utility animate-in {
+  animation: lna-enter var(--enter-duration, var(--motion-normal)) var(--motion-ease) both;
+}
+
+@utility animate-out {
+  animation: lna-exit var(--motion-fast) var(--motion-ease) both;
+}
+
+@utility fade-in {
+  --enter-opacity: 0;
+}
+
+@utility fade-in-0 {
+  --enter-opacity: 0;
+}
+
+@utility fade-out-0 {
+  --exit-opacity: 0;
+}
+
+@utility zoom-in-95 {
+  --enter-scale: 0.95;
+}
+
+@utility zoom-out-95 {
+  --exit-scale: 0.95;
+}
+
+@utility slide-in-from-right {
+  --enter-x: 100%;
+}
+
+@utility slide-out-to-right {
+  --exit-x: 100%;
+}
+
+@utility motion-fast {
+  --enter-duration: var(--motion-fast);
+}
+
+@keyframes lna-enter {
+  from {
+    opacity: var(--enter-opacity, 1);
+    transform: translateX(var(--enter-x, 0px)) scale(var(--enter-scale, 1));
+  }
+}
+
+@keyframes lna-exit {
+  to {
+    opacity: var(--exit-opacity, 1);
+    transform: translateX(var(--exit-x, 0px)) scale(var(--exit-scale, 1));
+  }
+}
+
+@keyframes lna-section-in {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.homepage-streamed {
+  animation: lna-section-in var(--motion-fast) var(--motion-ease) both;
 }
 
 /* Continuous Seamless Marquee Animation (WCAG 2.2.2 compliant) */
@@ -255,5 +322,121 @@
   .lna-mto-profiles > div {
     transform: none;
     transition: none;
+  }
+}
+
+.homepage-skeleton {
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+  min-height: 32rem;
+}
+
+.homepage-skeleton[data-kind="partners"] {
+  min-height: 16rem;
+}
+.homepage-skeleton[data-kind="mentors"] {
+  min-height: 35rem;
+}
+.homepage-skeleton[data-kind="stories"] {
+  min-height: 100rem;
+}
+
+.homepage-skeleton-heading,
+.homepage-skeleton-tiles > span {
+  display: block;
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+
+.homepage-skeleton-heading {
+  width: min(100%, 16rem);
+  height: 2.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.homepage-skeleton-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.65rem, 3vw, 1.5rem);
+}
+
+.homepage-skeleton-tiles > span {
+  height: 15rem;
+}
+.homepage-skeleton[data-kind="partners"] .homepage-skeleton-tiles > span {
+  height: 4rem;
+}
+
+.lna-reveal[data-entered="true"] {
+  animation: lna-reveal-rise var(--motion-normal) var(--motion-ease);
+}
+
+.lna-reveal[data-entered="true"] [data-reveal-item] {
+  animation: lna-reveal-rise var(--motion-slow) var(--motion-ease);
+}
+
+.lna-reveal[data-entered="true"] [data-reveal-item]:nth-child(2) {
+  animation-delay: 45ms;
+}
+.lna-reveal[data-entered="true"] [data-reveal-item]:nth-child(n + 3) {
+  animation-delay: 90ms;
+}
+
+@keyframes lna-reveal-rise {
+  from {
+    opacity: 0.78;
+    transform: translateY(0.6rem);
+  }
+}
+
+.lna-motion-card,
+.lna-card-media {
+  transition: transform var(--motion-normal) var(--motion-ease);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lna-motion-card:hover {
+    transform: translateY(-0.25rem);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .lna-motion-card:hover .lna-card-media {
+    transform: scale(1.045);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lna-motion-card:active {
+    transform: scale(0.98);
+  }
+}
+
+.lna-public-header {
+  transition: transform var(--motion-normal) var(--motion-ease);
+}
+
+.lna-active-underline {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--motion-normal) var(--motion-ease);
+}
+
+[aria-current="page"] > .lna-active-underline {
+  transform: scaleX(1);
+}
+
+.lna-scroll-progress {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--primary-700);
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lna-public-header[data-condensed="true"] {
+    transform: translateY(-0.375rem);
   }
 }

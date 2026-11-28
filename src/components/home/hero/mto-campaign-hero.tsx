@@ -1,0 +1,320 @@
+"use client";
+
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import type { MtoCampaign } from "@/lib/content/mto-campaign";
+import styles from "./mto-campaign-hero.module.css";
+
+export function MtoCampaignHero({
+  campaign,
+  framing,
+}: {
+  campaign: MtoCampaign;
+  framing: Record<string, { width: number; height: number; offset: number; center: number }>;
+}) {
+  const [selection, setSelection] = useState({ active: 0, requested: 0, previous: -1, turn: 0 });
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const [pageVisible, setPageVisible] = useState(false);
+  const [stageVisible, setStageVisible] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [loadedPortraits, setLoadedPortraits] = useState<number[]>([]);
+  const [failedPortraits, setFailedPortraits] = useState<number[]>([]);
+  const [settledThumbnails, setSettledThumbnails] = useState<number[]>([]);
+  const [loadedLogos, setLoadedLogos] = useState<string[]>([]);
+  const [backdropLoaded, setBackdropLoaded] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const { mentors } = campaign;
+  const { active: activeIndex, requested: requestedIndex, previous: previousIndex } = selection;
+  const mentor = mentors[activeIndex];
+  const nextIndex = (activeIndex + 1) % mentors.length;
+  const firstSettled = loadedPortraits.includes(0) || failedPortraits.includes(0);
+  const waitingForPortrait = requestedIndex !== activeIndex;
+  const rotating = pageVisible && stageVisible && !keyboardFocused && !reducedMotion;
+
+  useEffect(() => {
+    const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const syncVisibility = () => setPageVisible(!document.hidden);
+    const syncMotion = () => setReducedMotion(preference?.matches ?? false);
+    syncVisibility();
+    syncMotion();
+    document.addEventListener("visibilitychange", syncVisibility);
+    preference?.addEventListener("change", syncMotion);
+
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? undefined
+        : new IntersectionObserver(([entry]) => setStageVisible(entry.isIntersecting));
+    if (stage.current && observer) observer.observe(stage.current);
+    if (!observer) setStageVisible(true);
+
+    return () => {
+      observer?.disconnect();
+      preference?.removeEventListener("change", syncMotion);
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  }, []);
+
+  function selectMentor(index: number) {
+    const ready = loadedPortraits.includes(index) || failedPortraits.includes(index);
+    setSelection((current) =>
+      ready && index !== current.active
+        ? { active: index, requested: index, previous: current.active, turn: current.turn + 1 }
+        : { ...current, requested: index, turn: current.turn + 1 }
+    );
+  }
+
+  function settlePortrait(index: number, loaded: boolean) {
+    const setSettled = loaded ? setLoadedPortraits : setFailedPortraits;
+    setSettled((current) => (current.includes(index) ? current : [...current, index]));
+    setSelection((current) =>
+      current.requested === index && current.active !== index
+        ? { active: index, requested: index, previous: current.active, turn: current.turn + 1 }
+        : current
+    );
+  }
+
+  function settleThumbnail(index: number) {
+    setSettledThumbnails((current) => (current.includes(index) ? current : [...current, index]));
+  }
+
+  return (
+    <section className={styles.hero} aria-label={campaign.program}>
+      <div className={styles.backdrop} aria-hidden="true">
+        <Image
+          src={campaign.backdrop}
+          alt=""
+          fill
+          unoptimized
+          sizes="100vw"
+          fetchPriority="low"
+          loading="lazy"
+          data-loaded={backdropLoaded}
+          onLoad={() => setBackdropLoaded(true)}
+        />
+      </div>
+      <div className={styles.copy}>
+        <p className={styles.program}>{campaign.program}</p>
+        <h1 id="mto-hero-title" className={styles.title}>
+          {[campaign.headline, campaign.emphasis].map((line, row) => (
+            <Fragment key={line}>
+              {row > 0 && " "}
+              <span className={row === 0 ? styles.headline : styles.emphasis}>
+                {line.split(" ").map((word, index) => (
+                  <Fragment key={index}>
+                    {index > 0 && " "}
+                    <span
+                      className={styles.word}
+                      style={{ "--word": index + row * 4 } as CSSProperties}
+                    >
+                      <span>{word}</span>
+                    </span>
+                  </Fragment>
+                ))}
+              </span>
+            </Fragment>
+          ))}
+        </h1>
+        <ol className={styles.stages}>
+          {campaign.stages.map((stage, index) => (
+            <li key={stage}>
+              <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              {stage}
+            </li>
+          ))}
+        </ol>
+        <p className={styles.facts}>
+          <strong>{campaign.sessionCount}</strong> {campaign.sessionDuration} ·{" "}
+          <strong>{campaign.visits}</strong>
+        </p>
+        <div className={styles.actions}>
+          <Link className={styles.enroll} href={campaign.enroll.href} prefetch={false}>
+            {campaign.enroll.label} <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          <Link className={styles.curriculum} href={campaign.curriculum.href} prefetch={false}>
+            {campaign.curriculum.label} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+
+      <div
+        ref={stage}
+        className={styles.stage}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={campaign.carouselLabel}
+        onFocus={(event) => setKeyboardFocused(event.target.matches(":focus-visible"))}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocused(false);
+        }}
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
+        }}
+        onTouchEnd={(event) => {
+          const start = touchStart.current;
+          touchStart.current = null;
+          const touch = event.changedTouches[0];
+          if (!start || !touch) return;
+          const dx = touch.clientX - start.x;
+          const dy = touch.clientY - start.y;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+            selectMentor((activeIndex + (dx < 0 ? 1 : -1) + mentors.length) % mentors.length);
+          }
+        }}
+      >
+        <div className={styles.portraits} aria-hidden="true">
+          {mentors.map((profile, index) => {
+            if (
+              index !== activeIndex &&
+              index !== requestedIndex &&
+              index !== previousIndex &&
+              (!rotating || !firstSettled || index !== nextIndex)
+            )
+              return null;
+            if (failedPortraits.includes(index)) return null;
+            const frame = framing[profile.id];
+
+            return (
+              <div
+                key={profile.id}
+                className={styles.portrait}
+                data-active={index === activeIndex}
+                data-loaded={loadedPortraits.includes(index)}
+                style={
+                  frame &&
+                  ({
+                    "--portrait-width": frame.width / 6.4,
+                    "--portrait-height": frame.height / 6.4,
+                    "--portrait-offset": frame.offset / 6.4,
+                    "--portrait-center": `${frame.center}%`,
+                  } as CSSProperties)
+                }
+              >
+                <div className={styles.portraitFrame}>
+                  <Image
+                    src={profile.portrait}
+                    alt=""
+                    fill
+                    unoptimized
+                    sizes="(max-width: 899px) 400px, 680px"
+                    data-active={index === activeIndex}
+                    fetchPriority={
+                      index === 0 && !firstSettled
+                        ? "high"
+                        : waitingForPortrait && index === requestedIndex
+                          ? "auto"
+                          : "low"
+                    }
+                    loading={
+                      index === nextIndex && index !== requestedIndex && index !== activeIndex
+                        ? "lazy"
+                        : "eager"
+                    }
+                    onLoad={() => settlePortrait(index, true)}
+                    onError={() => settlePortrait(index, false)}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className={styles.profile} aria-live={rotating ? "off" : "polite"}>
+          <p className={styles.mentorLabel}>{campaign.mentorLabel}</p>
+          <div className={styles.details} key={mentor.id} data-entered={previousIndex !== -1}>
+            <h2>{mentor.name}</h2>
+            <p className={styles.role}>{mentor.role}</p>
+            <p className={styles.organization}>{mentor.organization}</p>
+            {mentor.logo && (
+              <span className={styles.logo} data-loaded={loadedLogos.includes(mentor.logo.src)}>
+                {firstSettled && (
+                  <Image
+                    src={mentor.logo.src}
+                    alt=""
+                    width={mentor.logo.width}
+                    height={mentor.logo.height}
+                    fetchPriority="low"
+                    unoptimized
+                    onLoad={(event) => {
+                      const src = event.currentTarget.getAttribute("src");
+                      if (src)
+                        setLoadedLogos((current) =>
+                          current.includes(src) ? current : [...current, src]
+                        );
+                    }}
+                  />
+                )}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className={styles.controls}>
+          <div className={styles.thumbnails}>
+            {mentors.map((profile, index) => (
+              <button
+                key={profile.id}
+                type="button"
+                className={styles.pick}
+                aria-label={`${campaign.mentorButton} ${profile.name}`}
+                aria-pressed={index === activeIndex}
+                aria-busy={waitingForPortrait && index === requestedIndex ? true : undefined}
+                data-thumbnail-ready={settledThumbnails.includes(index)}
+                onClick={() => selectMentor(index)}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                  event.preventDefault();
+                  const direction = event.key === "ArrowRight" ? 1 : -1;
+                  const next = (index + direction + mentors.length) % mentors.length;
+                  event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+                }}
+              >
+                {(firstSettled || index === 0) && (
+                  <Image
+                    src={profile.thumbnail}
+                    alt=""
+                    width={44}
+                    height={44}
+                    unoptimized
+                    loading="lazy"
+                    fetchPriority="low"
+                    onLoad={() => settleThumbnail(index)}
+                    onError={() => settleThumbnail(index)}
+                  />
+                )}
+                {index === activeIndex && (
+                  <span
+                    key={selection.turn}
+                    aria-hidden="true"
+                    className={styles.progress}
+                    data-running={firstSettled && rotating && !waitingForPortrait}
+                    onAnimationEnd={() => {
+                      if (
+                        firstSettled &&
+                        rotating &&
+                        !waitingForPortrait &&
+                        !document.hidden &&
+                        !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+                      ) {
+                        selectMentor(nextIndex);
+                      }
+                    }}
+                  />
+                )}
+                {waitingForPortrait && index === requestedIndex && (
+                  <span className={styles.waiting} aria-hidden="true" />
+                )}
+                <span className={styles.thumbnailName} aria-hidden="true">
+                  {profile.name}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

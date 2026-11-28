@@ -41,7 +41,9 @@ export function InternshipLogo({ company, className = "" }: InternshipLogoProps)
           <span className="font-serif italic font-black text-2xl tracking-tight text-[#172E35]">
             Chaldal
           </span>
-          <span className="text-[10px] font-bold text-[#E53935] ml-0.5 tracking-tighter">.com</span>
+          <span className="text-[10px] font-bold text-status-danger-text ml-0.5 tracking-tighter">
+            .com
+          </span>
         </div>
       </div>
     );
@@ -51,7 +53,7 @@ export function InternshipLogo({ company, className = "" }: InternshipLogoProps)
     return (
       <div className={`flex items-center ${className}`}>
         {/* Fylo Clean Pill Badge */}
-        <div className="px-3.5 py-1 rounded-full border-[1.5px] border-[#29A3B5] text-[#29A3B5] font-sans font-bold text-lg tracking-wider flex items-center justify-center">
+        <div className="px-3.5 py-1 rounded-full border-[1.5px] border-[#29A3B5] text-primary-800 font-sans font-bold text-lg tracking-wider flex items-center justify-center">
           FYLO
         </div>
       </div>

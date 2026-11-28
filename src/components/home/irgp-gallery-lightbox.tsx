@@ -99,7 +99,7 @@ export function IrgpGalleryLightbox({
       aria-modal="true"
       aria-label="Photo Gallery Lightbox"
       ref={dialogRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-3 sm:p-6 transition-all animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-3 sm:p-6 transition-all animate-in fade-in"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >

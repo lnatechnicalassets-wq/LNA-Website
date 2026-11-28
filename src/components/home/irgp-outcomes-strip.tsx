@@ -104,7 +104,7 @@ export function IrgpOutcomesStrip({ outcomes }: IrgpOutcomesStripProps) {
                   {activeTooltipId === metric.id && (
                     <div
                       role="tooltip"
-                      className="absolute bottom-full right-0 sm:left-1/2 sm:-translate-x-1/2 mb-2 w-56 sm:w-64 p-2.5 rounded-xl bg-[#172E35] text-white text-[11px] leading-relaxed shadow-xl z-30 pointer-events-none animate-in fade-in duration-150"
+                      className="absolute bottom-full right-0 sm:left-1/2 sm:-translate-x-1/2 mb-2 w-56 sm:w-64 p-2.5 rounded-xl bg-[#172E35] text-white text-[11px] leading-relaxed shadow-xl z-30 pointer-events-none animate-in fade-in motion-fast"
                     >
                       <p>{metric.tooltip}</p>
                       {!metric.isVerified && (

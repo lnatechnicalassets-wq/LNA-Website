@@ -28,6 +28,7 @@ export const recoveryResultSchema = z.object({
           "review_hold",
           "expired",
           "cancelled",
+          "moved",
         ]),
         paymentStatus: z.enum([
           "not_required",
@@ -50,6 +51,7 @@ export const recoveryStatusLabels: Record<RecoveredApplication["status"], string
   review_hold: "Under review",
   expired: "Reservation expired",
   cancelled: "Cancelled",
+  moved: "Moved to another batch",
 };
 export const recoveryPaymentLabels: Record<RecoveredApplication["paymentStatus"], string> = {
   not_required: "No payment required",

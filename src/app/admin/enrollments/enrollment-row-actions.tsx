@@ -46,6 +46,7 @@ type ActionItem = Pick<
   | "paymentMethod"
   | "paymentStatus"
   | "status"
+  | "collectionOriginId"
   | "payablePoisha"
 >;
 
@@ -229,7 +230,7 @@ export function EnrollmentRowActions({
             {copy.view}
           </Link>
         )}
-        {revision && !item.archivedAt && (
+        {revision && !item.archivedAt && item.status !== "moved" && (
           <Button
             variant="outline"
             size="sm"
@@ -253,7 +254,7 @@ export function EnrollmentRowActions({
             {copy.confirm}
           </Button>
         )}
-        {revision && (
+        {revision && item.status !== "moved" && !item.collectionOriginId && (
           <Button
             variant="outline"
             size="sm"
@@ -266,7 +267,7 @@ export function EnrollmentRowActions({
             {copy[archiveOperation]}
           </Button>
         )}
-        {revision && !showView && allowPurge && (
+        {revision && !showView && allowPurge && item.status !== "moved" && !item.collectionOriginId && (
           <Button
             variant="ghost"
             size="sm"

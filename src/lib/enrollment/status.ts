@@ -4,7 +4,8 @@ export type ApplicationStatusValue =
   | "Application in process"
   | "Enrollment confirmed"
   | "Reservation expired"
-  | "Cancelled";
+  | "Cancelled"
+  | "Moved";
 
 export type StatusPaymentMethod = PaymentMethod | "free" | "cash" | "full_fee_waiver";
 

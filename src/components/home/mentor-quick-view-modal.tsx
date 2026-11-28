@@ -67,14 +67,14 @@ export function MentorQuickViewModal({ mentor, onClose }: MentorQuickViewModalPr
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-view-mentor-name"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-250"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         ref={modalRef}
-        className="relative w-full max-w-[560px] sm:max-w-[580px] bg-[#FAF9F6] text-[#172E35] rounded-3xl p-6 sm:p-7 shadow-2xl border border-white/80 overflow-hidden max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-250 ease-out"
+        className="relative w-full max-w-[560px] sm:max-w-[580px] bg-[#FAF9F6] text-[#172E35] rounded-3xl p-6 sm:p-7 shadow-2xl border border-white/80 overflow-hidden max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 ease-out"
       >
         <MentorQuickViewDetails
           mentor={mentor}

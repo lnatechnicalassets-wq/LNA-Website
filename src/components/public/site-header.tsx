@@ -23,8 +23,39 @@ export interface SiteHeaderProps {
  */
 export function SiteHeader({ navigation, organization, className = "" }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [activeHash, setActiveHash] = React.useState("");
+  const headerRef = React.useRef<HTMLElement>(null);
+  const progress = React.useRef<HTMLSpanElement>(null);
   const pathname = usePathname();
   const { header } = navigation;
+
+  React.useEffect(() => {
+    let frame = 0;
+    const updateScroll = () => {
+      frame = 0;
+      const range = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = range > 0 ? Math.min(1, Math.max(0, window.scrollY / range)) : 0;
+      if (headerRef.current) headerRef.current.dataset.condensed = String(window.scrollY > 48);
+      if (progress.current) progress.current.style.transform = `scaleX(${ratio})`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(updateScroll);
+    };
+    const syncHash = () => setActiveHash(window.location.hash);
+    updateScroll();
+    syncHash();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    window.addEventListener("hashchange", syncHash);
+    window.addEventListener("popstate", syncHash);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("hashchange", syncHash);
+      window.removeEventListener("popstate", syncHash);
+    };
+  }, [pathname]);
 
   const handleNavClick = (href: string) => (e: React.MouseEvent) => {
     if (
@@ -36,16 +67,19 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
       const el = document.getElementById(id);
       if (el) {
         e.preventDefault();
-        el.scrollIntoView({ behavior: "smooth" });
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
         window.history.pushState(null, "", href);
+        setActiveHash(window.location.hash);
       }
     }
   };
 
   return (
     <header
+      ref={headerRef}
       className={cn(
-        "sticky top-0 z-50 w-full bg-surface-base/95 backdrop-blur-md border-b border-border-subtle shadow-xs transition-shadow duration-200",
+        "lna-public-header sticky top-0 z-50 w-full bg-surface-base/95 backdrop-blur-md border-b border-border-subtle shadow-xs",
         className
       )}
       role="banner"
@@ -76,7 +110,9 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
             const isAbout =
               item.href === "/about" &&
               (pathname === "/about" || Boolean(pathname?.startsWith("/about/")));
-            const isActive = isNews || isAbout;
+            const isSection =
+              pathname === "/" && item.href.startsWith("/#") && item.href.slice(1) === activeHash;
+            const isActive = isNews || isAbout || isSection;
 
             return (
               <Link
@@ -93,12 +129,10 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
                 )}
               >
                 {item.label}
-                {isActive && (
-                  <span
-                    className="absolute bottom-0 left-3 right-3 h-0.5 bg-[#086477] rounded-full"
-                    aria-hidden="true"
-                  />
-                )}
+                <span
+                  className="lna-active-underline absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-primary-800"
+                  aria-hidden="true"
+                />
               </Link>
             );
           })}
@@ -106,10 +140,13 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
 
         {/* Desktop Right CTA Actions */}
         <div className="hidden lg:flex items-center gap-3">
-          <Link prefetch={false} href={header.cta.href} onClick={handleNavClick(header.cta.href)}>
-            <Button variant="primary" size="md" className="cursor-pointer">
-              {header.cta.label}
-            </Button>
+          <Link
+            prefetch={false}
+            href={header.cta.href}
+            onClick={handleNavClick(header.cta.href)}
+            className="inline-flex h-10 items-center rounded-lg bg-primary-800 px-4 text-sm font-medium text-white shadow-xs hover:bg-primary-700"
+          >
+            {header.cta.label}
           </Link>
         </div>
 
@@ -136,6 +173,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
         cta={header.cta}
         organization={organization}
       />
+      <span ref={progress} className="lna-scroll-progress" aria-hidden="true" />
     </header>
   );
 }

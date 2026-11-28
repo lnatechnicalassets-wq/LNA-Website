@@ -57,6 +57,12 @@ export const BrandConfigSchema = z.object({
   }),
   radii: z.record(z.string()),
   shadows: z.record(z.string()),
+  motion: z.object({
+    easing: z.string(),
+    fastMs: z.number().int().positive(),
+    normalMs: z.number().int().positive(),
+    slowMs: z.number().int().positive(),
+  }),
 });
 
 export type BrandConfig = z.infer<typeof BrandConfigSchema>;

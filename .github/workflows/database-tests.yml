@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - task/w0-gap-closing
+      - perf/homepage-partners-streaming
   workflow_dispatch:
 
 permissions:
@@ -55,9 +56,9 @@ jobs:
         run: |
           set -euo pipefail
           supabase --version
-          supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector,analytics
+          supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector
 
-      - name: Replay all 30 migrations cleanly and verify PostgreSQL 17 + extensions
+      - name: Replay all 31 migrations cleanly and verify PostgreSQL 17 + extensions
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
@@ -82,7 +83,7 @@ jobs:
           MIGRATION_FILES="$(ls -1 supabase/migrations/*.sql | wc -l | tr -d ' ')"
           APPLIED_MIGRATIONS="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           echo "Migration files=$MIGRATION_FILES, applied=$APPLIED_MIGRATIONS"
-          if [ "$MIGRATION_FILES" -ne 30 ] || [ "$APPLIED_MIGRATIONS" -ne "$MIGRATION_FILES" ]; then
+          if [ "$MIGRATION_FILES" -ne 31 ] || [ "$APPLIED_MIGRATIONS" -ne "$MIGRATION_FILES" ]; then
             echo "::error::Migration replay count mismatch."
             exit 1
           fi
@@ -126,6 +127,7 @@ jobs:
           M28_PATH: supabase/migrations/20261128180000_w5_core_receipts_partners.sql
           M29_PATH: supabase/migrations/20261128190000_c4_unused_catalog_deletion.sql
           M30_PATH: supabase/migrations/20261128200000_w5_receipt_issuance_details.sql
+          M31_PATH: supabase/migrations/20261129010000_w4_linked_admission_lifecycle.sql
         run: |
           set -euo pipefail
           TMP_M18="$(mktemp)"
@@ -141,6 +143,7 @@ jobs:
           TMP_M28="$(mktemp)"
           TMP_M29="$(mktemp)"
           TMP_M30="$(mktemp)"
+          TMP_M31="$(mktemp)"
           cp "$M18_PATH" "$TMP_M18"
           cp "$M19_PATH" "$TMP_M19"
           cp "$M20_PATH" "$TMP_M20"
@@ -154,6 +157,7 @@ jobs:
           cp "$M28_PATH" "$TMP_M28"
           cp "$M29_PATH" "$TMP_M29"
           cp "$M30_PATH" "$TMP_M30"
+          cp "$M31_PATH" "$TMP_M31"
           restore_migrations() {
             if [ -f "$TMP_M18" ]; then
               cp "$TMP_M18" "$M18_PATH"
@@ -170,6 +174,10 @@ jobs:
             if [ -f "$TMP_M21" ]; then
               cp "$TMP_M21" "$M21_PATH"
               rm -f "$TMP_M21"
+            fi
+            if [ -f "$TMP_M31" ]; then
+              cp "$TMP_M31" "$M31_PATH"
+              rm -f "$TMP_M31"
             fi
             if [ -f "$TMP_M30" ]; then
               cp "$TMP_M30" "$M30_PATH"
@@ -210,7 +218,7 @@ jobs:
           }
           trap restore_migrations EXIT
 
-          rm -f "$M18_PATH" "$M19_PATH" "$M20_PATH" "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH"
+          rm -f "$M18_PATH" "$M19_PATH" "$M20_PATH" "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH"
           supabase db reset --local
 
           APPLIED_17="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
@@ -621,51 +629,6 @@ jobs:
             exit 1
           fi
 
-      - name: Run application-to-Supabase Auth/AAL2/M19 integration tests (W2A-T03-F01/F02)
-        run: |
-          set -euo pipefail
-          STATUS_ENV="$(supabase status -o env)"
-          # Extract strictly local ephemeral variables safely under set -euo pipefail
-          get_env_val() {
-            printf '%s\n' "$STATUS_ENV" | awk -v k="$1" '
-              index($0, k "=") == 1 {
-                v = substr($0, length(k) + 2)
-                gsub(/^"|"$/, "", v)
-                out = v
-              }
-              END { print out }
-            '
-          }
-
-          LOCAL_API_URL="$(get_env_val API_URL)"
-          LOCAL_PUB_KEY="$(get_env_val PUBLISHABLE_KEY)"
-          if [ -z "$LOCAL_PUB_KEY" ]; then
-            LOCAL_PUB_KEY="$(get_env_val ANON_KEY)"
-          fi
-          LOCAL_SEC_KEY="$(get_env_val SECRET_KEY)"
-          if [ -z "$LOCAL_SEC_KEY" ]; then
-            LOCAL_SEC_KEY="$(get_env_val SERVICE_ROLE_KEY)"
-          fi
-
-          if [[ ! "$LOCAL_API_URL" =~ ^http://(127\.0\.0\.1|localhost):[0-9]+$ ]]; then
-            echo "::error::Refusing non-loopback local API_URL: $LOCAL_API_URL"
-            exit 1
-          fi
-          if [ -z "$LOCAL_PUB_KEY" ] || [ -z "$LOCAL_SEC_KEY" ]; then
-            echo "::error::Missing ephemeral local Supabase Auth/service keys from supabase status."
-            exit 1
-          fi
-
-          export NEXT_PUBLIC_SUPABASE_URL="$LOCAL_API_URL"
-          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$LOCAL_PUB_KEY"
-          export SUPABASE_SECRET_KEY="$LOCAL_SEC_KEY"
-          export APP_URL="http://127.0.0.1:3000"
-          export APP_SECRET="ci_isolated_app_secret_minimum_32_characters_long_01"
-          export BKASH_CHECKOUT_MODE="closed"
-          export RUN_ISOLATED_SUPABASE_AUTH_INT="true"
-
-          pnpm vitest run src/server/auth/staff-auth.supabase.integration.test.ts
-
       - name: Verify M19 to M20 course content upgrade
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
@@ -683,6 +646,7 @@ jobs:
           M28_PATH=supabase/migrations/20261128180000_w5_core_receipts_partners.sql
           M29_PATH=supabase/migrations/20261128190000_c4_unused_catalog_deletion.sql
           M30_PATH=supabase/migrations/20261128200000_w5_receipt_issuance_details.sql
+          M31_PATH=supabase/migrations/20261129010000_w4_linked_admission_lifecycle.sql
           TMP_M22="$(mktemp)"
           TMP_M23="$(mktemp)"
           TMP_M24="$(mktemp)"
@@ -692,6 +656,7 @@ jobs:
           TMP_M28="$(mktemp)"
           TMP_M29="$(mktemp)"
           TMP_M30="$(mktemp)"
+          TMP_M31="$(mktemp)"
           TMP_M21="$(mktemp)"
           cp "$M21_PATH" "$TMP_M21"
           cp "$M22_PATH" "$TMP_M22"
@@ -703,10 +668,15 @@ jobs:
           cp "$M28_PATH" "$TMP_M28"
           cp "$M29_PATH" "$TMP_M29"
           cp "$M30_PATH" "$TMP_M30"
+          cp "$M31_PATH" "$TMP_M31"
           restore_later_migrations() {
             if [ -f "$TMP_M21" ]; then
               cp "$TMP_M21" "$M21_PATH"
               rm -f "$TMP_M21"
+            fi
+            if [ -f "$TMP_M31" ]; then
+              cp "$TMP_M31" "$M31_PATH"
+              rm -f "$TMP_M31"
             fi
             if [ -f "$TMP_M30" ]; then
               cp "$TMP_M30" "$M30_PATH"
@@ -746,7 +716,7 @@ jobs:
             fi
           }
           trap restore_later_migrations EXIT
-          rm -f "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH"
+          rm -f "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH"
           supabase migration up --local
           AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           test "$AFTER" -eq 20
@@ -788,7 +758,7 @@ jobs:
           supabase migration up --local
           AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           test "$AFTER" -eq 26
-          supabase test db --local supabase/tests/0026_w4_admission_management.sql
+          supabase test db --local scripts/db-fixtures/0026_m26_legacy_admission_management.sql
           cp "$TMP_M27" "$M27_PATH"
           rm -f "$TMP_M27"
           supabase migration up --local
@@ -813,6 +783,65 @@ jobs:
           AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           test "$AFTER" -eq 30
           supabase test db --local supabase/tests/0030_w5_receipt_issuance_details.sql
+          cp "$TMP_M31" "$M31_PATH"
+          rm -f "$TMP_M31"
+          supabase migration up --local
+          AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
+          test "$AFTER" -eq 31
+          supabase test db --local supabase/tests/0026_w4_admission_management.sql
+
+      - name: Run current application-to-Supabase Auth/AAL2 integration tests on M31 (W2A-T03-F01)
+        env:
+          LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          set -euo pipefail
+          # Current application reads M31 columns; never run this suite against M19.
+          APPLIED="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
+          if [ "$APPLIED" -ne 31 ]; then
+            echo "::error::Expected 31 applied migrations before current application Auth tests, got $APPLIED"
+            exit 1
+          fi
+          STATUS_ENV="$(supabase status -o env)"
+          # Extract strictly local ephemeral variables safely under set -euo pipefail
+          get_env_val() {
+            printf '%s\n' "$STATUS_ENV" | awk -v k="$1" '
+              index($0, k "=") == 1 {
+                v = substr($0, length(k) + 2)
+                gsub(/^"|"$/, "", v)
+                out = v
+              }
+              END { print out }
+            '
+          }
+
+          LOCAL_API_URL="$(get_env_val API_URL)"
+          LOCAL_PUB_KEY="$(get_env_val PUBLISHABLE_KEY)"
+          if [ -z "$LOCAL_PUB_KEY" ]; then
+            LOCAL_PUB_KEY="$(get_env_val ANON_KEY)"
+          fi
+          LOCAL_SEC_KEY="$(get_env_val SECRET_KEY)"
+          if [ -z "$LOCAL_SEC_KEY" ]; then
+            LOCAL_SEC_KEY="$(get_env_val SERVICE_ROLE_KEY)"
+          fi
+
+          if [[ ! "$LOCAL_API_URL" =~ ^http://(127\.0\.0\.1|localhost):[0-9]+$ ]]; then
+            echo "::error::Refusing non-loopback local API_URL: $LOCAL_API_URL"
+            exit 1
+          fi
+          if [ -z "$LOCAL_PUB_KEY" ] || [ -z "$LOCAL_SEC_KEY" ]; then
+            echo "::error::Missing ephemeral local Supabase Auth/service keys from supabase status."
+            exit 1
+          fi
+
+          export NEXT_PUBLIC_SUPABASE_URL="$LOCAL_API_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$LOCAL_PUB_KEY"
+          export SUPABASE_SECRET_KEY="$LOCAL_SEC_KEY"
+          export APP_URL="http://127.0.0.1:3000"
+          export APP_SECRET="ci_isolated_app_secret_minimum_32_characters_long_01"
+          export BKASH_CHECKOUT_MODE="closed"
+          export RUN_ISOLATED_SUPABASE_AUTH_INT="true"
+
+          pnpm vitest run src/server/auth/staff-auth.supabase.integration.test.ts
 
       - name: Clean up isolated local Supabase environment
         if: always()

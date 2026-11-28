@@ -3,6 +3,10 @@ import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PublicShell } from "@/components/public";
+import { BrandLoading } from "@/components/public/brand-loading";
+import { PublicLoadingProvider } from "@/components/public/public-loading-controller";
+import { loadingContent } from "@/lib/content/loading";
+import { getOrganizationConfig } from "@/lib/content/organization";
 import "@/styles/globals.css";
 
 const inter = Inter({
@@ -29,7 +33,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inter.variable} data-scroll-behavior="smooth">
       <body>
-        <PublicShell>{children}</PublicShell>
+        <BrandLoading
+          name={getOrganizationConfig().name}
+          message={loadingContent.opening}
+          logo={loadingContent.logo}
+          initial
+        />
+        <noscript>
+          <style>{"#lna-opening-screen{display:none!important}"}</style>
+        </noscript>
+        <PublicLoadingProvider
+          name={getOrganizationConfig().name}
+          logo={loadingContent.logo}
+          message={loadingContent.page}
+        >
+          <PublicShell>{children}</PublicShell>
+        </PublicLoadingProvider>
         <Analytics />
         <SpeedInsights />
       </body>

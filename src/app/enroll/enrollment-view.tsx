@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
+import { usePublicLoading } from "@/components/public/public-loading-controller";
 import {
   ArrowRight,
   Check,
@@ -217,6 +218,8 @@ export function EnrollmentView({
   onRedirectToCheckout,
 }: EnrollmentViewProps) {
   const searchParams = useSearchParams();
+  const { start: startLoading } = usePublicLoading();
+  const submissionLock = useRef(false);
 
   const urlCourseId = searchParams.get("course") || searchParams.get("program") || "";
   const urlBatchId = searchParams.get("batch") || "";
@@ -493,6 +496,7 @@ export function EnrollmentView({
       !policyAccepted ||
       feeChanged ||
       isSubmitting ||
+      submissionLock.current ||
       reviewedPayablePoisha === null
     ) {
       return;
@@ -514,7 +518,9 @@ export function EnrollmentView({
     }
 
     setErrors({});
+    submissionLock.current = true;
     setIsSubmitting(true);
+    const finishLoading = startLoading("Submitting your application…");
     try {
       const startFn = onStartCheckout ?? defaultStartCheckout;
       const response = await startFn({
@@ -561,6 +567,8 @@ export function EnrollmentView({
           : "Unable to submit your application right now. Please try again."
       );
     } finally {
+      finishLoading();
+      submissionLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -581,11 +589,13 @@ export function EnrollmentView({
   };
 
   const handleRetryPayment = async () => {
-    if (!outcomeSummary?.outcomeToken || !outcomeSummary.applicationReference) {
+    if (submissionLock.current || !outcomeSummary?.outcomeToken || !outcomeSummary.applicationReference) {
       return;
     }
     setSubmitError("");
+    submissionLock.current = true;
     setIsSubmitting(true);
+    const finishLoading = startLoading("Restarting bKash checkout…");
     try {
       const retryFn = onRetryCheckout ?? defaultRetryCheckout;
       const res = await retryFn({
@@ -609,6 +619,8 @@ export function EnrollmentView({
           : "Unable to restart bKash checkout right now. Please try again."
       );
     } finally {
+      finishLoading();
+      submissionLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -829,6 +841,18 @@ export function EnrollmentView({
         </div>
       );
     });
+
+  if (outcomeSummary?.outcome === "moved") {
+    return (
+      <main className="min-h-screen bg-[#F6FAFA] px-4 py-12 text-[#172E35]">
+        <section className="mx-auto max-w-xl space-y-4 rounded-xl border border-[#C5E2E5] bg-white p-6">
+          <h1 className="text-2xl font-bold">Admission moved to another batch</h1>
+          <p>Your original application {activeReference} remains on record. No additional payment is required for the move.</p>
+          <Link href={statusHref} className="font-semibold text-[#086477] underline">Find your latest application status</Link>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <div className="w-full bg-[#F6FAFA] text-[#172E35] min-h-screen py-8 sm:py-12 lg:py-16">

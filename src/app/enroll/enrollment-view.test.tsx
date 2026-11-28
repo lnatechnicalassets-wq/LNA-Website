@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render as testingRender, screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
 import type { Course, Batch } from "@/lib/content";
 import type { EnrollmentConfig, EnrollmentOutcomeSummary } from "@/lib/enrollment/types";
 import { generateEnrollmentReference } from "@/lib/enrollment/reference";
@@ -10,10 +10,25 @@ import {
   type EnrollmentSubmissionPayload,
 } from "./enrollment-view";
 
+import { PublicLoadingProvider } from "@/components/public/public-loading-controller";
+
+function LoadingWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <PublicLoadingProvider name="LNA" logo="/images/brand/logo.png" message="Loading">
+      {children}
+    </PublicLoadingProvider>
+  );
+}
+
+function render(ui: React.ReactElement) {
+  return testingRender(ui, { wrapper: LoadingWrapper });
+}
+
 let mockSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mockSearchParams,
+  usePathname: () => "/enroll",
 }));
 
 const testProvenance = {
@@ -426,6 +441,28 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
         "http://localhost:3000/api/payments/bkash/mock-checkout?token=mocktok"
       )
     );
+  });
+
+  it("shows branded loading during submission, prevents duplicate requests and releases on error", async () => {
+    let reject!: (error: Error) => void;
+    const startSpy = vi.fn(() => new Promise<EnrollmentCheckoutResponse>((_, fail) => {
+      reject = fail;
+    }));
+    navigateToPaidPaymentStep(createOfficialConfig(true), {
+      checkoutMode: "mock",
+      onStartCheckout: startSpy,
+    });
+    const button = screen.getByRole("button", { name: /Continue to bKash Checkout/i });
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Submitting your application"));
+    expect(button.closest("[inert]")).not.toBeNull();
+    fireEvent.click(button);
+    expect(startSpy).toHaveBeenCalledTimes(1);
+    await act(async () => { reject(new Error("Checkout unavailable")); });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(button.closest("[inert]")).toBeNull();
+    expect(screen.getByText("Checkout unavailable")).toBeDefined();
+    expect((button as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("confirms free registrations directly, copies LNA ID, and links to /status?ref=", async () => {

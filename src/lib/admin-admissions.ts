@@ -8,6 +8,7 @@ export const admissionStatus = z.enum([
   "review_hold",
   "expired",
   "cancelled",
+  "moved",
 ]);
 
 const admissionView = z.enum(["applications", "students", "archived"]);

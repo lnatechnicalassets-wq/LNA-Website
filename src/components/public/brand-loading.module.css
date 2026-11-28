@@ -1,0 +1,71 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: var(--surface-base);
+}
+
+.logo {
+  position: relative;
+  width: clamp(8rem, 22vw, 11.5rem);
+  aspect-ratio: 406 / 425;
+}
+
+.logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ghost {
+  opacity: 0.12;
+}
+
+.ink {
+  transform: scaleY(0);
+  transform-origin: center bottom;
+  animation: reveal-ink 480ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.dismissed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 240ms ease-out,
+    visibility 0s linear 240ms;
+}
+
+@keyframes reveal-ink {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost {
+    display: none;
+  }
+
+  .ink {
+    transform: none;
+    animation: none;
+  }
+
+  .dismissed {
+    transition: none;
+  }
+}
+
+.slow {
+  position: absolute;
+  top: calc(50% + clamp(5rem, 13vw, 7rem));
+  inset-inline: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+}

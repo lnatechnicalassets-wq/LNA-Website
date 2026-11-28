@@ -1,5 +1,6 @@
 "use client";
 
+import { Reveal } from "@/components/ui/reveal";
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Internship } from "@/lib/content";
@@ -120,7 +121,7 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
       aria-labelledby="internships-heading"
       className="py-14 sm:py-16 lg:py-20 bg-[#F6FAFA] border-b border-[#E5ECEE] overflow-hidden"
     >
-      <div className="lna-content">
+      <Reveal className="lna-content">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10 sm:mb-12">
           {/* Left: Eyebrow + Serif Heading + Subtitle */}
@@ -190,6 +191,7 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
           {internships.map((internship, index) => (
             <div
               key={internship.id}
+              data-reveal-item
               className="w-[84%] sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] shrink-0 snap-start"
             >
               <InternshipCard
@@ -208,16 +210,21 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
               key={idx}
               type="button"
               onClick={() => goToIndex(idx)}
-              className={`transition-all duration-200 rounded-full cursor-pointer ${
-                activeIndex === idx
-                  ? "w-2.5 h-2.5 bg-[#086477]"
-                  : "w-2 h-2 bg-[#D5E2E5] hover:bg-[#086477]/40"
-              }`}
+              className="group grid size-6 cursor-pointer place-items-center rounded-full"
               aria-label={`Go to opportunity ${idx + 1}`}
-            />
+            >
+              <span
+                aria-hidden="true"
+                className={`size-2.5 rounded-full ${
+                  activeIndex === idx
+                    ? "bg-primary-800"
+                    : "bg-border-default group-hover:bg-primary-600"
+                }`}
+              />
+            </button>
           ))}
         </div>
-      </div>
+      </Reveal>
 
       {/* Accessible Internship Details Modal */}
       <InternshipDetailsModal

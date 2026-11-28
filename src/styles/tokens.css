@@ -9,8 +9,13 @@
   /* Brand Typography */
   --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-heading:
-    Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Shared motion */
+  --motion-ease: cubic-bezier(0.2, 0.65, 0.25, 1);
+  --motion-fast: 150ms;
+  --motion-normal: 280ms;
+  --motion-slow: 480ms;
 
   /* Brand Primary Palette (Academic & Corporate) */
   --primary-50: #f0f7f8;

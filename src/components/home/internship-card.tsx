@@ -33,16 +33,16 @@ export function InternshipCard({ internship, isActive = false, onSelect }: Inter
           handleClick();
         }
       }}
-      className={`group relative flex flex-col justify-between h-[510px] w-full rounded-2xl p-6 sm:p-7 bg-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#086477] focus-visible:ring-offset-2 transition-all duration-200 ease-out select-none cursor-pointer ${
+      className={`lna-motion-card group relative flex flex-col justify-between h-[510px] w-full rounded-2xl p-6 sm:p-7 bg-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#086477] focus-visible:ring-offset-2 select-none cursor-pointer ${
         isActive
           ? "border-2 border-[#086477] bg-[#F2F8F9] shadow-md ring-1 ring-[#086477]/20"
-          : "border border-[#E2ECEE] shadow-xs hover:border-[#086477]/60 hover:bg-[#F2F8F9] hover:shadow-md"
+          : "border border-[#E2ECEE] shadow-xs hover:border-[#086477]/60 hover:bg-[#F2F8F9]"
       }`}
     >
       <div>
         {/* 1. Original Company Logo Area (consistent height) */}
         <div className="h-10 flex items-center">
-          <InternshipLogo company={internship.companyName} />
+          <InternshipLogo company={internship.companyName} className="lna-card-media" />
         </div>
 
         {/* 2. Small "INTERNSHIP" label */}

@@ -14,6 +14,7 @@ import {
 import { ContactCategoryOption } from "@/lib/content";
 import { submitContactInquiry } from "@/server/actions/contact";
 import { type ContactFormState } from "@/lib/contact-types";
+import { usePublicLoading } from "@/components/public/public-loading-controller";
 import { cn } from "@/lib/utils";
 
 interface ContactFormProps {
@@ -29,6 +30,8 @@ export function ContactForm({
   onCategoryChange,
   formRef: externalFormRef,
 }: ContactFormProps) {
+  const { start } = usePublicLoading();
+  const submitting = React.useRef(false);
   const [isPending, startTransition] = useTransition();
   const [formState, setFormState] = useState<ContactFormState | null>(null);
 
@@ -49,16 +52,22 @@ export function ContactForm({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting.current || isPending) return;
     const formData = new FormData(e.currentTarget);
     formData.set("category", selectedCategory);
 
+    submitting.current = true;
+    const finish = start("Sending your message");
     startTransition(async () => {
-      const result = await submitContactInquiry({ success: false }, formData);
-      setFormState(result);
-
-      if (result.success) {
-        // Clear message upon successful transmission, keep contact coordinates for convenience
-        setMessage("");
+      try {
+        const result = await submitContactInquiry({ success: false }, formData);
+        setFormState(result);
+        if (result.success) setMessage("");
+      } catch {
+        setFormState({ success: false, error: "Unable to send your message. Please try again later." });
+      } finally {
+        submitting.current = false;
+        finish();
       }
     });
   };
@@ -84,7 +93,7 @@ export function ContactForm({
       {formState?.success && (
         <div
           role="status"
-          className="mb-6 p-4 rounded-xl bg-teal-50/90 border border-teal-200 text-primary-900 flex items-start gap-3 animate-in fade-in"
+          className="mb-6 p-4 rounded-xl bg-teal-50/90 border border-teal-200 text-primary-900 flex items-start gap-3 animate-in fade-in motion-fast"
         >
           <CheckCircle2 className="w-5 h-5 text-primary-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-sm">
@@ -98,7 +107,7 @@ export function ContactForm({
       {formState && !formState.success && formState.error && (
         <div
           role="alert"
-          className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3 animate-in fade-in"
+          className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3 animate-in fade-in motion-fast"
         >
           <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-sm">

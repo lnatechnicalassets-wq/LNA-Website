@@ -1,5 +1,8 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
+import { BrandLoading } from "@/components/public/brand-loading";
+import { loadingContent } from "@/lib/content/loading";
+import { getOrganizationConfig } from "@/lib/content/organization";
 import { getEnrollmentRuntimeConfig } from "@/server/enrollment/config";
 import { StatusLookupView } from "./status-lookup-view";
 
@@ -24,9 +27,11 @@ export default function ApplicationStatusPage() {
   return (
     <Suspense
       fallback={
-        <div className="w-full bg-[#F6FAFA] min-h-screen py-16 flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border-2 border-[#086477] border-t-transparent animate-spin" />
-        </div>
+        <BrandLoading
+          name={getOrganizationConfig().name}
+          message={loadingContent.page}
+          logo={loadingContent.logo}
+        />
       }
     >
       <StatusLookupView

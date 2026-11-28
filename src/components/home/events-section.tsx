@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/ui/reveal";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -29,7 +30,7 @@ export function EventsSection({ events }: EventsSectionProps) {
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <Reveal className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
           <div>
@@ -62,7 +63,10 @@ export function EventsSection({ events }: EventsSectionProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Featured Event Card (7 cols) */}
           {featuredEvent && (
-            <div className="lg:col-span-7 rounded-3xl bg-surface-dark-muted border border-border-dark shadow-xl overflow-hidden backdrop-blur-xs flex flex-col justify-between">
+            <div
+              data-reveal-item
+              className="lna-motion-card lg:col-span-7 rounded-3xl bg-surface-dark-muted border border-border-dark shadow-xl overflow-hidden backdrop-blur-xs flex flex-col justify-between"
+            >
               {/* Event Image */}
               <div className="relative h-60 sm:h-72 w-full overflow-hidden bg-primary-950">
                 <Image
@@ -70,7 +74,7 @@ export function EventsSection({ events }: EventsSectionProps) {
                   alt={featuredEvent.title}
                   fill
                   sizes="(max-width: 1024px) 100vw, 60vw"
-                  className="object-cover transition-transform duration-700 hover:scale-105"
+                  className="lna-card-media object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-primary-950 via-primary-950/40 to-transparent" />
                 <div className="absolute top-4 left-4 flex items-center gap-2">
@@ -141,7 +145,8 @@ export function EventsSection({ events }: EventsSectionProps) {
             {upcomingEvents.map((event) => (
               <div
                 key={event.id}
-                className="rounded-2xl bg-surface-dark-muted border border-border-dark p-5 hover:border-primary-400/50 transition-colors"
+                data-reveal-item
+                className="lna-motion-card rounded-2xl bg-surface-dark-muted border border-border-dark p-5 hover:border-primary-400/50 transition-colors"
               >
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-accent-200 bg-primary-950 border border-primary-700/60 px-2 py-0.5 rounded">
@@ -169,7 +174,7 @@ export function EventsSection({ events }: EventsSectionProps) {
             ))}
           </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

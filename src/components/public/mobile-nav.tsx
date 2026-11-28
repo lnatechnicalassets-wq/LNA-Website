@@ -52,7 +52,7 @@ export function MobileNav({ open, onOpenChange, navItems, cta, organization }: M
         {/* Slide-out Drawer */}
         <DialogPrimitive.Content
           aria-label="Mobile Navigation Menu"
-          className="fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-xs sm:max-w-sm flex-col justify-between bg-surface-card p-6 shadow-2xl border-l border-border-subtle data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right duration-200"
+          className="fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-xs sm:max-w-sm flex-col justify-between bg-surface-card p-6 shadow-2xl border-l border-border-subtle data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right"
         >
           {/* Accessible Title & Description for Screen Readers (Radix WCAG 2.2 AA) */}
           <DialogPrimitive.Title className="sr-only">Mobile Navigation Menu</DialogPrimitive.Title>

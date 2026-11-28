@@ -1,0 +1,68 @@
+{
+  "program": "MTO Readiness Program",
+  "headline": "Three MTO selection rounds.",
+  "emphasis": "Train for all three.",
+  "stages": ["Aptitude test", "Case interview", "Assessment centre"],
+  "sessionCount": "16 sessions",
+  "sessionDuration": "of 1.5 hours each",
+  "visits": "2 industry visits",
+  "enroll": {
+    "label": "Enroll Now",
+    "href": "/enroll?course=mto-readiness"
+  },
+  "curriculum": {
+    "label": "See curriculum",
+    "href": "/courses/mto-readiness"
+  },
+  "carouselLabel": "Program mentors",
+  "mentorLabel": "Industry mentor",
+  "mentorButton": "Show mentor",
+  "pause": "Pause mentor rotation",
+  "play": "Play mentor rotation",
+  "mentors": [
+    {
+      "id": "salekeen",
+      "name": "Mohammad Salekeen Ibrahim",
+      "role": "Head of Asset, Retail & SME Banking",
+      "organization": "Eastern Bank PLC",
+      "portrait": "/images/mto-campaign/salekeen.webp",
+      "thumbnail": "/images/mto-campaign/salekeen-thumb.webp",
+      "logo": { "src": "/images/mto-campaign/eastern-bank-plc.png", "width": 264, "height": 48 }
+    },
+    {
+      "id": "syed",
+      "name": "Syed Himyanuddin Ahmed",
+      "role": "Senior Associate Administrator, Administrator’s Office Division",
+      "organization": "Transforming Financial Services Programme, Bangladesh",
+      "portrait": "/images/mto-campaign/syed.webp",
+      "thumbnail": "/images/mto-campaign/syed-thumb.webp"
+    },
+    {
+      "id": "anubhab",
+      "name": "Anubhab Rahman",
+      "role": "Chief Human Resources Officer",
+      "organization": "Nagad Ltd.",
+      "portrait": "/images/mto-campaign/anubhab.webp",
+      "thumbnail": "/images/mto-campaign/anubhab-thumb.webp",
+      "logo": { "src": "/images/partners/nagad.png", "width": 184, "height": 220 }
+    },
+    {
+      "id": "manik",
+      "name": "Md. Manik Hossain",
+      "role": "Head of HR Strategy & OD",
+      "organization": "Nagad Ltd.",
+      "portrait": "/images/mto-campaign/manik.webp",
+      "thumbnail": "/images/mto-campaign/manik-thumb.webp",
+      "logo": { "src": "/images/partners/nagad.png", "width": 184, "height": 220 }
+    },
+    {
+      "id": "hasib",
+      "name": "Mir Hasib Mahmud",
+      "role": "Chief Executive Officer",
+      "organization": "Lead Nation Academy",
+      "portrait": "/images/mto-campaign/hasib.webp",
+      "thumbnail": "/images/mto-campaign/hasib-thumb.webp",
+      "logo": { "src": "/images/brand/logo.png", "width": 406, "height": 425 }
+    }
+  ]
+}

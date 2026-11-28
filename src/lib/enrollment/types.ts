@@ -61,6 +61,7 @@ export type EnrollmentOutcomeType =
   | "review_hold"
   | "failed"
   | "cancelled"
+  | "moved"
   | "invalid";
 
 export interface EnrollmentOutcomeSummary {

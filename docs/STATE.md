@@ -1,17 +1,55 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
-**Last Updated:** 27 November 2026  
+## W4-T06 admission workflow - linked lifecycle validation candidate
+
+Forward migration `20261129010000_w4_linked_admission_lifecycle.sql` replaces the unapplied fee-only candidate. Preserves Moved source, linked destination, one financial origin, receipt ownership, atomic seat movement, same-course and fee-class guards, staff authorization, and audit history. Admin and public status projections support linked records; undispatched confirmation messages are superseded, ambiguous dispatches remain blocked. Local migration, pgTAP, runtime, browser and concurrency gates NOT RUN. Reporting integration, shared-contact overrides, move/cancel notifications and general collection reuse remain open. CI replay now expects 31 migrations, preserves the original M26 test as a historical fixture, and tests the linked lifecycle only after M31. CI has not been executed. Do not deploy before validation.
+
+### PL-07 through PL-10 - Consolidated public operation loading (D74)
+- Integrated status recovery and contact inquiry operations with public loading tokens, synchronous guards and finally cleanup. Operation overlay waits 180 ms before display; slow requests show guidance after 8 seconds. Existing route and opening loaders, logo, admin exclusion and streaming skeletons retained. No forced retry or timeout on financial operations.
+- No new compact loader designs. PL-06 and final patch local verification and browser acceptance pending; D74 remains NOT RUN.
+
+### PL-06 - Enrollment operation loading (D74)
+- PL-03 through PL-05 focused tests, typecheck, lint and builds passed per owner terminal output (latest 11/11 focused tests); browser acceptance and Git checkpoints unconfirmed.
+- Connected validated enrollment submissions and checkout retry to public loading tokens with finally cleanup and a synchronous duplicate-request guard. Public shell is inert during active operation; existing validation, payloads and redirect logic unchanged. Added enrollment regression coverage.
+- PL-06 patch prepared; runtime tests, typecheck, lint, build and browser acceptance pending. D74 acceptance remains NOT RUN.
+
+### PL-05 - Centralized public operation loading (D74)
+- Added PublicLoadingProvider and usePublicLoading with explicit start/release and run/finally APIs, independent concurrent operation tokens and pathname isolation. Mounted in root layout around PublicShell; no automatic fetch interception or operation callers yet.
+- Files: src/app/layout.tsx, src/components/public/public-loading-controller.tsx and its focused test. Existing opening and route loaders remain unchanged.
+- PL-04 local verification not supplied. PL-05 patch prepared; focused runtime tests, typecheck, lint, build and Preview pending. Next: PL-06 application submission integration after verification; blocking interaction accessibility and timing must be verified before enabling real callers. D74 acceptance remains NOT RUN.
+
+### PL-04 - Public route loading coverage (D74)
+- Reused BrandLoading for the existing enrollment, status and news page Suspense fallbacks. Root and course/enrollment route boundaries remain unchanged; homepage streaming skeletons and auth/admin behavior are preserved.
+- Files: src/app/enroll/page.tsx, src/app/status/page.tsx, src/app/news/page.tsx. PL-03 focused tests (7/7), typecheck, lint and build passed locally per owner output; browser acceptance remains unconfirmed.
+- PL-04 implementation pending local tests, build and Preview; next: PL-05 centralized operation loading controller after acceptance.
+
+**Last Updated:** 28 November 2026
+
+## PL-03: Public preloader admin isolation (patch prepared)
+
+Baseline `24843e5`, branch `perf/homepage-partners-streaming`. Owner requested public-only branded loading. `BrandLoading` now gates by pathname, including the root opening and shared route fallback; `src/app/admin/loading.tsx` uses the existing neutral `AdminStatusNotice`. Added route isolation cases to `brand-loading.test.tsx`. Existing logo, animation and public loading remain unchanged. Patch applicability checked against the source archive; focused tests, lint, TypeScript, build and Preview remain pending on the pinned toolchain. Owner commit pending. Next: PL-04 public route loading behavior after PL-03 verification. D74 acceptance remains NOT RUN.
+
+## Branded opening and route loading (V1 historical baseline)
+
+The opening screen uses the original LNA logo, fills its artwork, and reveals the hydrated page after a 480 ms opening beat (zero for reduced motion). Route-level `loading.tsx` fallbacks cover pending public, program, enrollment, and admin navigation, and leave immediately when the destination resolves. The opening layer has a no-JavaScript escape and a reduced-motion state. This local patch does not claim deployment or cover nonblocking background fetches on a page already shown. The homepage hero stays static-first; secondary sections continue streaming below it. Verify navigation visually in Preview and compare Core Web Vitals before release. Email remains the next operational task.
+
+---
+
 **Governing Baseline:** [`docs/LNA_Rev3.0/`](LNA_Rev3.0/README.md) (`LNA v1.1 Planning Revision 3.0`) & [`docs/SCOPE-REVISION-V1.1.md`](SCOPE-REVISION-V1.1.md)
 
 **Session Context (`W2A-T03` Verified for Isolated Dev — Commit `30cf9bb`; Ready for `W2A-T04` When Instructed):** Independent review, UI visual review (desktop, mobile collapsed, and mobile open navigation drawer), and isolated GitHub Actions CI passed on commit `30cf9bb` (`PostgreSQL 17.11`, `Supabase CLI 2.122.1`, `Node 26.13.0`, `pnpm 12.16.1`): `19/19` migrations replayed, `19/19` pgTAP suites passed (`449` assertions), `M17 -> M18` (`16` assertions) and `M18 -> M19` (`54` assertions) upgrades plus historical audit preservation passed, both database concurrency tests passed, real M18 Auth integration passed (`1/1` Admin fail-closed rejection), real M19 Auth integration passed (`4/4` verifying Admin activation isolation, MFA enforcement, inactive-account denial, authoritative actor identity, restricted Settings/purge/refund denial, and zero external payment gateway calls), and isolated environment cleanup completed. **`W2A-T03` is marked `verified` for isolated development** (no browser E2E or production readiness claimed). Admin runtime activation remains **disabled in hosted/production environments** (`ENABLE_ADMIN_ROLE_RUNTIME=false` default, loopback-only isolation), **`W0-E00` remains deferred**, broader release gates remain `in_progress`, and no hosted SQL or deployment is authorized. Non-blocking CI warnings (including Auth session warning handling) are recorded for later maintenance and review during `W2A-T04` without weakening authentication.
 
 ---
 
-## Homepage progressive loading
+## Homepage MTO campaign hero
 
-Implemented on the homepage performance branch for NFR-PER-01. The homepage can show the MTO hero before seat availability resolves. The current enrollment action appears after the seat-count check. The Mentors link from another page prioritizes the Mentors section, and the public navigation and homepage course links fetch their destinations on click. The first hero portrait gets priority over later portraits and company logos. The mentor media route still enforces published visibility.
+The approved MTO campaign renders its headline, first mentor portrait and Enroll Now link from `content/home/mto-campaign.json` in the initial homepage HTML. Catalog, partners and the public mentor directory can stream in afterward. The Mentors destination can render before the course catalog settles. The enrollment page still checks the current batch, fee and availability.
 
-Code changed in `src/app/page.tsx`, `src/app/about/page.tsx`, `src/server/enrollment/service.ts`, the homepage hero and company-logo components, the homepage section scroll helper, the course card, and the public header, mobile navigation, and footer. The local suite passed 463 tests with 6 environment-gated tests skipped, and the production build passed. A local streaming check with delayed catalog and seat responses confirmed the hero before enrollment on Home and the Mentors section before the hero when Mentors was the destination. Preview and production performance remain to be measured. Next, compare the hero and Mentors arrival times against the baseline in the same isolated Preview environment.
+The hero uses a locally served WebP background and portraits, thumbnail selection, pause and reduced-motion support. Mobile stacks the campaign copy above the mentor panel and uses a solid teal background. Changes to the featured campaign mentors require updating the campaign JSON and deploying the site. This covers the current campaign design. The configurable CMS hero remains future work.
+
+The mentor spotlight aligns profiles from the top, sizes each local employer logo by its original proportions, and includes the official LNA logo for Mir Hasib Mahmud. The company name remains visible on every slide. Thumbnail progress shows the 2.5-second rotation. A pending thumbnail shows a loading indicator while the visible portrait stays in place, then the new portrait and text fade in. Reduced-motion preferences disable movement and automatic rotation. Chromium verified the timing, delayed-image behavior, logo sizes and stable control positions from 320 to 1920 px. The production build and 470 tests passed, with 6 environment-gated skips.
+
+Changed `src/app/page.tsx`, its tests, and the campaign content, component, styles and images. The global Tailwind import now scans `src` explicitly. A local PostCSS check from outside the project reproduced missing utility rules in the default scanner and confirmed that the explicit source emits them. The clean production build passed, and 470 tests passed with 6 environment-gated skips. Chromium checked the hero, partner styles and page width on the production build at 320, 390, 920, 1440 and 1920 px. Homepage tests hold all three public data sources pending while the hero renders. A local streaming check with delayed catalog and seat responses also confirmed the hero and Enroll Now arrive in the first HTML. The direct Mentors destination rendered ahead of Courses. Compare the deployed Preview against the current homepage on the same mobile network. Field performance remains unmeasured.
 
 ---
 
