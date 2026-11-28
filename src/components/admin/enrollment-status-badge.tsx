@@ -11,6 +11,7 @@ const ENROLLMENT_STATUS_MAP: Record<
   review_hold: { label: "Review hold", variant: "danger" },
   expired: { label: "Expired", variant: "outline" },
   cancelled: { label: "Cancelled", variant: "outline" },
+  moved: { label: "Moved", variant: "info" },
 };
 
 const PAYMENT_STATUS_MAP: Record<

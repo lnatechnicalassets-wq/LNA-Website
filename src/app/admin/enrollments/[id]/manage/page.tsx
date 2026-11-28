@@ -63,8 +63,21 @@ export default async function AdmissionManagementPage({
                 {record.data.payment_status.replaceAll("_", " ")}
               </p>
             </div>
-            {!record.data.archived && record.data.status !== "cancelled" && (
+            {!record.data.archived && !["cancelled", "moved"].includes(record.data.status) && (
               <LifecycleForm key={record.data.revision} admission={record.data} />
+            )}
+            {record.data.lineage && record.data.lineage.length > 1 && (
+              <section className="space-y-3 rounded-lg border border-border-subtle bg-surface-card p-4">
+                <h2 className="font-semibold text-primary-900">Linked admission history</h2>
+                <p className="text-sm">The original collection is retained. Linked admissions create no new collection.</p>
+                {record.data.lineage.map((entry) => (
+                  <div key={entry.id} className="border-t border-border-subtle pt-2 text-sm">
+                    <Link className="underline" href={`${adminPaths.admissions}/${entry.id}/manage`}>{entry.public_ref}</Link>
+                    {" · "}{entry.batch_name}{" · "}{entry.status.replaceAll("_", " ")}
+                    {entry.id === record.data.id && " (current view)"}
+                  </div>
+                ))}
+              </section>
             )}
             <section className="space-y-3 rounded-lg border border-border-subtle bg-surface-card p-4">
               <h2 className="font-semibold text-primary-900">Cancellation and transfer history</h2>

@@ -169,6 +169,7 @@ export interface AdminEnrollmentListItem {
   isApplicantManualPayment?: boolean;
   submittedPaymentRef?: string | null;
   updatedAt?: string;
+  collectionOriginId?: string | null;
 }
 
 export interface AdminEnrollmentListResult {
@@ -243,6 +244,7 @@ export interface AdminEnrollmentDetailResult {
   baseFeePoisha: number;
   discountAmountPoisha: number;
   payablePoisha: number;
+  collectionOriginId?: string | null;
   staffPaymentDetails?: {
     kind: string;
     originalPayablePoisha: number;
@@ -1274,6 +1276,14 @@ export async function processBkashCallback(
     return `${cleanOrigin}/enroll?${search}`;
   };
 
+  // A moved financial owner must never initiate Execute again.
+  if (enrollmentRow.status === "moved") {
+    if (["initiated", "pending"].includes(attempt.status)) {
+      await admin.from("payment_attempts").update({ failure_reason: "CALLBACK_UNVERIFIED" })
+        .eq("id", attempt.id).in("status", ["initiated", "pending"]).is("failure_reason", null);
+    }
+    return { outcome: "moved", alreadyProcessed: true, applicationReference: publicRef, redirectUrl: buildRedirect("moved") };
+  }
   // 1. Strict Idempotency Guards (FR-PAY-006, AT-03)
   if (attempt.status === "validated") {
     const outcome =
@@ -1623,6 +1633,8 @@ export async function getEnrollmentOutcomeSummaryByToken(
   const dbStatus = String(row.status);
   if (dbStatus === "confirmed") {
     derivedOutcome = "confirmed";
+  } else if (dbStatus === "moved") {
+    derivedOutcome = "moved";
   } else if (dbStatus === "cancelled") {
     derivedOutcome = "cancelled";
   } else if (dbStatus === "review_hold") {
@@ -1677,6 +1689,8 @@ function mapDbStatusToPublicStatus(dbStatus: string): ApplicationStatusValue {
       return "Reservation expired";
     case "cancelled":
       return "Cancelled";
+    case "moved":
+      return "Moved";
     default:
       return "Application in process";
   }
@@ -1776,7 +1790,7 @@ export async function listAdminEnrollments(
   let query = admin
     .from("enrollments")
     .select(
-      "id, public_ref, full_name, email, phone, payment_method, payment_status, status, payable_poisha, currency, hold_expires_at, confirmed_at, created_at, updated_at, archived_at, legacy_duplicate_phone, staff_payment_recorded_by, applicant_payment_submitted, submitted_payment_ref, is_dev_fixture, courses(slug, title), batches!enrollments_batch_id_fkey(slug, name)",
+      "id, public_ref, full_name, email, phone, payment_method, payment_status, status, payable_poisha, currency, hold_expires_at, confirmed_at, created_at, updated_at, archived_at, legacy_duplicate_phone, staff_payment_recorded_by, applicant_payment_submitted, submitted_payment_ref, is_dev_fixture, collection_origin_id, courses(slug, title), batches!enrollments_batch_id_fkey(slug, name)",
       { count: "exact" }
     )
     .order("created_at", { ascending: false })
@@ -1796,7 +1810,7 @@ export async function listAdminEnrollments(
 
   const status = admissionStatus.safeParse(filters.status);
   if (status.success) query = query.eq("status", status.data);
-  else if (filters.currentOnly) query = query.not("status", "in", "(expired,cancelled)");
+  else if (filters.currentOnly) query = query.not("status", "in", "(expired,cancelled,moved)");
 
   const cleanSearch = sanitizePostgrestSearchTerm(filters.search ?? "");
   if (cleanSearch) {
@@ -1835,6 +1849,7 @@ export async function listAdminEnrollments(
       paymentMethod: row.payment_method as AdminEnrollmentListItem["paymentMethod"],
       paymentStatus: String(row.payment_status),
       status: String(row.status),
+      collectionOriginId: row.collection_origin_id ? String(row.collection_origin_id) : null,
       payablePoisha: parseSafeIntegerPoisha(row.payable_poisha),
       currency: String(row.currency),
       holdExpiresAt: row.hold_expires_at ? String(row.hold_expires_at) : null,
@@ -1892,13 +1907,13 @@ export async function getAdminEnrollmentDetail(
       isUuid ? query.eq("id", trimmed) : query.eq("public_ref", normalizeApplicationRef(trimmed))
     ).maybeSingle();
   };
-  const initialDetail = await loadDetail(`${detailColumns}, staff_payment_details` as const);
+  const initialDetail = await loadDetail(`${detailColumns}, staff_payment_details, collection_origin_id` as const);
   const legacyDetail =
     initialDetail.error?.code === "42703" ? await loadDetail(detailColumns) : null;
   const error = legacyDetail ? legacyDetail.error : initialDetail.error;
   const row = legacyDetail
     ? legacyDetail.data
-      ? { ...legacyDetail.data, staff_payment_details: null }
+      ? { ...legacyDetail.data, staff_payment_details: null, collection_origin_id: null }
       : null
     : initialDetail.data;
   if (error) {
@@ -2017,6 +2032,7 @@ export async function getAdminEnrollmentDetail(
     programQuestionsSnapshot: Array.isArray(row.program_questions_snapshot)
       ? (row.program_questions_snapshot as ProgramQuestion[])
       : [],
+    collectionOriginId: row.collection_origin_id ? String(row.collection_origin_id) : null,
     ...(row.staff_payment_details && typeof row.staff_payment_details === "object"
       ? {
           staffPaymentDetails: {

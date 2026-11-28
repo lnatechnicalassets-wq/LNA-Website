@@ -145,8 +145,13 @@ export function AdminEnrollmentDetailView({
               href={`${adminPaths.admissions}/${detail.id}/manage`}
               className="mb-3 inline-flex min-h-9 items-center text-sm font-semibold text-primary-900 underline"
             >
-              Cancel or transfer admission
+              {detail.status === "moved" ? "View linked admission history" : "Cancel or transfer admission"}
             </Link>
+            {detail.collectionOriginId && (
+              <Link className="mb-3 ml-3 inline-flex min-h-9 items-center text-sm font-semibold text-primary-900 underline" href={`${adminPaths.admissions}/${detail.collectionOriginId}`}>
+                Original payment and receipt
+              </Link>
+            )}
             {detail.payablePoisha > 0 && detail.verifiedAt && (
               <a
                 className="mb-3 ml-3 inline-flex min-h-9 items-center text-sm font-semibold text-primary-900 underline"
@@ -160,7 +165,7 @@ export function AdminEnrollmentDetailView({
               showView={false}
               allowPurge={process.env.NODE_ENV !== "production" && staff.role === "super_admin"}
               leadingAction={
-                canViewRefund &&
+                detail.status !== "moved" && canViewRefund &&
                 refundAttempt?.sandboxRefund &&
                 refundAttempt.trxId &&
                 refundAttempt.validatedAmountPoisha !== null && (
@@ -244,7 +249,7 @@ export function AdminEnrollmentDetailView({
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
                   <dt className="text-text-secondary">
-                    {detail.staffPaymentDetails ? "Adjusted fee" : "Base fee"}
+                    {detail.collectionOriginId ? "New base collection" : detail.staffPaymentDetails ? "Adjusted fee" : "Base fee"}
                   </dt>
                   <dd className="font-semibold text-text-primary text-right">
                     {formatMoneyBdt(detail.baseFeePoisha)}
@@ -259,9 +264,9 @@ export function AdminEnrollmentDetailView({
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="font-semibold text-primary-900">Final payable amount</dt>
+                  <dt className="font-semibold text-primary-900">{detail.collectionOriginId ? "New collection" : "Final payable amount"}</dt>
                   <dd className="font-bold text-primary-800 text-base text-right">
-                    {detail.payablePoisha === 0 && !detail.staffPaymentDetails
+                    {detail.collectionOriginId ? "No new collection" : detail.payablePoisha === 0 && !detail.staffPaymentDetails
                       ? "Free"
                       : formatMoneyBdt(detail.payablePoisha)}
                   </dd>
@@ -315,13 +320,13 @@ export function AdminEnrollmentDetailView({
                     {detail.status === "application_in_process" && !detail.archivedAt && (
                       <p className="text-sm text-text-secondary">{reviewCopy.pending}</p>
                     )}
-                    {detail.status === "confirmed" && (
+                    {(["confirmed", "moved", "cancelled"].includes(detail.status) && detail.paymentStatus === "verified") && (
                       <p className="text-sm text-text-secondary">
                         {reviewCopy.verified}
                         {detail.verifiedAt && <> · {formatDhakaTimestamp(detail.verifiedAt)}</>}
                       </p>
                     )}
-                    {detail.status === "cancelled" && (
+                    {detail.status === "cancelled" && detail.paymentStatus === "rejected" && (
                       <p className="text-sm text-text-secondary">{reviewCopy.rejected}</p>
                     )}
                   </section>

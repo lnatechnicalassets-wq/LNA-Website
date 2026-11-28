@@ -65,6 +65,7 @@ const STATUS_OPTIONS = [
   { value: "review_hold", label: "Review hold" },
   { value: "expired", label: "Expired" },
   { value: "cancelled", label: "Cancelled" },
+  { value: "moved", label: "Moved" },
 ];
 
 function formatDhakaTimestamp(iso: string): string {
@@ -471,7 +472,7 @@ export function AdminEnrollmentsView({
                         {copy.payment}
                       </p>
                       <p className="font-semibold tabular-nums text-primary-900">
-                        {formatMoneyBdt(item.payablePoisha)}
+                        {item.collectionOriginId ? "No new collection" : formatMoneyBdt(item.payablePoisha)}
                       </p>
                       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pt-0.5 text-xs text-text-secondary">
                         <span>{formatPaymentMethodLabel(item.paymentMethod)}</span>

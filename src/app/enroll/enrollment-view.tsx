@@ -842,6 +842,18 @@ export function EnrollmentView({
       );
     });
 
+  if (outcomeSummary?.outcome === "moved") {
+    return (
+      <main className="min-h-screen bg-[#F6FAFA] px-4 py-12 text-[#172E35]">
+        <section className="mx-auto max-w-xl space-y-4 rounded-xl border border-[#C5E2E5] bg-white p-6">
+          <h1 className="text-2xl font-bold">Admission moved to another batch</h1>
+          <p>Your original application {activeReference} remains on record. No additional payment is required for the move.</p>
+          <Link href={statusHref} className="font-semibold text-[#086477] underline">Find your latest application status</Link>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <div className="w-full bg-[#F6FAFA] text-[#172E35] min-h-screen py-8 sm:py-12 lg:py-16">
       <div className="max-w-7xl xl:max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">

@@ -137,6 +137,7 @@ export function StatusLookupView({ enabled = false }: { enabled?: boolean }) {
                       {recoveryStatusLabels[item.status]}
                     </p>
                     <p>{recoveryPaymentLabels[item.paymentStatus]}</p>
+                    {item.status === "moved" && <p>Previous admission. Check your latest linked application; request a fresh secure link if needed.</p>}
                   </li>
                 ))}
               </ul>

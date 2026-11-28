@@ -70,11 +70,10 @@ export function LifecycleForm({ admission }: { admission: AdmissionManagement })
             />
             {destination && (
               <div className="space-y-1 rounded-lg bg-surface-muted p-3 text-sm">
-                <p>Recorded admission fee: {formatPoishaToBDT(admission.payable_poisha)}</p>
+                <p>Original collection: {formatPoishaToBDT(admission.collection_poisha ?? admission.payable_poisha)}</p>
                 <p>Destination advertised fee: {formatPoishaToBDT(destination.fee_poisha)}</p>
                 <p>
-                  The original fee, payment and application reference stay unchanged. No new payment
-                  or refund is created.
+                  The source remains Moved. A new linked application reference is created with no new payment or refund.
                 </p>
               </div>
             )}
@@ -109,7 +108,7 @@ export function LifecycleForm({ admission }: { admission: AdmissionManagement })
           />
           <span>
             I reviewed this change and understand that it does not issue a refund, collect another
-            payment or send a new confirmation email.
+            payment. A new movement or cancellation notice is not yet sent.
           </span>
         </label>
         {state.message && (

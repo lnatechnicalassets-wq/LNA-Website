@@ -1,5 +1,9 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## W4-T06 admission workflow - linked lifecycle validation candidate
+
+Forward migration `20261129010000_w4_linked_admission_lifecycle.sql` replaces the unapplied fee-only candidate. Preserves Moved source, linked destination, one financial origin, receipt ownership, atomic seat movement, same-course and fee-class guards, staff authorization, and audit history. Admin and public status projections support linked records; undispatched confirmation messages are superseded, ambiguous dispatches remain blocked. Local migration, pgTAP, runtime, browser and concurrency gates NOT RUN. Reporting integration, shared-contact overrides, move/cancel notifications and general collection reuse remain open. CI replay now expects 31 migrations, preserves the original M26 test as a historical fixture, and tests the linked lifecycle only after M31. CI has not been executed. Do not deploy before validation.
+
 ### PL-07 through PL-10 - Consolidated public operation loading (D74)
 - Integrated status recovery and contact inquiry operations with public loading tokens, synchronous guards and finally cleanup. Operation overlay waits 180 ms before display; slow requests show guidance after 8 seconds. Existing route and opening loaders, logo, admin exclusion and streaming skeletons retained. No forced retry or timeout on financial operations.
 - No new compact loader designs. PL-06 and final patch local verification and browser acceptance pending; D74 remains NOT RUN.
