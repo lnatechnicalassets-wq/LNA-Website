@@ -2,6 +2,12 @@
 
 **Last Updated:** 28 November 2026
 
+## Branded opening and route loading (local patch)
+
+The opening screen uses the original LNA logo, fills its artwork, and reveals the hydrated page after a 480 ms opening beat (zero for reduced motion). Route-level `loading.tsx` fallbacks cover pending public, program, enrollment, and admin navigation, and leave immediately when the destination resolves. The opening layer has a no-JavaScript escape and a reduced-motion state. This local patch does not claim deployment or cover nonblocking background fetches on a page already shown. The homepage hero stays static-first; secondary sections continue streaming below it. Verify navigation visually in Preview and compare Core Web Vitals before release. Email remains the next operational task.
+
+---
+
 **Governing Baseline:** [`docs/LNA_Rev3.0/`](LNA_Rev3.0/README.md) (`LNA v1.1 Planning Revision 3.0`) & [`docs/SCOPE-REVISION-V1.1.md`](SCOPE-REVISION-V1.1.md)
 
 **Session Context (`W2A-T03` Verified for Isolated Dev — Commit `30cf9bb`; Ready for `W2A-T04` When Instructed):** Independent review, UI visual review (desktop, mobile collapsed, and mobile open navigation drawer), and isolated GitHub Actions CI passed on commit `30cf9bb` (`PostgreSQL 17.11`, `Supabase CLI 2.122.1`, `Node 26.13.0`, `pnpm 12.16.1`): `19/19` migrations replayed, `19/19` pgTAP suites passed (`449` assertions), `M17 -> M18` (`16` assertions) and `M18 -> M19` (`54` assertions) upgrades plus historical audit preservation passed, both database concurrency tests passed, real M18 Auth integration passed (`1/1` Admin fail-closed rejection), real M19 Auth integration passed (`4/4` verifying Admin activation isolation, MFA enforcement, inactive-account denial, authoritative actor identity, restricted Settings/purge/refund denial, and zero external payment gateway calls), and isolated environment cleanup completed. **`W2A-T03` is marked `verified` for isolated development** (no browser E2E or production readiness claimed). Admin runtime activation remains **disabled in hosted/production environments** (`ENABLE_ADMIN_ROLE_RUNTIME=false` default, loopback-only isolation), **`W0-E00` remains deferred**, broader release gates remain `in_progress`, and no hosted SQL or deployment is authorized. Non-blocking CI warnings (including Auth session warning handling) are recorded for later maintenance and review during `W2A-T04` without weakening authentication.

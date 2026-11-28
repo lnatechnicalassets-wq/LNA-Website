@@ -1,0 +1,59 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import styles from "./brand-loading.module.css";
+
+type BrandLoadingProps = {
+  name: string;
+  message: string;
+  logo: string;
+  initial?: boolean;
+};
+
+export function BrandLoading({ name, message, logo, initial = false }: BrandLoadingProps) {
+  const [openingFinished, setOpeningFinished] = useState(false);
+
+  useEffect(() => {
+    if (!initial) return;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const timeout = window.setTimeout(() => setOpeningFinished(true), reduceMotion ? 0 : 480);
+    return () => window.clearTimeout(timeout);
+  }, [initial]);
+
+  const dismissed = initial && openingFinished;
+
+  return (
+    <div
+      id={initial ? "lna-opening-screen" : undefined}
+      className={`${styles.screen} ${dismissed ? styles.dismissed : ""}`}
+      role={dismissed ? undefined : "status"}
+      aria-busy={dismissed ? undefined : "true"}
+      aria-hidden={dismissed ? "true" : undefined}
+    >
+      <div className={styles.logo} aria-hidden="true">
+        <Image
+          className={styles.ghost}
+          src={logo}
+          alt=""
+          width={406}
+          height={425}
+          unoptimized
+          priority={initial}
+        />
+        <Image
+          className={styles.ink}
+          src={logo}
+          alt=""
+          width={406}
+          height={425}
+          unoptimized
+          priority={initial}
+        />
+      </div>
+      <span className="sr-only">
+        {name}. {message}.
+      </span>
+    </div>
+  );
+}
