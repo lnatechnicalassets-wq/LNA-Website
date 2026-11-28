@@ -1,5 +1,10 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+### PL-06 - Enrollment operation loading (D74)
+- PL-03 through PL-05 focused tests, typecheck, lint and builds passed per owner terminal output (latest 11/11 focused tests); browser acceptance and Git checkpoints unconfirmed.
+- Connected validated enrollment submissions and checkout retry to public loading tokens with finally cleanup and a synchronous duplicate-request guard. Public shell is inert during active operation; existing validation, payloads and redirect logic unchanged. Added enrollment regression coverage.
+- PL-06 patch prepared; runtime tests, typecheck, lint, build and browser acceptance pending. D74 acceptance remains NOT RUN.
+
 ### PL-05 - Centralized public operation loading (D74)
 - Added PublicLoadingProvider and usePublicLoading with explicit start/release and run/finally APIs, independent concurrent operation tokens and pathname isolation. Mounted in root layout around PublicShell; no automatic fetch interception or operation callers yet.
 - Files: src/app/layout.tsx, src/components/public/public-loading-controller.tsx and its focused test. Existing opening and route loaders remain unchanged.

@@ -66,7 +66,9 @@ export function PublicLoadingProvider({
 
   return (
     <LoadingContext.Provider value={controller}>
-      {children}
+      <div style={{ display: "contents" }} inert={Boolean(current)}>
+        {children}
+      </div>
       {current && <BrandLoading name={name} logo={logo} message={current.message || message} />}
     </LoadingContext.Provider>
   );
