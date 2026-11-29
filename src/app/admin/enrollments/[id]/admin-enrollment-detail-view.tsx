@@ -19,6 +19,7 @@ import type { AdminEnrollmentDetailResult } from "@/server/enrollment/service";
 import { EnrollmentRowActions } from "../enrollment-row-actions";
 import { SandboxRefundAction } from "./sandbox-refund-action";
 import { EmailRetryForm } from "./email-retry-form";
+import { emailStatusLabels, emailQueuePath } from "@/lib/email-operations";
 
 export interface AdminEnrollmentDetailViewProps {
   staff: VerifiedStaffContext;
@@ -489,7 +490,7 @@ export function AdminEnrollmentDetailView({
                         }
                         size="sm"
                       >
-                        {em.status === "sent" ? "Accepted by provider" : em.status}
+                        {emailStatusLabels[em.status] ?? em.status}
                       </Badge>
                     </div>
                     <div className="text-text-secondary break-all">
@@ -508,7 +509,9 @@ export function AdminEnrollmentDetailView({
                         Provider ID: {em.providerMessageId}
                       </div>
                     )}
-                    {em.status !== "sent" && <EmailRetryForm id={em.id} enrollmentId={detail.id} />}
+                    {em.deliveryStatus && <p>Delivery: {emailStatusLabels[em.deliveryStatus] ?? em.deliveryStatus}</p>}
+                    {em.updatedAt && (em.status === "pending" || em.status === "failed") && <EmailRetryForm id={em.id} enrollmentId={detail.id} revision={em.updatedAt} operation={em.status === "pending" ? "send_pending" : "retry"} />}
+                    <Link href={emailQueuePath} className="inline-flex min-h-11 items-center underline">Review delivery and resend history</Link>
                     {em.lastError && (
                       <div className="text-status-danger-text font-medium">{em.lastError}</div>
                     )}

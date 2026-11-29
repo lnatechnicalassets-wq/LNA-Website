@@ -67,6 +67,9 @@ export default async function PaymentAttentionPage({
             Reviewed with note
           </Link>
         </nav>
+        <Link href="/admin/enrollments/emails?status=attention" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-900 underline">
+          Review email and receipt-delivery exceptions
+        </Link>
         {error || !list.success ? (
           <p role="alert" className="text-sm text-status-danger-text">
             Payment exceptions could not be loaded. Verify database setup and try again.

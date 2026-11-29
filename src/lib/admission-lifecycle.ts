@@ -52,6 +52,7 @@ export const lifecycleInputSchema = z
     revision: z.string().datetime({ offset: true }),
     reason: z.string().trim().min(1).max(500),
     attested: z.literal("yes"),
+    notify: z.enum(["yes", "no"]).default("no"),
   })
   .and(
     z.discriminatedUnion("operation", [

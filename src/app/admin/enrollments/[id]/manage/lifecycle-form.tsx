@@ -12,6 +12,7 @@ export function LifecycleForm({ admission }: { admission: AdmissionManagement })
   const [operation, setOperation] = useState<"cancel" | "transfer">("cancel");
   const [destinationId, setDestinationId] = useState("");
   const [reason, setReason] = useState("");
+  const [notify, setNotify] = useState(false);
   const [attested, setAttested] = useState(false);
   const [state, action, pending] = useActionState(manageAdmissionLifecycle, {});
   const destination = admission.destinations.find((b) => b.id === destinationId);
@@ -34,6 +35,7 @@ export function LifecycleForm({ admission }: { admission: AdmissionManagement })
             value={operation}
             onChange={(e) => {
               setOperation(e.target.value === "transfer" ? "transfer" : "cancel");
+              setNotify(e.target.value === "transfer");
               setAttested(false);
             }}
           >
@@ -96,6 +98,11 @@ export function LifecycleForm({ admission }: { admission: AdmissionManagement })
             className={fieldClass}
           />
         </label>
+        <input type="hidden" name="notify" value={notify ? "yes" : "no"} />
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="size-4" />
+          <span>Queue an email about this change. Admission updates do not depend on delivery.</span>
+        </label>
         <label className="flex items-start gap-2 text-sm">
           <input
             type="checkbox"
@@ -108,7 +115,7 @@ export function LifecycleForm({ admission }: { admission: AdmissionManagement })
           />
           <span>
             I reviewed this change and understand that it does not issue a refund, collect another
-            payment. A new movement or cancellation notice is not yet sent.
+            payment. Any selected notice is queued separately.
           </span>
         </label>
         {state.message && (

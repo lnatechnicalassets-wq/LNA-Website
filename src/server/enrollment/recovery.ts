@@ -1,6 +1,9 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
-import { Resend } from "resend";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { z } from "zod";
+import { getEmailDispatchPolicy } from "@/server/email/policy";
+import { sealEmailPayload } from "@/server/email/transport-security.mjs";
+import { receiptAccessScopeSchema, createReceiptAccessToken } from "@/server/email/live-receipt";
 import { recoveryResultSchema } from "@/lib/enrollment/recovery";
 import { parseCurrentServerEnv } from "@/server/env";
 import { hmacDigestForKey } from "@/server/security/hmac";
@@ -16,32 +19,30 @@ export async function sendApplicationRecovery(email: string, reference: string):
   if (env.EMAIL_DISPATCH_MODE !== "live") return;
   const origin = new URL(env.APP_URL);
   if (env.NODE_ENV === "production" && origin.protocol !== "https:") return;
+  const policy = getEmailDispatchPolicy(env);
+  if (!policy.ready || policy.recoveryDaily < 1) return;
+  const id = randomUUID();
   const token = randomBytes(32).toString("hex");
   const admin = createSupabaseAdminClient();
-  const { data, error } = await admin.rpc("issue_application_recovery", {
-    p_email: email,
-    p_email_key: hmacDigestForKey(`application-recovery:${email}`),
-    p_reference: reference || null,
-    p_token_hash: hashRecoveryToken(token),
+  await admin.rpc("queue_application_recovery", {
+    p_id: id, p_email: email, p_email_key: hmacDigestForKey(`application-recovery:${email}`),
+    p_reference: reference || null, p_token_hash: hashRecoveryToken(token),
+    p_private_payload: sealEmailPayload({ token }, policy.encryptionKey, `recovery:${id}`),
+    p_limit: policy.recoveryDaily,
   });
-  if (error || data !== true) return;
-  const url = new URL("/status", origin);
-  // Fragments are not transmitted in HTTP requests or normal server access logs.
-  url.hash = `recovery=${token}`;
-  const { error: sendError } = await new Resend(env.RESEND_API_KEY).emails.send({
-    from: `Lead Nation Academy Admissions <${env.RESEND_FROM_EMAIL}>`,
-    to: [email],
-    subject: "Find your Lead Nation Academy application",
-    text: `Use this one-time link within 20 minutes to check your application status:\n\n${url.toString()}\n\nIf you did not request this link, ignore this email. Never share it with anyone.`,
-  });
-  if (sendError) console.error("[application-recovery] delivery rejected");
+  // The scheduled worker honors confirmation priority. Public acknowledgement stays generic.
 }
 
 export async function redeemApplicationRecovery(token: string) {
-  const { data, error } = await createSupabaseAdminClient().rpc("redeem_application_recovery", {
+  const { data, error } = await createSupabaseAdminClient().rpc("redeem_application_recovery_with_receipts", {
     p_token_hash: hashRecoveryToken(token),
   });
   if (error) throw new Error("Application recovery unavailable");
   if (data === null) return null;
-  return recoveryResultSchema.parse(data).applications;
+  const applications = recoveryResultSchema.parse(data).applications;
+  const scopes = z.object({ receipt_scopes: z.array(z.object({ reference: z.string(), scope: receiptAccessScopeSchema })).default([]) }).parse(data).receipt_scopes;
+  return applications.map((application) => {
+    const grant = scopes.find((item) => item.reference === application.reference);
+    return grant ? { ...application, receiptToken: createReceiptAccessToken(grant.scope) } : application;
+  });
 }

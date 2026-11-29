@@ -161,6 +161,15 @@ const baseServerEnvObject = z
     RESEND_API_KEY: z.string().optional(),
     RESEND_FROM_EMAIL: z.string().email().default("admissions@mail.lnabd.org"),
     RESEND_TO_EMAIL: z.string().email().default("info@lnabd.org"),
+    // W3: unset provider limits fail closed in the worker, not in public admission routes.
+    RESEND_WEBHOOK_SECRET: z.string().optional(),
+    EMAIL_PAYLOAD_ENCRYPTION_KEY: z.string().optional(),
+    EMAIL_PROVIDER_LIMITS_VERIFIED: z.enum(["true", "false"]).default("false"),
+    EMAIL_DAILY_SEND_LIMIT: z.coerce.number().int().min(0).max(10000000).optional(),
+    EMAIL_MONTHLY_SEND_LIMIT: z.coerce.number().int().min(0).max(100000000).optional(),
+    EMAIL_RECOVERY_DAILY_LIMIT: z.coerce.number().int().min(0).max(10000).optional(),
+    EMAIL_NOTICE_DAILY_LIMIT: z.coerce.number().int().min(0).max(10000000).optional(),
+    EMAIL_MIN_SEND_INTERVAL_MS: z.coerce.number().int().min(1000).max(60000).default(1000),
 
     // Upstash Redis (Optional Distributed Rate Limiting)
     UPSTASH_REDIS_REST_URL: z.preprocess(

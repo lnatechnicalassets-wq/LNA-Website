@@ -19,6 +19,7 @@ export const recoveryResultSchema = z.object({
     .array(
       z.object({
         reference: z.string(),
+        receiptToken: z.string().max(4096).optional(),
         course: z.string(),
         batch: z.string(),
         status: z.enum([

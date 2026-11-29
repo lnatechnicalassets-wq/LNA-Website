@@ -175,7 +175,7 @@ function createServiceAdminMock(state: MockTableState) {
     from: (table: string) => makeChain(table),
     rpc: async (fn: string, params: Record<string, unknown>) => {
       rpcCalls.push({ fn, params });
-      if (fn === "claim_confirmation_email" && state.emailOutboxSelectSingle) {
+      if (fn === "claim_operational_email" && state.emailOutboxSelectSingle) {
         const row = state.emailOutboxSelectSingle;
         if (row.status === "sent")
           return {
@@ -203,7 +203,8 @@ function createServiceAdminMock(state: MockTableState) {
           error: null,
         };
       }
-      if (fn === "finish_confirmation_email") return { data: true, error: null };
+      if (fn === "prepare_operational_email") return { data: params.p_ciphertext, error: null };
+      if (fn === "begin_operational_email_request" || fn === "finish_operational_email") return { data: true, error: null };
       const handler = state.rpcHandlers?.[fn];
       if (!handler) {
         return { data: null, error: { message: `Unhandled RPC ${fn}` } };
@@ -500,6 +501,13 @@ describe("Enrollment & bKash Service (FR-ENR-*, FR-PAY-*, FR-ADM-001)", () => {
       NODE_ENV: "test",
       EMAIL_DISPATCH_MODE: "live",
       RESEND_API_KEY: "re_test_key_123",
+      RESEND_WEBHOOK_SECRET: `whsec_${Buffer.alloc(32, 9).toString("base64")}`,
+      EMAIL_PAYLOAD_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
+      EMAIL_PROVIDER_LIMITS_VERIFIED: "true",
+      EMAIL_DAILY_SEND_LIMIT: "100",
+      EMAIL_MONTHLY_SEND_LIMIT: "3000",
+      EMAIL_RECOVERY_DAILY_LIMIT: "10",
+      EMAIL_NOTICE_DAILY_LIMIT: "10",
     };
 
     const { admin } = createServiceAdminMock({

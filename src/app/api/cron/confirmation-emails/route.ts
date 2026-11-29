@@ -1,8 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { dispatchEmailOutboxById } from "@/server/email/resend";
+import { runEmailWorker } from "@/server/email/worker";
 import { parseCurrentServerEnv } from "@/server/env";
-import { createSupabaseAdminClient } from "@/server/supabase/clients";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -23,23 +22,8 @@ export async function GET(request: Request) {
     }
     if (env.EMAIL_DISPATCH_MODE !== "live")
       return NextResponse.json({ ok: true, skipped: true }, { headers });
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin.rpc("list_due_confirmation_emails", { p_limit: 8 });
-    if (error || !Array.isArray(data))
-      return NextResponse.json({ ok: false }, { status: 503, headers });
-    let accepted = 0;
-    // Limit concurrent requests to avoid unnecessary provider throttling and long cron invocations.
-    for (let i = 0; i < data.length; i += 2) {
-      const results = await Promise.all(
-        data
-          .slice(i, i + 2)
-          .map((id) =>
-            dispatchEmailOutboxById(String(id), { adminOverride: admin }).catch(() => null)
-          )
-      );
-      accepted += results.filter((result) => result?.sent).length;
-    }
-    return NextResponse.json({ ok: true, checked: data.length, accepted }, { headers });
+    const result = await runEmailWorker();
+    return NextResponse.json({ ok: true, ...result }, { headers });
   } catch {
     return NextResponse.json({ ok: false }, { status: 503, headers });
   }

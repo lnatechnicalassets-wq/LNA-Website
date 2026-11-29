@@ -58,7 +58,7 @@ jobs:
           supabase --version
           supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector
 
-      - name: Replay all 31 migrations cleanly and verify PostgreSQL 17 + extensions
+      - name: Replay all 32 migrations cleanly and verify PostgreSQL 17 + extensions
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
@@ -83,17 +83,17 @@ jobs:
           MIGRATION_FILES="$(ls -1 supabase/migrations/*.sql | wc -l | tr -d ' ')"
           APPLIED_MIGRATIONS="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           echo "Migration files=$MIGRATION_FILES, applied=$APPLIED_MIGRATIONS"
-          if [ "$MIGRATION_FILES" -ne 31 ] || [ "$APPLIED_MIGRATIONS" -ne "$MIGRATION_FILES" ]; then
+          if [ "$MIGRATION_FILES" -ne 32 ] || [ "$APPLIED_MIGRATIONS" -ne "$MIGRATION_FILES" ]; then
             echo "::error::Migration replay count mismatch."
             exit 1
           fi
 
-      - name: Run all 30 pgTAP suites
+      - name: Run all 31 pgTAP suites
         run: |
           set -euo pipefail
           TEST_COUNT="$(ls -1 supabase/tests/*.sql | wc -l | tr -d ' ')"
-          if [ "$TEST_COUNT" -ne 30 ]; then
-            echo "::error::Expected 30 pgTAP test files, found $TEST_COUNT"
+          if [ "$TEST_COUNT" -ne 31 ]; then
+            echo "::error::Expected 31 pgTAP test files, found $TEST_COUNT"
             exit 1
           fi
           supabase test db --local
@@ -108,6 +108,12 @@ jobs:
           set -euo pipefail
           npm install -g pnpm@12.16.1
           pnpm install --frozen-lockfile
+
+      - name: Run transport safety and application regression tests without live credentials
+        run: |
+          set -euo pipefail
+          node --test scripts/email-qa/transport-security.test.mjs
+          pnpm test
 
       - name: Verify incremental upgrades (17 -> 18 token cache and 18 -> 19 W2A-T02 auth/audit)
         env:
@@ -128,6 +134,7 @@ jobs:
           M29_PATH: supabase/migrations/20261128190000_c4_unused_catalog_deletion.sql
           M30_PATH: supabase/migrations/20261128200000_w5_receipt_issuance_details.sql
           M31_PATH: supabase/migrations/20261129010000_w4_linked_admission_lifecycle.sql
+          M32_PATH: supabase/migrations/20261129020000_w3_operational_email.sql
         run: |
           set -euo pipefail
           TMP_M18="$(mktemp)"
@@ -144,6 +151,7 @@ jobs:
           TMP_M29="$(mktemp)"
           TMP_M30="$(mktemp)"
           TMP_M31="$(mktemp)"
+          TMP_M32="$(mktemp)"
           cp "$M18_PATH" "$TMP_M18"
           cp "$M19_PATH" "$TMP_M19"
           cp "$M20_PATH" "$TMP_M20"
@@ -158,6 +166,7 @@ jobs:
           cp "$M29_PATH" "$TMP_M29"
           cp "$M30_PATH" "$TMP_M30"
           cp "$M31_PATH" "$TMP_M31"
+          cp "$M32_PATH" "$TMP_M32"
           restore_migrations() {
             if [ -f "$TMP_M18" ]; then
               cp "$TMP_M18" "$M18_PATH"
@@ -174,6 +183,10 @@ jobs:
             if [ -f "$TMP_M21" ]; then
               cp "$TMP_M21" "$M21_PATH"
               rm -f "$TMP_M21"
+            fi
+            if [ -f "$TMP_M32" ]; then
+              cp "$TMP_M32" "$M32_PATH"
+              rm -f "$TMP_M32"
             fi
             if [ -f "$TMP_M31" ]; then
               cp "$TMP_M31" "$M31_PATH"
@@ -218,7 +231,7 @@ jobs:
           }
           trap restore_migrations EXIT
 
-          rm -f "$M18_PATH" "$M19_PATH" "$M20_PATH" "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH"
+          rm -f "$M18_PATH" "$M19_PATH" "$M20_PATH" "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH"
           supabase db reset --local
 
           APPLIED_17="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
@@ -647,6 +660,7 @@ jobs:
           M29_PATH=supabase/migrations/20261128190000_c4_unused_catalog_deletion.sql
           M30_PATH=supabase/migrations/20261128200000_w5_receipt_issuance_details.sql
           M31_PATH=supabase/migrations/20261129010000_w4_linked_admission_lifecycle.sql
+          M32_PATH=supabase/migrations/20261129020000_w3_operational_email.sql
           TMP_M22="$(mktemp)"
           TMP_M23="$(mktemp)"
           TMP_M24="$(mktemp)"
@@ -657,6 +671,7 @@ jobs:
           TMP_M29="$(mktemp)"
           TMP_M30="$(mktemp)"
           TMP_M31="$(mktemp)"
+          TMP_M32="$(mktemp)"
           TMP_M21="$(mktemp)"
           cp "$M21_PATH" "$TMP_M21"
           cp "$M22_PATH" "$TMP_M22"
@@ -669,10 +684,15 @@ jobs:
           cp "$M29_PATH" "$TMP_M29"
           cp "$M30_PATH" "$TMP_M30"
           cp "$M31_PATH" "$TMP_M31"
+          cp "$M32_PATH" "$TMP_M32"
           restore_later_migrations() {
             if [ -f "$TMP_M21" ]; then
               cp "$TMP_M21" "$M21_PATH"
               rm -f "$TMP_M21"
+            fi
+            if [ -f "$TMP_M32" ]; then
+              cp "$TMP_M32" "$M32_PATH"
+              rm -f "$TMP_M32"
             fi
             if [ -f "$TMP_M31" ]; then
               cp "$TMP_M31" "$M31_PATH"
@@ -716,7 +736,7 @@ jobs:
             fi
           }
           trap restore_later_migrations EXIT
-          rm -f "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH"
+          rm -f "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH"
           supabase migration up --local
           AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           test "$AFTER" -eq 20
@@ -789,16 +809,27 @@ jobs:
           AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           test "$AFTER" -eq 31
           supabase test db --local supabase/tests/0026_w4_admission_management.sql
+          cp "$TMP_M32" "$M32_PATH"
+          rm -f "$TMP_M32"
+          supabase migration up --local
+          AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
+          test "$AFTER" -eq 32
+          supabase test db --local supabase/tests/0032_w3_operational_email.sql
 
-      - name: Run current application-to-Supabase Auth/AAL2 integration tests on M31 (W2A-T03-F01)
+      - name: Verify competing email workers on the isolated database
+        env:
+          LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: bash scripts/email-qa/concurrent-claims.sh
+
+      - name: Run current application-to-Supabase Auth/AAL2 integration tests on M32 (W2A-T03-F01)
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
           set -euo pipefail
-          # Current application reads M31 columns; never run this suite against M19.
+          # Current application reads M32 columns; never run this suite against M19.
           APPLIED="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
-          if [ "$APPLIED" -ne 31 ]; then
-            echo "::error::Expected 31 applied migrations before current application Auth tests, got $APPLIED"
+          if [ "$APPLIED" -ne 32 ]; then
+            echo "::error::Expected 32 applied migrations before current application Auth tests, got $APPLIED"
             exit 1
           fi
           STATUS_ENV="$(supabase status -o env)"
