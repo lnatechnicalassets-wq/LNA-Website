@@ -1,5 +1,15 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## W3 operational email - M32 implementation candidate (29 November 2026)
+
+The supplied baseline through `4c04f25` has been extended with a prioritized durable email worker, encrypted immutable provider payloads, provider-outcome classification, signed delivery events, Admissions queue controls, one-use queued recovery, optional move/cancellation notices and protected original-collection live receipt access. The owner-approved live receipt revision replaces PDF email attachments; existing staff PDF access is retained and financial correction/version work is not declared complete.
+
+Implementation evidence and safe configuration/rollout instructions: `docs/EMAIL-OPERATIONS.md`. Requirements: EML-01..04, the move/cancel/contact part of EML-06, D23/D28/D36/D38/D58/D59, scheduler part of D77. W6 broadcasts and W3 backups are not included. Existing public contact mail remains outside the admission queue, so verified provider budget must reserve other traffic.
+
+Executed during preparation: 37 dependency-free transport-security tests; changed TypeScript syntax transpilation; YAML and embedded shell syntax; patch compatibility. Prepared but NOT RUN: full project typecheck/lint/Vitest/build, 89 new pgTAP assertions, two-session worker claim race, full/incremental M32 database and current Auth integration, browser/provider delivery acceptance. No live emails, hosted migrations, provider/DNS/scheduler configuration or deployment occurred. Existing owner-reported 486 application tests and 688 database assertions concern the previous implementation, not this candidate.
+
+CI now expects 32 migrations / 31 pgTAP files, retains historical upgrades, tests M32 after M31 and runs current application Auth only on the final schema. Keep dispatch disabled and do not deploy this application against an M31 database. Final email acceptance remains NOT RUN; overall completion estimates are unchanged. Visual audit stays paused at Checkpoint 02.
+
 ## W4-T06 admission workflow - linked lifecycle validation candidate
 
 Forward migration `20261129010000_w4_linked_admission_lifecycle.sql` replaces the unapplied fee-only candidate. Preserves Moved source, linked destination, one financial origin, receipt ownership, atomic seat movement, same-course and fee-class guards, staff authorization, and audit history. Admin and public status projections support linked records; undispatched confirmation messages are superseded, ambiguous dispatches remain blocked. Local migration, pgTAP, runtime, browser and concurrency gates NOT RUN. Reporting integration, shared-contact overrides, move/cancel notifications and general collection reuse remain open. CI replay now expects 31 migrations, preserves the original M26 test as a historical fixture, and tests the linked lifecycle only after M31. CI has not been executed. Do not deploy before validation.
@@ -23,7 +33,7 @@ Forward migration `20261129010000_w4_linked_admission_lifecycle.sql` replaces th
 - Files: src/app/enroll/page.tsx, src/app/status/page.tsx, src/app/news/page.tsx. PL-03 focused tests (7/7), typecheck, lint and build passed locally per owner output; browser acceptance remains unconfirmed.
 - PL-04 implementation pending local tests, build and Preview; next: PL-05 centralized operation loading controller after acceptance.
 
-**Last Updated:** 28 November 2026
+**Last Updated:** 29 November 2026
 
 ## PL-03: Public preloader admin isolation (patch prepared)
 

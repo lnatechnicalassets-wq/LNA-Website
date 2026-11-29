@@ -179,6 +179,7 @@ export function AdminEnrollmentsView({
             <Link href="/admin/enrollments/attention" className={recordTabClass}>
               Needs Attention
             </Link>
+            <Link href="/admin/enrollments/emails" className={recordTabClass}>Email queue</Link>
           </nav>
           <p
             className="py-2 text-xs font-medium tabular-nums text-text-secondary sm:text-sm"

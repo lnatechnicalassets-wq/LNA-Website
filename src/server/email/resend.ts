@@ -1,6 +1,9 @@
 import "server-only";
 import { after } from "next/server";
-import { receiptFilename, receiptSchema, renderPaymentReceipt } from "./receipt";
+import { z } from "zod";
+import { getOrganizationConfig } from "@/lib/content/organization";
+import { getEmailDispatchPolicy } from "./policy";
+import { classifyEmailResponse, openEmailPayload, sealEmailPayload, type EmailTransportOutcome } from "./transport-security.mjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatPoishaToBDT } from "@/lib/money";
 import { parseCurrentServerEnv } from "@/server/env";
@@ -27,6 +30,7 @@ export interface EmailOutboxDispatchResult {
   mode: "disabled" | "mock" | "live";
   providerMessageId?: string | null;
   error?: string;
+  unknown?: boolean;
 }
 
 export interface OutboxEmailSender {
@@ -37,8 +41,8 @@ export interface OutboxEmailSender {
     html: string;
     text: string;
     idempotencyKey: string;
-    attachments?: { filename: string; content: string }[];
-  }): Promise<{ id?: string; error?: string }>;
+    tags?: { name: string; value: string }[];
+  }): Promise<{ id?: string; error?: string; retryable?: boolean }>;
 }
 
 function escapeHtml(str: string): string {
@@ -89,6 +93,7 @@ export function renderConfirmationEmailContent(
     `Fee Paid: ${feeDisplay}`,
     "",
     `Check your status anytime at: ${statusUrl}`,
+    ...(isFree ? [] : ["Your branded live receipt is available after secure email verification on that page. No public application reference alone grants receipt access."]),
     "",
     `Lead Nation Academy Admissions`,
   ].join("\n");
@@ -96,6 +101,7 @@ export function renderConfirmationEmailContent(
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #172E35; line-height: 1.6; max-width: 600px; margin: 0 auto;">
       <div style="border-bottom: 2px solid #C5E2E5; padding-bottom: 12px; margin-bottom: 20px;">
+        <img src="${escapeHtml(new URL("/images/brand/logo.png", appUrl).toString())}" alt="Lead Nation Academy" width="120" style="display:block;max-width:120px;height:auto;margin-bottom:12px;" />
         <p style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #086477; font-weight: 700; margin: 0 0 4px 0;">Lead Nation Academy</p>
         <h1 style="font-size: 22px; color: #172E35; margin: 0;">${isFree ? "Registration Confirmed" : "Enrollment Confirmed"}</h1>
       </div>
@@ -120,6 +126,7 @@ export function renderConfirmationEmailContent(
       <p style="margin-top: 20px;">
         <a href="${escapeHtml(statusUrl)}" style="display: inline-block; background: #086477; color: #ffffff; text-decoration: none; font-weight: 600; padding: 10px 18px; border-radius: 8px;">Check application status</a>
       </p>
+      ${isFree ? "" : `<p>Your branded live receipt is available through the secure application-status link above. Verify your registered email to view it.</p>`}
       <p style="font-size: 12px; color: #526E77; margin-top: 24px;">Keep your LNA Application ID to verify your enrollment status anytime at lnabd.org/status.</p>
     </div>
   `;
@@ -127,121 +134,138 @@ export function renderConfirmationEmailContent(
   return { subject, html, text };
 }
 
-/**
- * Dispatches one queued email_outbox row via Resend (live) or mock mode without ever throwing
- * back into payment confirmation execution paths (FR-PAY-009, NFR-AVL-01).
- */
+const messageSchema = z.object({
+  from: z.string().min(1).max(300).regex(/^[^\r\n\0]+$/),
+  to: z.array(z.string().email().max(160)).length(1),
+  subject: z.string().min(1).max(250).regex(/^[^\r\n\0]+$/),
+  html: z.string().min(1).max(200000),
+  text: z.string().min(1).max(100000),
+  tags: z.array(z.object({ name: z.string(), value: z.string() })).max(5),
+});
+const outboxSchema = z.object({
+  id: z.string().min(1), template: z.string(), recipient_email: z.string().email(),
+  idempotency_key: z.string().min(1).max(256), dispatch_token: z.string().min(1),
+  payload: z.record(z.unknown()), message_ciphertext: z.string().nullish(),
+  private_payload: z.string().nullish(), message_expires_at: z.string().nullish(),
+});
+const confirmationSchema = z.object({
+  public_ref: z.string(), full_name: z.string(), course_title: z.string(), batch_name: z.string(),
+  venue: z.string(), start_date: z.string(), payable_poisha: z.union([z.string().regex(/^\d+$/), z.number().int().nonnegative()]),
+  payment_method: z.enum(["bkash", "free", "bank_transfer", "cash", "full_fee_waiver"]),
+});
+
+function renderQueuedMessage(outbox: z.infer<typeof outboxSchema>, appUrl: string, key: string) {
+  if (outbox.template.startsWith("enrollment_confirmed_")) {
+    return renderConfirmationEmailContent(outbox.template, confirmationSchema.parse(outbox.payload), appUrl);
+  }
+  const organization = getOrganizationConfig();
+  const logo = new URL("/images/brand/logo.png", appUrl).toString();
+  let subject: string;
+  let lines: string[];
+  const url = new URL("/status", appUrl);
+  if (outbox.template === "application_recovery") {
+    const secret = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) }).parse(
+      openEmailPayload(outbox.private_payload ?? "", key, `recovery:${outbox.id}`)
+    );
+    url.hash = `recovery=${secret.token}`;
+    subject = `Find your ${organization.name} application`;
+    lines = ["Use this one-time link within 20 minutes to check your application status and access an eligible live receipt.",
+      "If you did not request this email, ignore it. Do not share the link."];
+  } else {
+    const notice = z.object({ public_ref: z.string(), full_name: z.string(), course_title: z.string(), batch_name: z.string() }).parse(outbox.payload);
+    url.searchParams.set("ref", notice.public_ref);
+    if (outbox.template === "admission_moved") {
+      subject = `Admission moved: ${notice.course_title} (${notice.public_ref})`;
+      lines = [`Dear ${notice.full_name},`, `Your admission has moved to ${notice.batch_name}.`, `Application reference: ${notice.public_ref}.`,
+        "Your original payment and receipt history is preserved. This notice does not request another payment."];
+    } else if (outbox.template === "admission_cancelled") {
+      subject = `Admission cancelled: ${notice.course_title} (${notice.public_ref})`;
+      lines = [`Dear ${notice.full_name},`, `Your admission to ${notice.batch_name} has been cancelled.`,
+        "Your admission and financial history is retained. Contact Admissions about any applicable cancellation or refund policy; this notice does not record a refund."];
+    } else { throw new Error("EMAIL_TEMPLATE_UNSUPPORTED"); }
+  }
+  const text = [...lines, "", url.toString(), "", `${organization.name} Admissions`, organization.email].join("\n\n");
+  const html = `<div style="max-width:600px;margin:auto;font-family:Arial,sans-serif;line-height:1.6;color:#172E35">
+    <img src="${escapeHtml(logo)}" alt="${escapeHtml(organization.name)}" width="120" style="height:auto;max-width:120px" />
+    <h1 style="font-size:22px">${escapeHtml(subject)}</h1>
+    ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}
+    <p><a href="${escapeHtml(url.toString())}" style="color:#086477;font-weight:bold">Open secure application status</a></p>
+    <p>${escapeHtml(organization.name)} Admissions<br/>${escapeHtml(organization.email)}</p></div>`;
+  return { subject, html, text };
+}
+
+/** Claim, freeze one message, send once, and retain uncertain outcomes for review. */
 export async function dispatchEmailOutboxById(
   outboxId: string,
-  options?: {
-    senderOverride?: OutboxEmailSender;
-    adminOverride?: SupabaseClient;
-  }
+  options?: { senderOverride?: OutboxEmailSender; adminOverride?: SupabaseClient }
 ): Promise<EmailOutboxDispatchResult> {
   const env = parseCurrentServerEnv();
   const mode = env.EMAIL_DISPATCH_MODE;
-
-  if (!options?.adminOverride && !hasConfiguredSupabaseServerEnv()) {
-    return { sent: false, skipped: true, mode, error: "SUPABASE_NOT_CONFIGURED" };
-  }
-
-  if (mode === "disabled") return { sent: false, skipped: true, mode };
-  if (mode === "mock" && env.NODE_ENV === "production") return { sent: false, skipped: true, mode };
-
+  if (mode === "disabled" || (mode === "mock" && env.NODE_ENV === "production")) return { sent: false, skipped: true, mode };
+  if (!options?.adminOverride && !hasConfiguredSupabaseServerEnv()) return { sent: false, skipped: true, mode, error: "SUPABASE_NOT_CONFIGURED" };
+  const policy = getEmailDispatchPolicy(env);
+  if (!policy.ready) return { sent: false, skipped: true, mode, error: "EMAIL_CONFIGURATION_REQUIRED" };
   const admin = options?.adminOverride ?? createSupabaseAdminClient();
-  const { data: claim, error: claimError } = await admin.rpc("claim_confirmation_email", {
-    p_id: outboxId,
-    p_live: mode === "live",
+  const { data: rawClaim, error: claimError } = await admin.rpc("claim_operational_email", {
+    p_id: outboxId, p_live: mode === "live", p_daily: policy.daily, p_monthly: policy.monthly,
+    p_recovery_daily: policy.recoveryDaily, p_notice_daily: policy.noticeDaily, p_interval_ms: policy.intervalMs,
   });
-  if (claimError || !claim || typeof claim !== "object") {
-    return { sent: false, mode, error: "EMAIL_CLAIM_FAILED" };
-  }
-  if (claim.status === "sent") {
-    return { sent: true, alreadySent: true, mode, providerMessageId: claim.provider_message_id };
-  }
-  if (claim.status !== "claimed" || !claim.outbox?.dispatch_token) {
-    return {
-      sent: false,
-      skipped: true,
-      mode,
-      error: String(claim.status ?? "EMAIL_UNAVAILABLE").toUpperCase(),
-    };
-  }
-  const outbox = claim.outbox;
-  let providerMessageId: string | null = null;
-  let safeError: string | null = null;
+  const claim = z.object({ status: z.string(), provider_message_id: z.string().nullish(), outbox: z.unknown().optional() }).safeParse(rawClaim);
+  if (claimError || !claim.success) return { sent: false, mode, error: "EMAIL_CLAIM_FAILED" };
+  if (claim.data.status === "sent") return { sent: true, alreadySent: true, mode, providerMessageId: claim.data.provider_message_id };
+  if (claim.data.status !== "claimed") return { sent: false, skipped: true, mode, error: claim.data.status.toUpperCase() };
+  const parsed = outboxSchema.safeParse(claim.data.outbox);
+  if (!parsed.success) return { sent: false, mode, error: "EMAIL_CLAIM_INVALID" }; // lease expires to unknown, never replayed
+  const outbox = parsed.data;
+  let requestStarted = false;
+  let outcome: EmailTransportOutcome = { outcome: "failed", retryable: false, providerMessageId: null, error: "EMAIL_PREPARATION_FAILED" };
   try {
-    const payload = outbox.payload as ConfirmationEmailPayload;
-    const rendered = renderConfirmationEmailContent(outbox.template, payload, env.APP_URL);
-    const paid = outbox.template === "enrollment_confirmed_paid";
-    const receipt = paid ? receiptSchema.parse(claim.receipt) : null;
-    const attachments = receipt
-      ? [
-          {
-            filename: receiptFilename(receipt),
-            content: renderPaymentReceipt(receipt).toString("base64"),
-          },
-        ]
-      : undefined;
-    const args = {
-      from: `Lead Nation Academy Admissions <${env.RESEND_FROM_EMAIL}>`,
-      to: [String(outbox.recipient_email)],
-      subject: rendered.subject,
-      html: rendered.html,
-      text: rendered.text,
-      ...(attachments ? { attachments } : {}),
-    };
-    if (options?.senderOverride) {
-      const result = await options.senderOverride.send({
-        ...args,
-        idempotencyKey: String(outbox.idempotency_key),
+    let encrypted = outbox.message_ciphertext;
+    if (!encrypted) {
+      const rendered = renderQueuedMessage(outbox, env.APP_URL, policy.encryptionKey);
+      const args = messageSchema.parse({
+        from: `Lead Nation Academy Admissions <${env.RESEND_FROM_EMAIL}>`, to: [outbox.recipient_email],
+        ...rendered, tags: [{ name: "lna_outbox_id", value: outbox.id }],
       });
-      if (result.error || !result.id) throw new Error("EMAIL_PROVIDER_REJECTED");
-      providerMessageId = result.id;
-    } else if (mode === "mock") {
-      providerMessageId = `mock_resend_${String(outbox.id).replace(/-/g, "").slice(0, 12)}`;
-    } else {
-      // The actual Resend idempotency header (not an informational X-Entity-Ref-ID).
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${env.RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-          "Idempotency-Key": String(outbox.idempotency_key),
-        },
-        body: JSON.stringify(args),
-        cache: "no-store",
-        signal: AbortSignal.timeout(12000),
-      });
-      const result: unknown = await response.json().catch(() => null);
-      if (
-        !response.ok ||
-        !result ||
-        typeof result !== "object" ||
-        !("id" in result) ||
-        typeof result.id !== "string" ||
-        !result.id
-      ) {
-        throw new Error(`EMAIL_PROVIDER_HTTP_${response.status}`);
-      }
-      providerMessageId = result.id;
+      const fresh = sealEmailPayload(args, policy.encryptionKey, `message:${outbox.id}`);
+      const expiresAt = new Date(Date.now() + (outbox.template === "application_recovery" ? 19 * 60_000 : 20 * 60 * 60_000)).toISOString();
+      const prepared = await admin.rpc("prepare_operational_email", { p_id: outbox.id, p_token: outbox.dispatch_token, p_ciphertext: fresh, p_expires_at: expiresAt });
+      if (prepared.error || typeof prepared.data !== "string") throw new Error("EMAIL_PREPARATION_FAILED");
+      encrypted = prepared.data;
     }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    safeError = /^EMAIL_PROVIDER_(REJECTED|HTTP_\d{3})$/.test(message)
-      ? message
-      : "EMAIL_DISPATCH_FAILED";
+    const args = messageSchema.parse(openEmailPayload(encrypted, policy.encryptionKey, `message:${outbox.id}`));
+    if (args.to[0].toLowerCase() !== outbox.recipient_email.toLowerCase() || !args.tags.some((tag) => tag.name === "lna_outbox_id" && tag.value === outbox.id)) throw new Error("EMAIL_PREPARATION_FAILED");
+    const begun = await admin.rpc("begin_operational_email_request", { p_id: outbox.id, p_token: outbox.dispatch_token });
+    if (begun.error || begun.data !== true) throw new Error("EMAIL_PREPARATION_FAILED");
+    requestStarted = true;
+    if (options?.senderOverride) {
+      const result = await options.senderOverride.send({ ...args, idempotencyKey: outbox.idempotency_key });
+      outcome = result.error
+        ? { outcome: "failed", retryable: result.retryable === true, providerMessageId: null, error: "EMAIL_PROVIDER_REJECTED" }
+        : classifyEmailResponse(200, { id: result.id });
+    } else if (mode === "mock") {
+      outcome = { outcome: "accepted", retryable: false, providerMessageId: `mock_resend_${outbox.id.replace(/-/g, "").slice(0, 24)}`, error: null };
+    } else {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": outbox.idempotency_key },
+        body: JSON.stringify(args), cache: "no-store", signal: AbortSignal.timeout(12000),
+      });
+      outcome = classifyEmailResponse(response.status, await response.json().catch(() => null));
+    }
+  } catch {
+    outcome = requestStarted
+      ? { outcome: "unknown", retryable: false, providerMessageId: null, error: "EMAIL_PROVIDER_OUTCOME_UNKNOWN" }
+      : { outcome: "failed", retryable: false, providerMessageId: null, error: "EMAIL_PREPARATION_FAILED" };
   }
-  const { data: finished, error: finishError } = await admin.rpc("finish_confirmation_email", {
-    p_id: outboxId,
-    p_token: outbox.dispatch_token,
-    p_provider_id: providerMessageId,
-    p_error: safeError,
-  });
-  if (finishError || finished !== true)
-    return { sent: false, mode, error: "EMAIL_FINALIZATION_UNCONFIRMED" };
-  if (providerMessageId) return { sent: true, mode, providerMessageId };
-  return { sent: false, mode, error: safeError ?? "EMAIL_DISPATCH_FAILED" };
+  const finalization = await admin.rpc("finish_operational_email", {
+    p_id: outbox.id, p_token: outbox.dispatch_token,
+    p_outcome: requestStarted ? outcome.outcome : "preparation_failed",
+    p_provider_id: outcome.providerMessageId, p_error: outcome.error, p_retryable: outcome.retryable,
+  }).then((result) => result, () => null);
+  if (!finalization || finalization.error || finalization.data !== true) return { sent: false, unknown: requestStarted, mode, error: "EMAIL_FINALIZATION_UNCONFIRMED" };
+  return outcome.outcome === "accepted"
+    ? { sent: true, mode, providerMessageId: outcome.providerMessageId }
+    : { sent: false, unknown: outcome.outcome === "unknown", mode, error: outcome.error ?? "EMAIL_DISPATCH_FAILED" };
 }
 
 /** Keep the applicant's response independent of mail delivery. The database outbox is durable. */

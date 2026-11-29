@@ -22,13 +22,15 @@ export async function manageAdmissionLifecycle(
     operation: form.get("operation"),
     reason: form.get("reason"),
     attested: form.get("attested"),
+    notify: form.get("notify") ?? "no",
     destination: form.get("destination") ?? "",
   });
   if (!input.success) return { message: lifecycleMessages.INVALID };
   const value = input.data;
+  if (value.notify === "yes") await requireStaff("notifications:send");
   const destination = value.operation === "transfer" ? value.destination : null;
   const { data, error } = await createSupabaseAdminClient().rpc(
-    "manage_staff_admission_lifecycle",
+    "manage_staff_admission_with_notice",
     {
       p_actor_id: staff.userId,
       p_enrollment_id: value.id,
@@ -36,6 +38,7 @@ export async function manageAdmissionLifecycle(
       p_operation: value.operation,
       p_reason: value.reason,
       p_attested: true,
+      p_notify: value.notify === "yes",
       p_destination_id: destination?.id ?? null,
       p_destination_revision: destination?.revision ?? null,
     }
@@ -49,6 +52,7 @@ export async function manageAdmissionLifecycle(
     };
   }
   revalidatePath(adminPaths.admissions);
+  revalidatePath(`${adminPaths.admissions}/emails`);
   revalidatePath(`${adminPaths.admissions}/${value.id}`);
   revalidatePath(`${adminPaths.admissions}/attention`);
   revalidatePath(adminPaths.studentDirectory);

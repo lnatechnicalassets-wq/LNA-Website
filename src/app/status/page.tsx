@@ -23,6 +23,7 @@ export const metadata: Metadata = {
 
 export default function ApplicationStatusPage() {
   const runtime = getEnrollmentRuntimeConfig();
+  const organization = getOrganizationConfig();
 
   return (
     <Suspense
@@ -36,6 +37,7 @@ export default function ApplicationStatusPage() {
     >
       <StatusLookupView
         enabled={runtime.statusLookupEnabled && runtime.emailDispatchMode === "live"}
+        receiptBranding={{ name: organization.name, email: organization.email, phone: organization.phone, logo: loadingContent.logo }}
       />
     </Suspense>
   );

@@ -218,6 +218,8 @@ export interface AdminEmailOutboxView {
   lastError: string | null;
   sentAt: string | null;
   createdAt: string;
+  updatedAt?: string;
+  deliveryStatus?: string | null;
 }
 
 export interface AdminEnrollmentDetailResult {
@@ -1945,7 +1947,7 @@ export async function getAdminEnrollmentDetail(
     admin
       .from("email_outbox")
       .select(
-        "id, template, recipient_email, status, provider_message_id, retry_count, last_error, sent_at, created_at"
+        "id, template, recipient_email, status, provider_message_id, retry_count, last_error, sent_at, created_at, updated_at, delivery_status"
       )
       .eq("enrollment_id", enrollmentId)
       .order("created_at", { ascending: false }),
@@ -2097,6 +2099,8 @@ export async function getAdminEnrollmentDetail(
     paymentEvents: eventsData,
     emailOutbox: (outboxRes.data ?? []).map((o) => ({
       id: String(o.id),
+      updatedAt: o.updated_at ? String(o.updated_at) : undefined,
+      deliveryStatus: o.delivery_status ? String(o.delivery_status) : null,
       template: String(o.template),
       recipientEmail: String(o.recipient_email),
       status: String(o.status),
