@@ -175,7 +175,7 @@ function createServiceAdminMock(state: MockTableState) {
     from: (table: string) => makeChain(table),
     rpc: async (fn: string, params: Record<string, unknown>) => {
       rpcCalls.push({ fn, params });
-      if (fn === "claim_operational_email" && state.emailOutboxSelectSingle) {
+      if (["claim_operational_email", "read_operational_email_receipt"].includes(fn) && state.emailOutboxSelectSingle) {
         const row = state.emailOutboxSelectSingle;
         if (row.status === "sent")
           return {
@@ -198,8 +198,9 @@ function createServiceAdminMock(state: MockTableState) {
                 is_test: false,
               }
             : null;
+        if (fn === "read_operational_email_receipt") return { data: receipt, error: null };
         return {
-          data: { status: "claimed", outbox: { ...row, dispatch_token: "test-claim" }, receipt },
+          data: { status: "claimed", outbox: { ...row, dispatch_token: "test-claim" } },
           error: null,
         };
       }

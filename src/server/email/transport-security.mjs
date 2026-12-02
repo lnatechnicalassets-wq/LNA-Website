@@ -10,28 +10,38 @@ function decodeKey(value) {
 export function hasEmailEncryptionKey(value) {
   try { decodeKey(value); return true; } catch { return false; }
 }
+// Version 2 is reserved for PDF-bearing messages. Old workers fail closed on v2
+// instead of stripping an attachment from a frozen provider payload. Recovery and
+// legacy messages retain the exact v1 limits and authenticated-data format.
+const limits = (version) => version === "v2"
+  ? { plaintext: 1048576, envelope: 1400000 }
+  : { plaintext: 262144, envelope: 360000 };
 export function sealEmailPayload(value, keyBase64, context) {
   if (typeof context !== "string" || context.length < 8) throw new Error("EMAIL_CONTEXT_INVALID");
+  const version = context.startsWith("message:") && value && typeof value === "object" && Array.isArray(value.attachments) && value.attachments.length > 0 ? "v2" : "v1";
   const raw = JSON.stringify(value);
-  if (!raw || Buffer.byteLength(raw) > 262144) throw new Error("EMAIL_PAYLOAD_INVALID");
+  if (!raw || Buffer.byteLength(raw) > limits(version).plaintext) throw new Error("EMAIL_PAYLOAD_INVALID");
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", decodeKey(keyBase64), iv);
-  cipher.setAAD(Buffer.from(`lna-email-v1:${context}`, "utf8"));
+  cipher.setAAD(Buffer.from(`lna-email-${version}:${context}`, "utf8"));
   const ciphertext = Buffer.concat([cipher.update(raw, "utf8"), cipher.final()]);
-  return ["v1", iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), ciphertext.toString("base64url")].join(".");
+  return [version, iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), ciphertext.toString("base64url")].join(".");
 }
 export function openEmailPayload(envelope, keyBase64, context) {
-  if (typeof envelope !== "string" || envelope.length > 360000) throw new Error("EMAIL_ENVELOPE_INVALID");
+  if (typeof context !== "string" || typeof envelope !== "string" || envelope.length > limits("v2").envelope) throw new Error("EMAIL_ENVELOPE_INVALID");
   const parts = envelope.split(".");
-  if (parts.length !== 4 || parts[0] !== "v1" || parts.slice(1).some((p) => !/^[A-Za-z0-9_-]+$/.test(p))) throw new Error("EMAIL_ENVELOPE_INVALID");
+  const version = parts[0];
+  if (parts.length !== 4 || !["v1", "v2"].includes(version) || (version === "v2" && !context.startsWith("message:")) || envelope.length > limits(version).envelope || parts.slice(1).some((p) => !/^[A-Za-z0-9_-]+$/.test(p))) throw new Error("EMAIL_ENVELOPE_INVALID");
   const iv = Buffer.from(parts[1], "base64url");
   const tag = Buffer.from(parts[2], "base64url");
   if (iv.length !== 12 || tag.length !== 16) throw new Error("EMAIL_ENVELOPE_INVALID");
   const decipher = createDecipheriv("aes-256-gcm", decodeKey(keyBase64), iv);
-  decipher.setAAD(Buffer.from(`lna-email-v1:${context}`, "utf8"));
+  decipher.setAAD(Buffer.from(`lna-email-${version}:${context}`, "utf8"));
   decipher.setAuthTag(tag);
   try {
-    return JSON.parse(Buffer.concat([decipher.update(Buffer.from(parts[3], "base64url")), decipher.final()]).toString("utf8"));
+    const plaintext = Buffer.concat([decipher.update(Buffer.from(parts[3], "base64url")), decipher.final()]);
+    if (plaintext.length > limits(version).plaintext) throw new Error("EMAIL_PAYLOAD_INVALID");
+    return JSON.parse(plaintext.toString("utf8"));
   } catch { throw new Error("EMAIL_ENVELOPE_INVALID"); }
 }
 

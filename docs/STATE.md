@@ -1,5 +1,15 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## P1 receipt email attachments - M33 validation candidate (29 November 2026)
+
+Owner approved adding the official PDF to paid confirmation emails and a direct download on the successful verified checkout screen. Receipt copy requests and the simplified status checker are postponed. This candidate supersedes the earlier unapplied receipt-copy candidate. Based on supplied archive `6725fc1c7fbe8f854459a0bce7aa74d257ed2984`. M32 was deployed and confirmation/recovery delivery and one-time recovery were owner-reported successful; delivery status synchronization is not explicitly confirmed. Automatic recurring scheduling is deferred. Existing post-checkout send attempts remain unchanged.
+
+Owner requested Batch terminology in confirmation emails (30 November 2026). Paid/free HTML and plain-text template wording now uses batch; stored batch names and receipt snapshots are unchanged. Isolated rendering checks passed for paid, free and fee-waived HTML/plain text; full Vitest pending. Existing frozen mail remains unchanged.
+
+M33 reuses canonical original-collection PDF renderer, adds a bounded encrypted v2 message envelope with v1 retry compatibility, a short-lived browser-bound checkout receipt grant and private download endpoint. Existing quotas and contact safeguards are unchanged. No new provider or dependencies. Existing accepted mail is not replayed; no additional receipt or collection is created by email or download. Seven historical missing receipts remain blocked.
+
+Validation: 37 existing standalone transport tests and 2 real PDF/encryption tests passed in the preparation environment (the latter used a test-only server-only marker shim because dependencies were unavailable). Full application typecheck/lint/Vitest/build and 32 M33 pgTAP assertions, migration replay (33 migrations/32 suites), M32-to-M33 incremental upgrade, concurrency, Auth and live acceptance remain pending. See `docs/RECEIPT-EMAIL-OPERATIONS.md`. No live messages, migrations or deployments made. Staff permissions and reporting are next after acceptance.
+
 ## W3 operational email - M32 implementation candidate (29 November 2026)
 
 The supplied baseline through `4c04f25` has been extended with a prioritized durable email worker, encrypted immutable provider payloads, provider-outcome classification, signed delivery events, Admissions queue controls, one-use queued recovery, optional move/cancellation notices and protected original-collection live receipt access. The owner-approved live receipt revision replaces PDF email attachments; existing staff PDF access is retained and financial correction/version work is not declared complete.
