@@ -1,5 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { checkoutReceiptCookieName, getAuthorizedCheckoutReceipt } from "@/server/enrollment/checkout-receipt";
 import { BrandLoading } from "@/components/public/brand-loading";
 import { loadingContent } from "@/lib/content/loading";
 import { getOrganizationConfig } from "@/lib/content/organization";
@@ -55,6 +57,12 @@ export default async function EnrollPage({
   }));
   const [{ courses, batches, questionConfig }, { initialOutcome, invalidOutcomeNotice }] =
     await Promise.all([catalogWithQuestions, outcome]);
+  let checkoutReceiptAvailable = false;
+  if (initialOutcome?.outcome === "confirmed" && initialOutcome.payablePoisha > 0) {
+    const ref = initialOutcome.applicationReference;
+    const grant = (await cookies()).get(checkoutReceiptCookieName(ref))?.value;
+    checkoutReceiptAvailable = Boolean(await getAuthorizedCheckoutReceipt(ref, grant).catch(() => null));
+  }
   const runtime = getEnrollmentRuntimeConfig();
   const baseConfig = getEnrollmentConfig();
   const effectiveConfig = {
@@ -88,6 +96,7 @@ export default async function EnrollPage({
         sandboxPaymentEnabled={runtime.sandboxPaymentEnabled}
         manualPaymentEnabled={runtime.manualPaymentEnabled}
         freeRegistrationEnabled={questionConfig !== null}
+        checkoutReceiptAvailable={checkoutReceiptAvailable}
         initialOutcome={initialOutcome}
         invalidOutcomeNotice={invalidOutcomeNotice}
       />

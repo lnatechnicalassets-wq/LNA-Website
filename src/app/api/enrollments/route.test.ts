@@ -4,6 +4,12 @@ import { NextRequest } from "next/server";
 import { AppError } from "@/lib/errors";
 
 const mockGetEnrollmentRuntimeConfig = vi.fn();
+const mockIssueCheckoutReceiptGrant = vi.fn();
+vi.mock("@/server/enrollment/checkout-receipt", () => ({
+  issueCheckoutReceiptGrant: (...args: unknown[]) => mockIssueCheckoutReceiptGrant(...args),
+  checkoutReceiptCookieName: (ref: string) => `lna_checkout_receipt_${ref}`,
+  checkoutReceiptLifetime: 3600,
+}));
 const mockStartEnrollmentCheckout = vi.fn();
 const mockSubmitManualBkashEnrollment = vi.fn();
 const mockConsumeRateLimit = vi.fn();
@@ -35,6 +41,7 @@ import { POST } from "./route";
 
 describe("POST /api/enrollments", () => {
   beforeEach(() => {
+    mockIssueCheckoutReceiptGrant.mockResolvedValue(null);
     mockGetEnrollmentRuntimeConfig.mockReturnValue({
       checkoutMode: "mock",
       submissionEnabled: true,
@@ -278,7 +285,12 @@ describe("POST /api/enrollments", () => {
       }),
     });
 
+    mockIssueCheckoutReceiptGrant.mockResolvedValueOnce("fixture-checkout-receipt-grant");
     const okRes = await POST(okReq);
+    expect(mockIssueCheckoutReceiptGrant).toHaveBeenCalledWith("LNA-2M4K-9P7Q", "signed-token", "nadia@example.com");
+    expect(okRes.headers.get("set-cookie")).toContain("lna_checkout_receipt_LNA-2M4K-9P7Q=fixture-checkout-receipt-grant");
+    expect(okRes.headers.get("set-cookie")).toContain("HttpOnly");
+    expect(okRes.headers.get("set-cookie")).toMatch(/SameSite=lax/i);
     expect(okRes.status).toBe(200);
     expect(await okRes.json()).toMatchObject({
       ok: true,

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
+import { CheckoutReceiptDownload } from "./checkout-receipt-download";
 import { usePublicLoading } from "@/components/public/public-loading-controller";
 import {
   ArrowRight,
@@ -76,6 +77,7 @@ export interface EnrollmentViewProps {
   manualPaymentEnabled?: boolean;
   freeRegistrationEnabled?: boolean;
   initialOutcome?: EnrollmentOutcomeSummary | null;
+  checkoutReceiptAvailable?: boolean;
   invalidOutcomeNotice?: boolean;
   onStartCheckout?: (
     payload: EnrollmentSubmissionPayload
@@ -212,6 +214,7 @@ export function EnrollmentView({
   manualPaymentEnabled = false,
   freeRegistrationEnabled = false,
   initialOutcome = null,
+  checkoutReceiptAvailable = false,
   invalidOutcomeNotice = false,
   onStartCheckout,
   onRetryCheckout,
@@ -2157,6 +2160,10 @@ export function EnrollmentView({
                       Your seat in this cohort is confirmed. Save your LNA Application ID and use
                       Check application status anytime to verify your enrollment.
                     </p>
+
+                    {checkoutReceiptAvailable && outcomeSummary?.outcome === "confirmed" && outcomeSummary.payablePoisha > 0 && activeReference === outcomeSummary.applicationReference && (
+                      <CheckoutReceiptDownload reference={activeReference} />
+                    )}
 
                     <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
                       <Link

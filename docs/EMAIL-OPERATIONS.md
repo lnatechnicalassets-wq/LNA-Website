@@ -1,5 +1,7 @@
 # Operational email integration - validation candidate
 
+> **Current amendment (M33 candidate):** The owner has approved PDF attachments in new paid confirmations alongside the existing protected live receipt, plus a private PDF download on the successful paid checkout screen. The existing recovery UI is unchanged; no receipt-copy email feature. The original M32 notes below are historical where they describe live-only receipts, migration counts or unactivated production. M32 was owner-reported operational; M33 is not yet validated or deployed. Recurring scheduling remains deferred, and existing post-checkout dispatch attempts are retained. See `docs/RECEIPT-EMAIL-OPERATIONS.md` for current implementation and rollout.
+
 ## Status and authority
 
 Date: 29 November 2026. This is implementation code for isolated validation, not an activated production email system.

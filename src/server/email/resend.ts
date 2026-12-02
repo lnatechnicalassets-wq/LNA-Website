@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { getOrganizationConfig } from "@/lib/content/organization";
 import { getEmailDispatchPolicy } from "./policy";
+import { receiptFilename, receiptSchema, renderPaymentReceipt, type Receipt } from "./receipt";
 import { classifyEmailResponse, openEmailPayload, sealEmailPayload, type EmailTransportOutcome } from "./transport-security.mjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatPoishaToBDT } from "@/lib/money";
@@ -42,6 +43,7 @@ export interface OutboxEmailSender {
     text: string;
     idempotencyKey: string;
     tags?: { name: string; value: string }[];
+    attachments?: { filename: string; content: string }[];
   }): Promise<{ id?: string; error?: string; retryable?: boolean }>;
 }
 
@@ -55,12 +57,13 @@ function escapeHtml(str: string): string {
 }
 
 /**
- * Renders transactional HTML + plain-text email without including raw payment credentials or trxIDs.
+ * Renders transactional HTML + plain-text body; verified receipt details are confined to the attachment.
  */
 export function renderConfirmationEmailContent(
   template: string,
   payload: ConfirmationEmailPayload,
-  appUrl: string
+  appUrl: string,
+  hasPdf = false
 ): { subject: string; html: string; text: string } {
   const poisha = BigInt(payload.payable_poisha ?? 0);
   const waived = payload.payment_method === "full_fee_waiver";
@@ -82,8 +85,8 @@ export function renderConfirmationEmailContent(
     waived
       ? "Your enrollment with an approved full fee waiver is confirmed."
       : isFree
-        ? `Your free registration with Lead Nation Academy is confirmed.`
-        : `Your payment has been verified and your seat with Lead Nation Academy is confirmed.`,
+        ? `Your place in the selected Lead Nation Academy batch is confirmed.`
+        : `Your payment has been verified and your seat in the batch is confirmed.`,
     "",
     `LNA Application ID: ${payload.public_ref}`,
     `Program: ${payload.course_title}`,
@@ -93,6 +96,7 @@ export function renderConfirmationEmailContent(
     `Fee Paid: ${feeDisplay}`,
     "",
     `Check your status anytime at: ${statusUrl}`,
+    ...(hasPdf && !isFree ? ["Your official payment receipt is attached as a PDF. Keep it private."] : []),
     ...(isFree ? [] : ["Your branded live receipt is available after secure email verification on that page. No public application reference alone grants receipt access."]),
     "",
     `Lead Nation Academy Admissions`,
@@ -110,8 +114,8 @@ export function renderConfirmationEmailContent(
         waived
           ? "Your enrollment with an approved full fee waiver is confirmed."
           : isFree
-            ? "Your place in the selected Lead Nation Academy cohort is confirmed."
-            : "Your payment has been verified and your seat in the cohort is confirmed."
+            ? "Your place in the selected Lead Nation Academy batch is confirmed."
+            : "Your payment has been verified and your seat in the batch is confirmed."
       }</p>
       <table style="width: 100%; border-collapse: collapse; margin: 20px 0; background: #F6FAFA; border: 1px solid #C5E2E5; border-radius: 8px;">
         <tbody>
@@ -126,6 +130,7 @@ export function renderConfirmationEmailContent(
       <p style="margin-top: 20px;">
         <a href="${escapeHtml(statusUrl)}" style="display: inline-block; background: #086477; color: #ffffff; text-decoration: none; font-weight: 600; padding: 10px 18px; border-radius: 8px;">Check application status</a>
       </p>
+      ${hasPdf && !isFree ? "<p>Your official payment receipt is attached as a PDF. Keep it private.</p>" : ""}
       ${isFree ? "" : `<p>Your branded live receipt is available through the secure application-status link above. Verify your registered email to view it.</p>`}
       <p style="font-size: 12px; color: #526E77; margin-top: 24px;">Keep your LNA Application ID to verify your enrollment status anytime at lnabd.org/status.</p>
     </div>
@@ -134,6 +139,15 @@ export function renderConfirmationEmailContent(
   return { subject, html, text };
 }
 
+const MAX_RECEIPT_PDF_BYTES = 512 * 1024;
+const attachmentSchema = z.object({
+  filename: z.string().max(160).regex(/^LNA-R-[A-Z0-9-]+\.pdf$/),
+  content: z.string().min(8).max(Math.ceil(MAX_RECEIPT_PDF_BYTES / 3) * 4)
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/).refine((value) => {
+      const pdf = Buffer.from(value, "base64");
+      return pdf.length <= MAX_RECEIPT_PDF_BYTES && pdf.toString("base64") === value && pdf.subarray(0, 5).toString("ascii") === "%PDF-";
+    }),
+});
 const messageSchema = z.object({
   from: z.string().min(1).max(300).regex(/^[^\r\n\0]+$/),
   to: z.array(z.string().email().max(160)).length(1),
@@ -141,6 +155,7 @@ const messageSchema = z.object({
   html: z.string().min(1).max(200000),
   text: z.string().min(1).max(100000),
   tags: z.array(z.object({ name: z.string(), value: z.string() })).max(5),
+  attachments: z.array(attachmentSchema).length(1).optional(),
 });
 const outboxSchema = z.object({
   id: z.string().min(1), template: z.string(), recipient_email: z.string().email(),
@@ -154,9 +169,9 @@ const confirmationSchema = z.object({
   payment_method: z.enum(["bkash", "free", "bank_transfer", "cash", "full_fee_waiver"]),
 });
 
-function renderQueuedMessage(outbox: z.infer<typeof outboxSchema>, appUrl: string, key: string) {
+function renderQueuedMessage(outbox: z.infer<typeof outboxSchema>, appUrl: string, key: string, receipt?: Receipt) {
   if (outbox.template.startsWith("enrollment_confirmed_")) {
-    return renderConfirmationEmailContent(outbox.template, confirmationSchema.parse(outbox.payload), appUrl);
+    return renderConfirmationEmailContent(outbox.template, confirmationSchema.parse(outbox.payload), appUrl, Boolean(receipt));
   }
   const organization = getOrganizationConfig();
   const logo = new URL("/images/brand/logo.png", appUrl).toString();
@@ -222,10 +237,24 @@ export async function dispatchEmailOutboxById(
   try {
     let encrypted = outbox.message_ciphertext;
     if (!encrypted) {
-      const rendered = renderQueuedMessage(outbox, env.APP_URL, policy.encryptionKey);
+      let receipt: Receipt | undefined;
+      let attachments: z.infer<typeof attachmentSchema>[] | undefined;
+      if (outbox.template === "enrollment_confirmed_paid") {
+        const result = await admin.rpc("read_operational_email_receipt", { p_id: outbox.id, p_token: outbox.dispatch_token });
+        const parsedReceipt = receiptSchema.safeParse(result.data);
+        if (result.error || !parsedReceipt.success || (mode === "live" && parsedReceipt.data.is_test)) throw new Error("EMAIL_RECEIPT_UNAVAILABLE");
+        receipt = parsedReceipt.data;
+        const confirmation = confirmationSchema.parse(outbox.payload);
+        if (receipt.public_ref !== confirmation.public_ref || BigInt(receipt.collected_poisha) !== BigInt(confirmation.payable_poisha)) throw new Error("EMAIL_RECEIPT_UNAVAILABLE");
+        let pdf: Buffer;
+        try { pdf = renderPaymentReceipt(receipt); } catch { throw new Error("EMAIL_RECEIPT_RENDER_FAILED"); }
+        if (pdf.length > MAX_RECEIPT_PDF_BYTES) throw new Error("EMAIL_RECEIPT_TOO_LARGE");
+        attachments = [attachmentSchema.parse({ filename: receiptFilename(receipt), content: pdf.toString("base64") })];
+      }
+      const rendered = renderQueuedMessage(outbox, env.APP_URL, policy.encryptionKey, receipt);
       const args = messageSchema.parse({
         from: `Lead Nation Academy Admissions <${env.RESEND_FROM_EMAIL}>`, to: [outbox.recipient_email],
-        ...rendered, tags: [{ name: "lna_outbox_id", value: outbox.id }],
+        ...rendered, ...(attachments ? { attachments } : {}), tags: [{ name: "lna_outbox_id", value: outbox.id }],
       });
       const fresh = sealEmailPayload(args, policy.encryptionKey, `message:${outbox.id}`);
       const expiresAt = new Date(Date.now() + (outbox.template === "application_recovery" ? 19 * 60_000 : 20 * 60 * 60_000)).toISOString();
@@ -234,6 +263,7 @@ export async function dispatchEmailOutboxById(
       encrypted = prepared.data;
     }
     const args = messageSchema.parse(openEmailPayload(encrypted, policy.encryptionKey, `message:${outbox.id}`));
+    if ((encrypted.startsWith("v2.") && !args.attachments) || (args.attachments && outbox.template !== "enrollment_confirmed_paid")) throw new Error("EMAIL_PREPARATION_FAILED");
     if (args.to[0].toLowerCase() !== outbox.recipient_email.toLowerCase() || !args.tags.some((tag) => tag.name === "lna_outbox_id" && tag.value === outbox.id)) throw new Error("EMAIL_PREPARATION_FAILED");
     const begun = await admin.rpc("begin_operational_email_request", { p_id: outbox.id, p_token: outbox.dispatch_token });
     if (begun.error || begun.data !== true) throw new Error("EMAIL_PREPARATION_FAILED");
@@ -252,10 +282,11 @@ export async function dispatchEmailOutboxById(
       });
       outcome = classifyEmailResponse(response.status, await response.json().catch(() => null));
     }
-  } catch {
+  } catch (error) {
+    const preparationCode = error instanceof Error && ["EMAIL_RECEIPT_UNAVAILABLE", "EMAIL_RECEIPT_TOO_LARGE", "EMAIL_RECEIPT_RENDER_FAILED"].includes(error.message) ? error.message : "EMAIL_PREPARATION_FAILED";
     outcome = requestStarted
       ? { outcome: "unknown", retryable: false, providerMessageId: null, error: "EMAIL_PROVIDER_OUTCOME_UNKNOWN" }
-      : { outcome: "failed", retryable: false, providerMessageId: null, error: "EMAIL_PREPARATION_FAILED" };
+      : { outcome: "failed", retryable: false, providerMessageId: null, error: preparationCode };
   }
   const finalization = await admin.rpc("finish_operational_email", {
     p_id: outbox.id, p_token: outbox.dispatch_token,

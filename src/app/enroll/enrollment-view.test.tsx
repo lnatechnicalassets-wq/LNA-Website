@@ -628,6 +628,22 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     expect(document.body.textContent).not.toMatch(/confirmation email/i);
   });
 
+  it("shows the download only on a paid confirmed outcome with server-authorized receipt availability", () => {
+    const outcome: EnrollmentOutcomeSummary = {
+      outcome: "confirmed", applicationReference: "LNA-ABCD-1234", courseTitle: "MTO", batchName: "Batch 1",
+      payablePoisha: 5000, paymentMethod: "bkash", status: "confirmed", holdExpiresAt: null, canRetry: false, outcomeToken: "fixture",
+    };
+    const props = { courses: testCourses, batches: testBatches, config: createOfficialConfig(true), checkoutMode: "mock" as const };
+    const { unmount } = render(<EnrollmentView {...props} initialOutcome={outcome} checkoutReceiptAvailable />);
+    expect(screen.getByRole("button", { name: "Download payment receipt (PDF)" })).toBeDefined();
+    unmount();
+    const noGrant = render(<EnrollmentView {...props} initialOutcome={outcome} />);
+    expect(screen.queryByRole("button", { name: "Download payment receipt (PDF)" })).toBeNull();
+    noGrant.unmount();
+    render(<EnrollmentView {...props} initialOutcome={{ ...outcome, paymentMethod: "free", payablePoisha: 0 }} checkoutReceiptAvailable />);
+    expect(screen.queryByRole("button", { name: "Download payment receipt (PDF)" })).toBeNull();
+  });
+
   it("applies URL course/batch preselection once and preserves subsequent learner changes", () => {
     mockSearchParams = new URLSearchParams("course=mto-readiness&batch=batch-mto-2026-01");
     const { rerender } = render(

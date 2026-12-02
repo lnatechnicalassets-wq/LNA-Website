@@ -1,0 +1,52 @@
+-- Isolated M33 verification only; all fixtures rolled back, no provider calls.
+BEGIN;
+SELECT plan(32);
+INSERT INTO public.courses(id,slug,title,subtitle,category,summary,description,venue,status,published_at,provenance)
+VALUES('e3300000-0000-4000-8000-000000000003','pdf-fixture','PDF course','PDF course fixture subtitle','Training','Fixture summary','Fixture description for isolated PDF tests','Dhaka','published',now(),' {"class":"B","verified":false,"source":"pgTAP fixture"}');
+INSERT INTO public.batches(id,course_id,slug,batch_number,name,start_date,end_date,schedule_description,capacity,fee_poisha,status,venue,accept_applications,provenance) VALUES
+ ('e3300000-0000-4000-8000-000000000004','e3300000-0000-4000-8000-000000000003','pdf-paid',1,'PDF paid',current_date+10,current_date+20,'Weekend sessions',100,750000,'upcoming','Dhaka',true,'{"class":"B","verified":false,"source":"pgTAP fixture"}'),
+ ('e3300000-0000-4000-8000-000000000005','e3300000-0000-4000-8000-000000000003','pdf-free',2,'PDF free',current_date+10,current_date+20,'Weekend sessions',100,0,'upcoming','Dhaka',true,'{"class":"B","verified":false,"source":"pgTAP fixture"}');
+CREATE TEMP TABLE pdf_qa_results(name text PRIMARY KEY,value jsonb);
+GRANT ALL ON pdf_qa_results TO service_role;
+CREATE FUNCTION pg_temp.enrollment(p_ref text) RETURNS uuid LANGUAGE sql AS $$ SELECT id FROM public.enrollments WHERE public_ref=p_ref $$;
+CREATE FUNCTION pg_temp.confirmation(p_ref text) RETURNS uuid LANGUAGE sql AS $$ SELECT o.id FROM public.email_outbox o JOIN public.enrollments e ON e.id=o.enrollment_id WHERE e.public_ref=p_ref AND o.idempotency_key='confirm:'||e.id::text $$;
+SELECT ok(NOT has_function_privilege('anon','public.read_operational_email_receipt(uuid,uuid)','EXECUTE'),'Anon cannot read claimed receipt');
+SELECT ok(NOT has_function_privilege('authenticated','public.read_operational_email_receipt(uuid,uuid)','EXECUTE'),'Authenticated browser cannot read claimed receipt');
+SELECT ok(NOT has_function_privilege('anon','public.read_checkout_payment_receipt(uuid,bigint)','EXECUTE'),'Anon cannot bypass browser grant');
+SELECT ok(NOT has_function_privilege('authenticated','public.read_checkout_payment_receipt(uuid,bigint)','EXECUTE'),'Authenticated browser cannot bypass browser grant');
+SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid='public.email_outbox'::regclass),'Outbox RLS remains enabled');
+SET LOCAL ROLE service_role;
+SELECT is(public.start_checked_public_enrollment('pdf-fixture','pdf-paid','LNA-W5E0-0001','PDF Paid','pdf-paid@example.invalid','01799003301','{}','[]',NULL,750000,'hosted')->>'ok','true','Creates hosted checkout');
+INSERT INTO pdf_qa_results VALUES('initial-version',(SELECT to_jsonb(recovery_contact_version) FROM public.enrollments WHERE public_ref='LNA-W5E0-0001'));
+SELECT is(public.read_checkout_payment_receipt(pg_temp.enrollment('LNA-W5E0-0001'),0),NULL::jsonb,'Pending application cannot download a receipt');
+UPDATE public.payment_attempts SET payment_id='PAY-M33-RECEIPT',status='pending' WHERE enrollment_id=pg_temp.enrollment('LNA-W5E0-0001');
+SELECT is((SELECT public.confirm_payment(id,'PAY-M33-RECEIPT','TRX-M33-RECEIPT',750000,'BDT','0000','Completed')->>'status' FROM public.payment_attempts WHERE enrollment_id=pg_temp.enrollment('LNA-W5E0-0001')),'validated','Server-verified synthetic payment confirms');
+SELECT ok((SELECT value IS NOT NULL FROM pdf_qa_results WHERE name='initial-version'),'Checkout version was captured before confirmation');
+SELECT ok((SELECT public.read_checkout_payment_receipt(pg_temp.enrollment('LNA-W5E0-0001'),(value#>>'{}')::bigint) IS NOT NULL FROM pdf_qa_results WHERE name='initial-version'),'Original checkout grant returns an actual PDF snapshot');
+SELECT is((SELECT public.read_checkout_payment_receipt(pg_temp.enrollment('LNA-W5E0-0001'),(value#>>'{}')::bigint) FROM pdf_qa_results WHERE name='initial-version'),(SELECT snapshot FROM public.payment_receipts WHERE enrollment_id=pg_temp.enrollment('LNA-W5E0-0001')),'Verified checkout returns canonical receipt after student linking');
+SELECT is(public.read_checkout_payment_receipt(pg_temp.enrollment('LNA-W5E0-0001'),999),NULL::jsonb,'Wrong contact version cannot read receipt');
+SELECT is(public.read_checkout_payment_receipt('e3300000-0000-4000-8000-000000009999',0),NULL::jsonb,'Unrelated enrollment cannot read receipt');
+SELECT is(public.read_operational_email_receipt(pg_temp.confirmation('LNA-W5E0-0001'),'e3300000-0000-4000-8000-000000009999'),NULL::jsonb,'Unclaimed receipt cannot be read by worker RPC');
+SELECT is(public.claim_operational_email(pg_temp.confirmation('LNA-W5E0-0001'),true,80,2400,15,5,1000)->>'status','claimed','Paid confirmation claims normally');
+SELECT is(public.read_operational_email_receipt(pg_temp.confirmation('LNA-W5E0-0001'),'e3300000-0000-4000-8000-000000009999'),NULL::jsonb,'Wrong claim token cannot read receipt');
+SELECT is((SELECT public.read_operational_email_receipt(id,dispatch_token) FROM public.email_outbox WHERE id=pg_temp.confirmation('LNA-W5E0-0001')),(SELECT snapshot FROM public.payment_receipts WHERE enrollment_id=pg_temp.enrollment('LNA-W5E0-0001')),'Claim reads the same snapshot as staff PDF');
+SELECT is((SELECT public.prepare_operational_email(id,dispatch_token,'v1.YQ.Yg.'||repeat('a',360001),now()+interval '20 hours') FROM public.email_outbox WHERE id=pg_temp.confirmation('LNA-W5E0-0001')),NULL::text,'Legacy envelope size remains bounded');
+SELECT is((SELECT public.prepare_operational_email(id,dispatch_token,'v2.YQ.Yg.'||repeat('a',1400001),now()+interval '20 hours') FROM public.email_outbox WHERE id=pg_temp.confirmation('LNA-W5E0-0001')),NULL::text,'Oversized PDF envelope rejected');
+SELECT is((SELECT length(public.prepare_operational_email(id,dispatch_token,'v2.YQ.Yg.'||repeat('a',410000),now()+interval '20 hours')) FROM public.email_outbox WHERE id=pg_temp.confirmation('LNA-W5E0-0001')),410009,'Expanded PDF envelope can be persisted');
+SELECT is((SELECT public.prepare_operational_email(id,dispatch_token,'v2.YQ.Yg.Yw',now()+interval '20 hours') FROM public.email_outbox WHERE id=pg_temp.confirmation('LNA-W5E0-0001')),('v2.YQ.Yg.'||repeat('a',410000)),'A retry cannot replace frozen PDF bytes');
+SELECT ok((SELECT public.begin_operational_email_request(id,dispatch_token) FROM public.email_outbox WHERE id=pg_temp.confirmation('LNA-W5E0-0001')),'Eligible confirmation begins its request');
+SELECT ok((SELECT public.finish_operational_email(id,dispatch_token,'accepted','pdf-accepted-fixture',NULL,false) FROM public.email_outbox WHERE id=pg_temp.confirmation('LNA-W5E0-0001')),'Synthetic acceptance closes the lease');
+SELECT is((SELECT status FROM public.enrollments WHERE id=pg_temp.enrollment('LNA-W5E0-0001')),'confirmed','Email does not alter admission status');
+SELECT is((SELECT count(*) FROM public.payment_receipts WHERE enrollment_id=pg_temp.enrollment('LNA-W5E0-0001')),1::bigint,'Email and download create no additional receipt');
+UPDATE public.students SET email='pdf-corrected@example.invalid' WHERE id=(SELECT student_id FROM public.student_enrollment_links WHERE enrollment_id=pg_temp.enrollment('LNA-W5E0-0001'));
+SELECT is(public.read_checkout_payment_receipt(pg_temp.enrollment('LNA-W5E0-0001'),0),NULL::jsonb,'Changed canonical contact blocks old checkout grant');
+SELECT is(public.start_checked_public_enrollment('pdf-fixture','pdf-paid','LNA-W5E0-0002','PDF Test','pdf-test@example.invalid','01799003302','{}','[]',NULL,750000,'hosted')->>'ok','true','Creates isolated sandbox checkout');
+UPDATE public.payment_attempts SET payment_id='MOCKPAY-M33-TEST',status='pending' WHERE enrollment_id=pg_temp.enrollment('LNA-W5E0-0002');
+SELECT is((SELECT public.confirm_payment(id,'MOCKPAY-M33-TEST','TRX-M33-TEST',750000,'BDT','0000','Completed')->>'status' FROM public.payment_attempts WHERE enrollment_id=pg_temp.enrollment('LNA-W5E0-0002')),'validated','Synthetic sandbox confirmation');
+SELECT is((SELECT snapshot->>'is_test' FROM public.payment_receipts WHERE enrollment_id=pg_temp.enrollment('LNA-W5E0-0002')),'true','Sandbox fixture has a marked test receipt');
+SELECT is(public.read_checkout_payment_receipt(pg_temp.enrollment('LNA-W5E0-0002'),0),NULL::jsonb,'Sandbox receipt cannot be downloaded publicly');
+SELECT is(public.start_checked_public_enrollment('pdf-fixture','pdf-free','LNA-W5E0-0003','PDF Free','pdf-free@example.invalid','01799003303','{}','[]',NULL,0,'free')->>'status','confirmed','Free registration confirms without a collection');
+SELECT is(public.read_checkout_payment_receipt(pg_temp.enrollment('LNA-W5E0-0003'),0),NULL::jsonb,'Free registration cannot download paid receipt');
+RESET ROLE;
+SELECT * FROM finish();
+ROLLBACK;

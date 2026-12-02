@@ -5,6 +5,7 @@ import { normalizeEmail } from "@/lib/enrollment/status";
 import { AppError } from "@/lib/errors";
 import { getEnrollmentRuntimeConfig } from "@/server/enrollment/config";
 import { startEnrollmentCheckout, submitManualBkashEnrollment } from "@/server/enrollment/service";
+import { checkoutReceiptCookieName, checkoutReceiptLifetime, issueCheckoutReceiptGrant } from "@/server/enrollment/checkout-receipt";
 import { consumeRateLimit, extractHashedClientIp } from "@/server/ratelimit/limiter";
 import { resolveSafeAppOrigin, verifySameOriginRequest } from "@/server/security/origin";
 
@@ -135,7 +136,16 @@ export async function POST(request: NextRequest) {
             expectedPayablePoisha,
           });
 
-    return NextResponse.json({ ok: true, ...result }, { status: 200, headers: noStoreHeaders });
+    const response = NextResponse.json({ ok: true, ...result }, { status: 200, headers: noStoreHeaders });
+    if (!result.isFree && !runtime.manualPaymentEnabled && result.checkoutUrl) {
+      // Receipt access is optional: never fail an already-created payment session.
+      const grant = await issueCheckoutReceiptGrant(result.applicationReference, result.outcomeToken, rawEmail).catch(() => null);
+      if (grant) response.cookies.set(checkoutReceiptCookieName(result.applicationReference), grant, {
+        httpOnly: true, secure: process.env.NODE_ENV === "production" || request.nextUrl.protocol === "https:",
+        sameSite: "lax", path: "/", maxAge: checkoutReceiptLifetime,
+      });
+    }
+    return response;
   } catch (err) {
     if (err instanceof AppError) {
       return NextResponse.json(
