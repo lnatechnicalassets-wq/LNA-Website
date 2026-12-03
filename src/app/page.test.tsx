@@ -40,7 +40,7 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     await act(async () => {
       render(page);
     });
-    expect(screen.getByRole("heading", { name: /Meet Our Mentors/i })).toBeDefined();
+    expect(screen.getByRole("heading", { name: /Mentors Who Guide Your Journey/i })).toBeDefined();
     expect(screen.queryByRole("heading", { name: /Courses & Programs/i })).toBeNull();
 
     await act(async () => {
@@ -67,10 +67,10 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     });
     expect(coursesHeading).toBeDefined();
 
-    // 4. Mentors Section (Approved Section 4: Meet Our Mentors)
+    // 4. Mentors Section (Approved Section 4: Mentors)
     const mentorsHeading = screen.getByRole("heading", {
       level: 2,
-      name: /Meet Our Mentors/i,
+      name: /Mentors Who Guide Your Journey/i,
     });
     expect(mentorsHeading).toBeDefined();
 
@@ -126,7 +126,7 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     );
     expect(hero.getByRole("heading", { name: "Mohammad Salekeen Ibrahim" })).toBeDefined();
     expect(screen.queryByRole("heading", { name: /Courses & Programs/i })).toBeNull();
-    expect(screen.queryByRole("heading", { name: /Meet Our Mentors/i })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Mentors Who Guide Your Journey/i })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Our Partners" })).toBeNull();
     await act(async () => {
       catalog.resolve({ courses: [], batches: [] });
