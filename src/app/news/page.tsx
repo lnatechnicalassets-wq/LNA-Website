@@ -1,8 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { BrandLoading } from "@/components/public/brand-loading";
+import { LoadingState } from "@/components/ui/loading-state";
 import { loadingContent } from "@/lib/content/loading";
-import { getOrganizationConfig } from "@/lib/content/organization";
 import { getNewsRepository } from "@/lib/content";
 import { NewsArchiveView } from "./news-archive-view";
 
@@ -20,15 +19,7 @@ export default async function NewsArchivePage() {
   const articles = await newsRepo.getPublishedArticles();
 
   return (
-    <Suspense
-      fallback={
-        <BrandLoading
-          name={getOrganizationConfig().name}
-          message={loadingContent.page}
-          logo={loadingContent.logo}
-        />
-      }
-    >
+    <Suspense fallback={<LoadingState message={loadingContent.page} />}>
       <NewsArchiveView initialArticles={articles} />
     </Suspense>
   );

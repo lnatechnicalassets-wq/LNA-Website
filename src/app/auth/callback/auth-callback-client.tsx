@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import { LoadingIndicator } from "@/components/ui/loading-state";
 import { adminPaths, sanitizeAdminReturnPath } from "@/lib/admin-navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
@@ -132,7 +133,7 @@ export function AuthCallbackClient({
                 aria-live="polite"
                 className="flex flex-col items-center justify-center py-6 gap-3 text-sm text-[#526E77]"
               >
-                <Loader2 className="h-7 w-7 animate-spin text-[#086477]" aria-hidden="true" />
+                <LoadingIndicator className="text-2xl text-primary-700" />
                 <span>Completing authentication…</span>
               </div>
             )}

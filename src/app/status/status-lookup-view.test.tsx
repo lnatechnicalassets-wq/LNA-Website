@@ -20,7 +20,7 @@ afterEach(() => {
 
 function view(enabled = false) {
   return render(
-    <PublicLoadingProvider name="LNA" logo="/images/brand/logo.png" message="Loading">
+    <PublicLoadingProvider message="Loading" slowMessage="Still processing">
       <StatusLookupView enabled={enabled} />
     </PublicLoadingProvider>
   );

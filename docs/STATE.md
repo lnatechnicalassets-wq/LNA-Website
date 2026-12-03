@@ -1,5 +1,23 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## Syed mentor-directory affiliation (checklist item 1)
+
+The file-backed mentor directory identifies Syed Himyanuddin Ahmed as Adam Smith International (ASI) and uses the ASI asset already used by the homepage hero. The shared logo resolver no longer assumes Nagad from Syed’s ID. Other Nagad mentors retain their logos. The Supabase-backed directory uses its saved profile, so the live correction requires a separate, operator-approved content update. A rollback-first SQL preview was prepared for the exact active, non-fixture profile and exercised in isolated PostgreSQL. No hosted database was contacted. Twenty-seven targeted tests, TypeScript and lint passed.
+
+## Public UI cleanup (checklist items 2, 4, 6 and 7)
+
+The homepage mentor spotlight rotates every three seconds when autoplay is active. The About header keeps its copy and link with a plain background. Enrollment payment removes the two LNA QR images and retains manual merchant-number and transaction-ID instructions wherever manual payment is enabled. The hosted bKash checkout still opens through the existing flow. Payment and outcome content uses a centered layout. Confirmation artwork is omitted.
+
+Local verification: 45 focused tests, two standalone receipt PDF and transport tests, TypeScript, targeted lint, production build, and Chromium Home/About checks at 390 and 1440 px passed. Preview acceptance and receipt inbox verification remain pending. Test data must be retained until a paid test confirmation email with its PDF attachment has been received and checked.
+
+## One Rising Crest loader (D74)
+
+Patch baseline: `85bc2c5`. This revision supersedes the earlier enrollment and universal loader patches. Home, Enroll, other public route fallbacks, delayed public operations, staff loading, and shared in-place pending indicators use the same Rising Crest artwork and animation component. Existing Home streaming placeholders preserve section space, with one crest shown when several sections are pending. The enrollment route and inner suspense boundary use the same full-screen fallback.
+
+The first public document opening plays the two-second Rising Crest with its upward exit. Pending routes and actions settle as soon as their underlying work resolves. Reduced motion shows static artwork when data is pending and bypasses the opening. Existing concurrent-operation tracking, duplicate-submit guards and slow guidance are preserved. Background work is not intercepted.
+
+Local verification on Node 24.22.3: 557 Vitest tests passed (6 environment-gated skips), changed-file ESLint and production build with TypeScript passed. Chromium verified the matching Home and direct Enroll openings, the upward exit, client navigation and reduced motion at 390 and 1440 px. Full D74 Preview acceptance remains pending. Verify real delayed route and enrollment navigation and payment, recovery and contact feedback in an isolated Preview before release.
+
 ## P1 receipt email attachments - M33 validation candidate (29 November 2026)
 
 Owner approved adding the official PDF to paid confirmation emails and a direct download on the successful verified checkout screen. Receipt copy requests and the simplified status checker are postponed. This candidate supersedes the earlier unapplied receipt-copy candidate. Based on supplied archive `6725fc1c7fbe8f854459a0bce7aa74d257ed2984`. M32 was deployed and confirmation/recovery delivery and one-time recovery were owner-reported successful; delivery status synchronization is not explicitly confirmed. Automatic recurring scheduling is deferred. Existing post-checkout send attempts remain unchanged.
@@ -70,6 +88,8 @@ The hero uses a locally served WebP background and portraits, thumbnail selectio
 The mentor spotlight aligns profiles from the top, sizes each local employer logo by its original proportions, and includes the official LNA logo for Mir Hasib Mahmud. The company name remains visible on every slide. Thumbnail progress shows the 2.5-second rotation. A pending thumbnail shows a loading indicator while the visible portrait stays in place, then the new portrait and text fade in. Reduced-motion preferences disable movement and automatic rotation. Chromium verified the timing, delayed-image behavior, logo sizes and stable control positions from 320 to 1920 px. The production build and 470 tests passed, with 6 environment-gated skips.
 
 Changed `src/app/page.tsx`, its tests, and the campaign content, component, styles and images. The global Tailwind import now scans `src` explicitly. A local PostCSS check from outside the project reproduced missing utility rules in the default scanner and confirmed that the explicit source emits them. The clean production build passed, and 470 tests passed with 6 environment-gated skips. Chromium checked the hero, partner styles and page width on the production build at 320, 390, 920, 1440 and 1920 px. Homepage tests hold all three public data sources pending while the hero renders. A local streaming check with delayed catalog and seat responses also confirmed the hero and Enroll Now arrive in the first HTML. The direct Mentors destination rendered ahead of Courses. Compare the deployed Preview against the current homepage on the same mobile network. Field performance remains unmeasured.
+
+The static Syed Himyanuddin Ahmed spotlight lists Adam Smith International (ASI) and displays the locally served ASI mark. The correction is limited to the homepage campaign data.
 
 ---
 

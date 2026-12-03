@@ -2,9 +2,6 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { checkoutReceiptCookieName, getAuthorizedCheckoutReceipt } from "@/server/enrollment/checkout-receipt";
-import { BrandLoading } from "@/components/public/brand-loading";
-import { loadingContent } from "@/lib/content/loading";
-import { getOrganizationConfig } from "@/lib/content/organization";
 import { getEnrollmentConfig } from "@/lib/enrollment/config";
 import { loadProgramQuestionSets } from "@/server/enrollment/program-questions";
 import { getEnrollmentRuntimeConfig } from "@/server/enrollment/config";
@@ -12,6 +9,7 @@ import {
   getEnrollmentOutcomeSummaryByToken,
   getPublicCatalogFromSupabase,
 } from "@/server/enrollment/service";
+import { EnrollmentLoading } from "./enrollment-loading";
 import { EnrollmentView } from "./enrollment-view";
 
 export const dynamic = "force-dynamic";
@@ -79,15 +77,7 @@ export default async function EnrollPage({
   };
 
   return (
-    <Suspense
-      fallback={
-        <BrandLoading
-          name={getOrganizationConfig().name}
-          message={loadingContent.enrollment}
-          logo={loadingContent.logo}
-        />
-      }
-    >
+    <Suspense fallback={<EnrollmentLoading />}>
       <EnrollmentView
         courses={courses}
         batches={batches}

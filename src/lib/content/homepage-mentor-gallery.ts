@@ -1,0 +1,22 @@
+export const homepageMentorGalleryCopy = {
+  eyebrow: "Learn from industry leaders",
+  title: "Mentors Who Guide Your Journey",
+  all: (count: number) => `Show all mentors (${count})`,
+  hide: "Hide mentor directory",
+  more: "More details",
+  expertise: "Areas of expertise",
+  number: (value: number) => String(value).padStart(2, "0"),
+  profile: "View profile",
+  profileLabel: (name: string) => `View profile for ${name}`,
+  select: (name: string) => `Feature ${name}`,
+  label: "Mentor portraits",
+  previous: "Previous mentor",
+  next: "Next mentor",
+  position: (index: number, total: number) =>
+    `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
+  search: "Search mentors",
+  category: "Category",
+  sort: "Sort mentors",
+  unavailable: "Mentor profiles are currently unavailable.",
+  noMatch: "No mentors match this search.",
+};

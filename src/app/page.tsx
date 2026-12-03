@@ -1,16 +1,18 @@
 import React, { Suspense, use } from "react";
 import { getHomeRepository, getCourseRepository, getBatchRepository } from "@/lib/content";
 import type { Batch, Course, Mentor } from "@/lib/content";
+import { LoadingState } from "@/components/ui/loading-state";
+import { loadingContent } from "@/lib/content/loading";
 import { HomepageSectionScroll } from "@/components/home/homepage-section-scroll";
 import {
   PartnersSection,
   CoursesSection,
-  MentorsSection,
   ReviewsSection,
   InternshipsSection,
   ContactSection,
   MentorQuickViewProvider,
 } from "@/components/home";
+import { HomepageMentorGallery } from "@/components/home/homepage-mentor-gallery";
 import { MtoCampaignHero } from "@/components/home/hero/mto-campaign-hero";
 import { mtoCampaign, mtoPortraitFraming } from "@/lib/content/mto-campaign";
 import { getPublicMentors } from "@/server/catalog/mentors";
@@ -61,7 +63,7 @@ function HomepageCourses({ data }: { data: Promise<readonly [Catalog, Mentor[]]>
 function HomepageMentors({ mentors }: { mentors: Promise<Mentor[]> }) {
   return (
     <>
-      <MentorsSection mentors={use(mentors)} />
+      <HomepageMentorGallery mentors={use(mentors)} />
       <HomepageSectionScroll id="mentors" />
     </>
   );
@@ -82,16 +84,18 @@ function HomepageStories({ data }: { data: ReturnType<typeof loadHomepageStories
 
 function HomepageSkeleton({ kind }: { kind: "partners" | "courses" | "mentors" | "stories" }) {
   return (
-    <div aria-hidden="true" className="homepage-skeleton" data-kind={kind}>
-      <div className="lna-content">
-        <div className="homepage-skeleton-heading" />
-        <div className="homepage-skeleton-tiles">
-          <span />
-          <span />
-          <span />
+    <LoadingState message={loadingContent[kind]}>
+      <div className="homepage-skeleton" data-kind={kind}>
+        <div className="lna-content">
+          <div className="homepage-skeleton-heading" />
+          <div className="homepage-skeleton-tiles">
+            <span />
+            <span />
+            <span />
+          </div>
         </div>
       </div>
-    </div>
+    </LoadingState>
   );
 }
 
@@ -124,7 +128,7 @@ export default async function HomePage({
 
   return (
     <MentorQuickViewProvider>
-      <div className="flex flex-col bg-surface-base">
+      <div className="flex flex-col bg-surface-base" data-lna-streaming>
         <MtoCampaignHero campaign={mtoCampaign} framing={mtoPortraitFraming} />
         <Suspense fallback={<HomepageSkeleton kind="partners" />}>
           <div className="homepage-streamed">

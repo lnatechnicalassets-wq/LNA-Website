@@ -1,13 +1,8 @@
-import { BrandLoading } from "@/components/public/brand-loading";
+import { LoadingState } from "@/components/ui/loading-state";
 import { loadingContent } from "@/lib/content/loading";
-import { getOrganizationConfig } from "@/lib/content/organization";
 
 export default function Loading() {
   return (
-    <BrandLoading
-      name={getOrganizationConfig().name}
-      message={loadingContent.program}
-      logo={loadingContent.logo}
-    />
+    <LoadingState message={loadingContent.program} />
   );
 }

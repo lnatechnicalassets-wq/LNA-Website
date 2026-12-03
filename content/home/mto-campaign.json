@@ -33,9 +33,14 @@
       "id": "syed",
       "name": "Syed Himyanuddin Ahmed",
       "role": "Senior Associate Administrator, Administrator’s Office Division",
-      "organization": "Transforming Financial Services Programme, Bangladesh",
+      "organization": "Adam Smith International (ASI)",
       "portrait": "/images/mto-campaign/syed.webp",
-      "thumbnail": "/images/mto-campaign/syed-thumb.webp"
+      "thumbnail": "/images/mto-campaign/syed-thumb.webp",
+      "logo": {
+        "src": "/images/mto-campaign/adam-smith-international.webp",
+        "width": 400,
+        "height": 400
+      }
     },
     {
       "id": "anubhab",

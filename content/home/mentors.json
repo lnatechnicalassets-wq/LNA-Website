@@ -34,9 +34,10 @@
     "id": "mentor-syed-himyanuddin-ahmed",
     "name": "Syed Himyanuddin Ahmed",
     "role": "Senior Associate Administrator, Administrator’s Office Division",
-    "organization": "Nagad Ltd.",
-    "bio": "Senior Associate Administrator at Nagad Ltd., specializing in executive administration, institutional governance, and corporate operations.",
+    "organization": "Adam Smith International (ASI)",
+    "bio": "Senior Associate Administrator at Adam Smith International (ASI), specializing in executive administration, institutional governance, and corporate operations.",
     "portraitSrc": "/images/mentors/syed-himyanuddin-ahmed.png",
+    "companyLogoSrc": "/images/mto-campaign/adam-smith-international.webp",
     "categories": ["Operations & Management", "Leadership & Career"],
     "expertise": [
       "Corporate Administration",
@@ -46,7 +47,7 @@
     ],
     "careerHistory": [
       {
-        "company": "Nagad Ltd.",
+        "company": "Adam Smith International (ASI)",
         "role": "Senior Associate Administrator, Administrator’s Office Division"
       }
     ],

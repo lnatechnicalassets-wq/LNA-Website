@@ -358,9 +358,8 @@ export function getMentorCompanyLogo(mentor: {
     };
   }
 
-  // 2. Nagad Ltd. (Syed Himyanuddin Ahmed, Anubhab Rahman, Md. Manik Hossain)
+  // 2. Nagad Ltd. (Anubhab Rahman, Md. Manik Hossain)
   if (
-    id === "mentor-syed-himyanuddin-ahmed" ||
     id === "mentor-anubhab-rahman" ||
     id === "mentor-md-manik-hossain" ||
     org.includes("nagad")
