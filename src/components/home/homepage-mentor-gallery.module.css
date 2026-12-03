@@ -6,6 +6,7 @@
   --soft-surface: var(--surface-subtle);
   --mat: var(--surface-muted);
   --rule: var(--border-default);
+  --card-edge: #b6e9dc;
   --card-radius: 1.1em;
   --raised-small: 0.2em 0.23em 0.52em #29495125, -0.18em -0.18em 0.45em #fffffff0;
   --pressed: inset 0.16em 0.19em 0.44em #29495129, inset -0.16em -0.17em 0.44em #ffffffcf;
@@ -74,6 +75,7 @@
 .feature {
   display: grid;
   grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  border: 1px solid var(--card-edge);
   border-radius: var(--card-radius);
   background: var(--soft-surface);
   box-shadow: 0 0.4em 1.2em #29495122;
@@ -86,8 +88,8 @@
   height: 100%;
   min-height: 20em;
   overflow: hidden;
-  border-start-start-radius: var(--card-radius);
-  border-end-start-radius: var(--card-radius);
+  border-start-start-radius: calc(var(--card-radius) - 1px);
+  border-end-start-radius: calc(var(--card-radius) - 1px);
   background: var(--mat);
   touch-action: pan-y;
   user-select: none;
@@ -445,7 +447,8 @@
   min-height: 5.4em;
   padding: 0.34em 0.58em 0.34em 0.34em;
   background: var(--soft-surface);
-  border-radius: 0.72em;
+  border: 1px solid var(--card-edge);
+  border-radius: 0.85em;
   box-shadow: var(--raised-small);
   cursor: pointer;
 }
@@ -531,7 +534,7 @@
   }
   .photo {
     height: auto;
-    border-radius: var(--card-radius) var(--card-radius) 0 0;
+    border-radius: calc(var(--card-radius) - 1px) calc(var(--card-radius) - 1px) 0 0;
     min-height: 0;
     aspect-ratio: 1.22;
   }

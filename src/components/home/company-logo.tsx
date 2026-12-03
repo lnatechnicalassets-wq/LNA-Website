@@ -351,36 +351,10 @@ export function OfficialCompanyLogo({
     );
   }
 
-  // Nagad PNG has 50% vertical whitespace centered around its mark
-  if (src.includes("nagad.png")) {
-    return (
-      <span
-        className={`inline-flex items-center overflow-hidden shrink-0 ${
-          isHero ? "h-8 sm:h-9" : isModal ? "h-10 sm:h-11" : "h-9 sm:h-10"
-        }`}
-      >
-        <img
-          loading="lazy"
-          decoding="async"
-          fetchPriority="low"
-          onLoad={onLoad}
-          src={src}
-          alt={alt}
-          title={alt}
-          className={`w-auto max-w-none object-contain select-none ${
-            isHero
-              ? "h-[48px] sm:h-[56px]"
-              : isModal
-                ? "h-[66px] sm:h-[74px]"
-                : "h-[60px] sm:h-[68px]"
-          }`}
-        />
-      </span>
-    );
-  }
-
   let imgClass = isHero ? "h-6.5 sm:h-7.5 max-w-[130px]" : "h-8 sm:h-9 max-w-[155px]";
-  if (src.includes("eastern-bank.png")) {
+  if (src.includes("nagad.png")) {
+    imgClass = isHero ? "h-8 sm:h-9" : isModal ? "h-11 sm:h-12" : "h-9 sm:h-10";
+  } else if (src.includes("eastern-bank.png")) {
     imgClass = isHero
       ? "h-5.5 sm:h-6 max-w-[140px] sm:max-w-[175px]"
       : isModal
