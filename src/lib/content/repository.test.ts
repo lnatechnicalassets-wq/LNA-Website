@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
+import { getMentorCompanyLogos } from "@/lib/mentors";
 import { getCourseRepository, getBatchRepository, getHomeRepository } from "./repository";
 
 describe("Content Repository Abstraction (Phase 3)", () => {
@@ -139,6 +140,23 @@ describe("Content Repository Abstraction (Phase 3)", () => {
       // When requesting verifiedOnly, unverified Class B placeholder figures must not appear
       const verifiedFigures = await repo.getImpactFigures({ verifiedOnly: true });
       expect(verifiedFigures).toEqual([]);
+    });
+
+    it("shows only ASI branding on the corrected Syed profile and keeps Nagad on other profiles", async () => {
+      const mentors = await getHomeRepository().getMentors();
+      const syed = mentors.find(({ id }) => id === "mentor-syed-himyanuddin-ahmed");
+      const anubhab = mentors.find(({ id }) => id === "mentor-anubhab-rahman");
+
+      if (!syed || !anubhab) throw new Error("Expected mentor fixtures were not published");
+      expect(syed.organization).toBe("Adam Smith International (ASI)");
+      expect(syed.bio).not.toMatch(/Nagad/i);
+      expect(syed.careerHistory?.map(({ company }) => company)).toEqual([syed.organization]);
+      expect(getMentorCompanyLogos(syed)).toEqual([
+        { alt: syed.organization, src: "/images/mto-campaign/adam-smith-international.webp" },
+      ]);
+      expect(getMentorCompanyLogos(anubhab).map(({ src }) => src)).toContain(
+        "/images/partners/nagad.png"
+      );
     });
 
     it("retrieves corporate partners, events, mentors, and reviews from home repository", async () => {

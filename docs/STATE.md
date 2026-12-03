@@ -1,5 +1,9 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## Syed mentor-directory affiliation (checklist item 1)
+
+The file-backed mentor directory identifies Syed Himyanuddin Ahmed as Adam Smith International (ASI) and uses the ASI asset already used by the homepage hero. The shared logo resolver no longer assumes Nagad from Syed’s ID. Other Nagad mentors retain their logos. The Supabase-backed directory uses its saved profile, so the live correction requires a separate, operator-approved content update. A rollback-first SQL preview was prepared for the exact active, non-fixture profile and exercised in isolated PostgreSQL. No hosted database was contacted. Twenty-seven targeted tests, TypeScript and lint passed.
+
 ## Public UI cleanup (checklist items 2, 4, 6 and 7)
 
 The homepage mentor spotlight rotates every three seconds when autoplay is active. The About header keeps its copy and link with a plain background. Enrollment payment removes the two LNA QR images and retains manual merchant-number and transaction-ID instructions wherever manual payment is enabled. The hosted bKash checkout still opens through the existing flow. Payment and outcome content uses a centered layout. Confirmation artwork is omitted.
