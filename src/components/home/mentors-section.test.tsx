@@ -732,9 +732,9 @@ describe("MentorsSection - 5-Card Layered Editorial Showcase", () => {
     );
 
     expect(screen.getByRole("img", { name: "BrandGear Hero" }).className).toContain("h-[92px]");
-    expect(screen.getByRole("img", { name: "Nagad Hero" }).className).toContain("h-[48px]");
+    expect(screen.getByRole("img", { name: "Nagad Hero" }).className).toContain("h-8 sm:h-9");
     expect(screen.getByRole("img", { name: "IGLOO Hero" }).className).toContain("h-8 sm:h-9");
     expect(screen.getByRole("img", { name: "LNA Card" }).className).toContain("h-10 sm:h-11");
-    expect(screen.getByRole("img", { name: "Nagad Modal" }).className).toContain("h-[66px]");
+    expect(screen.getByRole("img", { name: "Nagad Modal" }).className).toContain("h-11 sm:h-12");
   });
 });
