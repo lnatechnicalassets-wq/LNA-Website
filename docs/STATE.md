@@ -1,5 +1,13 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## One Rising Crest loader (D74)
+
+Patch baseline: `85bc2c5`. This revision supersedes the earlier enrollment and universal loader patches. Home, Enroll, other public route fallbacks, delayed public operations, staff loading, and shared in-place pending indicators use the same Rising Crest artwork and animation component. Existing Home streaming placeholders preserve section space, with one crest shown when several sections are pending. The enrollment route and inner suspense boundary use the same full-screen fallback.
+
+The first public document opening plays the two-second Rising Crest with its upward exit. Pending routes and actions settle as soon as their underlying work resolves. Reduced motion shows static artwork when data is pending and bypasses the opening. Existing concurrent-operation tracking, duplicate-submit guards and slow guidance are preserved. Background work is not intercepted.
+
+Local verification on Node 24.22.3: 557 Vitest tests passed (6 environment-gated skips), changed-file ESLint and production build with TypeScript passed. Chromium verified the matching Home and direct Enroll openings, the upward exit, client navigation and reduced motion at 390 and 1440 px. Full D74 Preview acceptance remains pending. Verify real delayed route and enrollment navigation and payment, recovery and contact feedback in an isolated Preview before release.
+
 ## P1 receipt email attachments - M33 validation candidate (29 November 2026)
 
 Owner approved adding the official PDF to paid confirmation emails and a direct download on the successful verified checkout screen. Receipt copy requests and the simplified status checker are postponed. This candidate supersedes the earlier unapplied receipt-copy candidate. Based on supplied archive `6725fc1c7fbe8f854459a0bce7aa74d257ed2984`. M32 was deployed and confirmation/recovery delivery and one-time recovery were owner-reported successful; delivery status synchronization is not explicitly confirmed. Automatic recurring scheduling is deferred. Existing post-checkout send attempts remain unchanged.

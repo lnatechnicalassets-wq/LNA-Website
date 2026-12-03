@@ -1,0 +1,140 @@
+.logo {
+  position: relative;
+  display: block;
+  inline-size: var(--crest-width);
+  flex: none;
+  aspect-ratio: 406 / 425;
+}
+
+.logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0.22;
+}
+
+.region {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(var(--top) 0 var(--bottom) 0);
+}
+
+.region::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: var(--loading-logo) center / 100% 100% no-repeat;
+  animation: sweep 1060ms var(--delay, 0ms) ease-in-out both;
+}
+
+/* Crop at the transparent rows in the official 406 × 425 logo. */
+.crest {
+  --top: 0%;
+  --bottom: 34.4%;
+}
+
+.crest::after {
+  animation-name: rise;
+}
+
+.lead {
+  --top: 65.6%;
+  --bottom: 22.9%;
+  --delay: 160ms;
+}
+
+.academy {
+  --top: 77.1%;
+  --bottom: 13.1%;
+  --delay: 250ms;
+}
+
+.detail {
+  --top: 86.9%;
+  --bottom: 0%;
+  --delay: 360ms;
+}
+
+.detail::after {
+  animation-name: expand;
+}
+
+@keyframes sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes rise {
+  from {
+    clip-path: inset(66% 0 34% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes expand {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.inline {
+  --crest-width: 1.35em;
+}
+.section {
+  --crest-width: clamp(5rem, 14vw, 8rem);
+}
+.screen {
+  --crest-width: clamp(10rem, 27vw, 15.25rem);
+  max-inline-size: min(100%, 62svh);
+}
+
+.regionState {
+  position: relative;
+}
+.sectionMark {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.routeState {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--surface-base);
+}
+
+.routeMark {
+  display: grid;
+  justify-items: center;
+}
+.statusText {
+  margin-block-start: 1rem;
+  text-align: center;
+}
+
+:global([data-lna-streaming]) > [data-pending-section] ~ [data-pending-section] .sectionMark {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .region {
+    display: none;
+  }
+  .logo img {
+    opacity: 1;
+  }
+}

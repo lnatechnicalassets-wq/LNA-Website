@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { BrandLoading } from "@/components/public/brand-loading";
+import { LoadingState } from "@/components/ui/loading-state";
 import { loadingContent } from "@/lib/content/loading";
 import { getOrganizationConfig } from "@/lib/content/organization";
 import { getEnrollmentRuntimeConfig } from "@/server/enrollment/config";
@@ -26,15 +26,7 @@ export default function ApplicationStatusPage() {
   const organization = getOrganizationConfig();
 
   return (
-    <Suspense
-      fallback={
-        <BrandLoading
-          name={getOrganizationConfig().name}
-          message={loadingContent.page}
-          logo={loadingContent.logo}
-        />
-      }
-    >
+    <Suspense fallback={<LoadingState message={loadingContent.page} />}>
       <StatusLookupView
         enabled={runtime.statusLookupEnabled && runtime.emailDispatchMode === "live"}
         receiptBranding={{ name: organization.name, email: organization.email, phone: organization.phone, logo: loadingContent.logo }}

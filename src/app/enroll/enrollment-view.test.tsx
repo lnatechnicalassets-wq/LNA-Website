@@ -14,7 +14,7 @@ import { PublicLoadingProvider } from "@/components/public/public-loading-contro
 
 function LoadingWrapper({ children }: { children: React.ReactNode }) {
   return (
-    <PublicLoadingProvider name="LNA" logo="/images/brand/logo.png" message="Loading">
+    <PublicLoadingProvider message="Loading" slowMessage="Still processing">
       {children}
     </PublicLoadingProvider>
   );

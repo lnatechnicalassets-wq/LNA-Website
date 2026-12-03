@@ -37,15 +37,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           name={getOrganizationConfig().name}
           message={loadingContent.opening}
           logo={loadingContent.logo}
-          initial
         />
         <noscript>
           <style>{"#lna-opening-screen{display:none!important}"}</style>
         </noscript>
         <PublicLoadingProvider
-          name={getOrganizationConfig().name}
-          logo={loadingContent.logo}
           message={loadingContent.page}
+          slowMessage={loadingContent.slow}
         >
           <PublicShell>{children}</PublicShell>
         </PublicLoadingProvider>

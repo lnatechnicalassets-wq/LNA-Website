@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { LoadingIndicator } from "@/components/ui/loading-state";
 import type { MtoCampaign } from "@/lib/content/mto-campaign";
 import styles from "./mto-campaign-hero.module.css";
 
@@ -305,7 +306,9 @@ export function MtoCampaignHero({
                   />
                 )}
                 {waitingForPortrait && index === requestedIndex && (
-                  <span className={styles.waiting} aria-hidden="true" />
+                  <span className={styles.waiting} aria-hidden="true">
+                    <LoadingIndicator />
+                  </span>
                 )}
                 <span className={styles.thumbnailName} aria-hidden="true">
                   {profile.name}

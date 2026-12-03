@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { BrandLoading } from "./brand-loading";
+import { LoadingState } from "@/components/ui/loading-state";
 
 type LoadingOperation = { pathname: string; message?: string };
 type LoadingController = {
@@ -15,14 +15,12 @@ const LoadingContext = createContext<LoadingController | null>(null);
 
 export function PublicLoadingProvider({
   children,
-  name,
-  logo,
   message,
+  slowMessage,
 }: {
   children: ReactNode;
-  name: string;
-  logo: string;
   message: string;
+  slowMessage: string;
 }) {
   const pathname = usePathname();
   const publicPath = pathname && pathname !== "/admin" && !pathname.startsWith("/admin/")
@@ -90,11 +88,10 @@ export function PublicLoadingProvider({
         {children}
       </div>
       {current && displayPath === publicPath && (
-        <BrandLoading
-          name={name}
-          logo={logo}
+        <LoadingState
           message={current.message || message}
-          slow={slowPath === publicPath}
+          className="z-[100]"
+          detail={<>{slowPath === publicPath && <p className="mt-2 text-sm text-text-secondary">{slowMessage}</p>}</>}
         />
       )}
     </LoadingContext.Provider>

@@ -16,48 +16,47 @@ describe("BrandLoading", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     pathname = "/";
   });
 
   it.each(["/admin", "/admin/login", "/admin/enrollments", null])(
-    "does not render branded loading on %s",
+    "does not render the opening on %s",
     (route) => {
       pathname = route;
-      const { container } = render(<BrandLoading {...props} initial />);
-      expect(container.querySelector("#lna-opening-screen")).toBeNull();
-      expect(screen.queryByRole("status")).toBeNull();
-      expect(container.querySelector("img")).toBeNull();
-      cleanup();
       render(<BrandLoading {...props} />);
       expect(screen.queryByRole("status")).toBeNull();
     }
   );
 
-  it("removes the branded loader when entering an admin route", () => {
-    const { rerender } = render(<BrandLoading {...props} initial />);
+  it("removes the opening when entering an admin route", () => {
+    const { rerender } = render(<BrandLoading {...props} />);
     expect(screen.getByRole("status")).toBeDefined();
     pathname = "/admin/account";
-    rerender(<BrandLoading {...props} initial />);
+    rerender(<BrandLoading {...props} />);
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("keeps the route loader visible while the destination is pending", () => {
-    render(<BrandLoading {...props} />);
-    const status = screen.getByRole("status");
-    expect(status.getAttribute("aria-busy")).toBe("true");
-    expect(status.textContent).toContain("Lead Nation Academy. Loading page.");
-    expect(status.querySelectorAll("img")).toHaveLength(2);
+  it("shows one logo for the two-second opening and does not replay on navigation", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<BrandLoading {...props} />);
+    expect(screen.getByRole("status").querySelectorAll("img")).toHaveLength(1);
+
+    act(() => vi.advanceTimersByTime(1999));
+    expect(screen.getByRole("status")).toBeDefined();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByRole("status")).toBeNull();
+
+    pathname = "/enroll";
+    rerender(<BrandLoading {...props} />);
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("shows one opening beat, then dismisses independently of route loading", () => {
+  it("dismisses immediately with reduced motion", () => {
     vi.useFakeTimers();
-    const { container } = render(<BrandLoading {...props} initial />);
-    const opening = container.querySelector("#lna-opening-screen");
-    expect(screen.getByRole("status")).toBeDefined();
-
-    act(() => vi.advanceTimersByTime(480));
-    expect(opening?.getAttribute("aria-hidden")).toBe("true");
-    expect(opening?.getAttribute("aria-busy")).toBeNull();
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    render(<BrandLoading {...props} />);
+    act(() => vi.advanceTimersByTime(0));
     expect(screen.queryByRole("status")).toBeNull();
   });
 });

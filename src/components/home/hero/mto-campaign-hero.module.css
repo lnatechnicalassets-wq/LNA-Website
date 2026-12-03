@@ -372,23 +372,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgb(4 51 60 / 65%);
-}
-
-.waiting::after {
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid rgb(255 255 255 / 35%);
-  border-top-color: var(--campaign-amber);
-  border-radius: 50%;
-  content: "";
-  animation: waiting-spin 800ms linear infinite;
-}
-
-@keyframes waiting-spin {
-  to {
-    transform: rotate(1turn);
-  }
+  background: var(--surface-base);
 }
 
 .stage button:focus-visible {
@@ -409,8 +393,7 @@
   .stages,
   .actions,
   .pick[data-thumbnail-ready="false"]::before,
-  .progress,
-  .waiting::after {
+  .progress {
     animation: none;
   }
 }

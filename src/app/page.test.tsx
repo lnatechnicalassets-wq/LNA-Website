@@ -154,6 +154,7 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     const next = region.querySelector('img[src$="/syed.webp"]');
     expect(next).not.toBeNull();
     expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.querySelectorAll("[data-lna-loading-art]")).toHaveLength(1);
     expect(hero.getByRole("heading", { name: "Mohammad Salekeen Ibrahim" })).toBeDefined();
     expect(first?.getAttribute("data-active")).toBe("true");
     await act(async () => fireEvent.load(next!));

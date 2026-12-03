@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Info,
-  Loader2,
   ShieldAlert,
 } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input } from "@/components/ui";
@@ -20,6 +19,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { LoadingIndicator } from "@/components/ui/loading-state";
 import { adminMessage as t, sanitizeAdminReturnPath } from "@/lib/admin-navigation";
 import { cn } from "@/lib/utils";
 
@@ -110,7 +110,7 @@ export type AdminNoticeTone = "info" | "success" | "warning" | "danger" | "loadi
 
 const noticeStyles: Record<
   AdminNoticeTone,
-  { container: string; title: string; role: "status" | "alert"; Icon: typeof Info }
+  { container: string; title: string; role: "status" | "alert"; Icon: typeof Info | null }
 > = {
   info: {
     container: "border-status-info-border bg-status-info-bg text-status-info-text",
@@ -140,7 +140,7 @@ const noticeStyles: Record<
     container: "border-border-default bg-surface-subtle text-primary-900",
     title: "text-primary-900",
     role: "status",
-    Icon: Loader2,
+    Icon: null,
   },
 };
 
@@ -170,13 +170,11 @@ export function AdminStatusNotice({
       )}
     >
       <div className="flex min-w-0 items-start gap-2.5">
-        <Icon
-          aria-hidden="true"
-          className={cn(
-            "mt-0.5 size-4 shrink-0",
-            tone === "loading" && "animate-spin motion-reduce:animate-none"
-          )}
-        />
+        {Icon ? (
+          <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        ) : (
+          <LoadingIndicator className="mt-0.5 text-base" />
+        )}
         <div className="min-w-0 space-y-0.5">
           {title && <p className={cn("font-semibold", titleClass)}>{title}</p>}
           <p className="leading-relaxed">{message}</p>
@@ -204,13 +202,7 @@ export function AdminStatePanel({
 }) {
   const safeRetry = retryHref ? sanitizeAdminReturnPath(retryHref) : undefined;
   const Icon =
-    variant === "loading"
-      ? Loader2
-      : variant === "error"
-        ? AlertCircle
-        : variant === "forbidden"
-          ? ShieldAlert
-          : Info;
+    variant === "error" ? AlertCircle : variant === "forbidden" ? ShieldAlert : Info;
 
   return (
     <Card
@@ -231,13 +223,11 @@ export function AdminStatePanel({
               : "bg-primary-50 text-primary-800"
           )}
         >
-          <Icon
-            aria-hidden="true"
-            className={cn(
-              "size-5",
-              variant === "loading" && "animate-spin motion-reduce:animate-none"
-            )}
-          />
+          {variant === "loading" ? (
+            <LoadingIndicator className="text-xl" />
+          ) : (
+            <Icon aria-hidden="true" className="size-5" />
+          )}
         </span>
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-primary-900">{title}</h2>

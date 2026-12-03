@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/server/actions/contact", () => ({ submitContactInquiry: vi.fn() }));
 function render(ui: React.ReactElement) {
   return testingRender(ui, { wrapper: ({ children }) => (
-    <PublicLoadingProvider name="LNA" logo="/images/brand/logo.png" message="Loading">
+    <PublicLoadingProvider message="Loading" slowMessage="Still processing">
       {children}
     </PublicLoadingProvider>
   ) });

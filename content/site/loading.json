@@ -4,5 +4,10 @@
   "page": "Loading page",
   "enrollment": "Loading enrollment",
   "program": "Loading program",
-  "admin": "Loading staff portal"
+  "admin": "Loading staff portal",
+  "slow": "Still processing. Please do not submit again.",
+  "partners": "Loading partners",
+  "courses": "Loading courses",
+  "mentors": "Loading mentors",
+  "stories": "Loading stories and contact details"
 }

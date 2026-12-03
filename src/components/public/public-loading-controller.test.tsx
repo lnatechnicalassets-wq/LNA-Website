@@ -12,7 +12,7 @@ function Probe() {
 }
 function tree() {
   return (
-    <PublicLoadingProvider name="LNA" logo="/images/brand/logo.png" message="Loading page">
+    <PublicLoadingProvider message="Loading page" slowMessage="Still processing">
       <Probe />
     </PublicLoadingProvider>
   );
@@ -21,6 +21,7 @@ function tree() {
 describe("PublicLoadingProvider", () => {
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     pathname = "/enroll";
   });
 
@@ -44,6 +45,24 @@ describe("PublicLoadingProvider", () => {
     render(tree());
     act(() => { controller.start()(); });
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("keeps one Rising Crest notice through a slow public request", () => {
+    vi.useFakeTimers();
+    const { container } = render(tree());
+    let finish!: () => void;
+
+    act(() => { finish = controller.start("Checking payment"); });
+    act(() => vi.advanceTimersByTime(180));
+    expect(screen.getByRole("status").textContent).toContain("Checking payment");
+    expect(container.querySelectorAll("[data-lna-loading-art] img")).toHaveLength(1);
+    expect(container.querySelector("[inert]")).not.toBeNull();
+
+    act(() => vi.advanceTimersByTime(7820));
+    expect(screen.getByRole("status").textContent).toContain("Still processing");
+    act(() => finish());
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(container.querySelector("[inert]")).toBeNull();
   });
 
   it("returns the result and releases on success", async () => {
