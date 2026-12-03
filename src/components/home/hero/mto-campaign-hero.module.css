@@ -350,7 +350,7 @@
   height: 3px;
   background: var(--campaign-amber);
   transform-origin: left;
-  animation: thumbnail-progress 6s linear both paused;
+  animation: thumbnail-progress 3s linear both paused;
 }
 
 .progress[data-running="true"] {

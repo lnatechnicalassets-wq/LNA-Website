@@ -658,9 +658,8 @@ export function EnrollmentView({
     step === "review_hold" ||
     step === "payment_failed";
   const isClosedBeforeForm = !canSubmitOnline && !isCompletedStep;
-  const isConfirmationPhoto = step === "confirmed" || step === "pending_verification";
-  const isBkashScanStep =
-    (step === "review" && manualPaymentEnabled && !isFree) || step === "payment";
+  const showArtwork =
+    !isCompletedStep && step !== "payment" && !(step === "review" && manualPaymentEnabled && !isFree);
 
   const formatStartDate = (dateStr?: string) => {
     if (!dateStr) return "Upcoming";
@@ -860,8 +859,19 @@ export function EnrollmentView({
   return (
     <div className="w-full bg-[#F6FAFA] text-[#172E35] min-h-screen py-8 sm:py-12 lg:py-16">
       <div className="max-w-7xl xl:max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-14 xl:gap-20 items-start">
-          <div className="col-span-1 md:col-span-7 lg:col-span-6 xl:col-span-6 flex flex-col justify-start min-w-0 md:order-2">
+        <div
+          className={
+            showArtwork
+              ? "grid grid-cols-1 items-start gap-8 md:grid-cols-12 lg:gap-14 xl:gap-20"
+              : "mx-auto max-w-3xl"
+          }
+        >
+          <div
+            className={clsx(
+              "flex min-w-0 flex-col justify-start",
+              showArtwork && "md:order-2 md:col-span-7 lg:col-span-6"
+            )}
+          >
             <span className="text-xs font-bold uppercase tracking-widest text-[#086477] mb-2">
               PROGRAM ENROLLMENT
             </span>
@@ -1559,48 +1569,39 @@ export function EnrollmentView({
                             Pay with bKash
                           </h2>
                           <p className="mt-1 text-sm text-[#526E77]">
-                            Scan the QR code or open your bKash app and choose Payment. Admissions
-                            confirms your seat after verifying payment, subject to availability.
+                            Open your bKash app, choose Payment, and enter the merchant number
+                            below. Admissions confirms your seat after verifying payment, subject
+                            to availability.
                           </p>
                         </div>
-                        <div className="grid items-center gap-4 rounded-lg border border-[#C5E2E5] bg-[#F6FAFA] p-4 sm:grid-cols-[10rem_1fr]">
-                          <Image
-                            src={config.payment.bkash.qrImageSrc}
-                            alt={`bKash Merchant QR for ${config.payment.bkash.merchantName}`}
-                            width={160}
-                            height={160}
-                            unoptimized
-                            className="mx-auto h-auto w-40 max-w-full object-contain"
-                          />
-                          <div>
-                            <p className="text-sm font-semibold text-[#172E35]">
-                              {config.payment.bkash.merchantName}
-                            </p>
-                            <p className="mt-1 text-xs text-[#526E77]">Merchant number</p>
-                            <p className="mt-0.5 font-mono tabular-nums text-[#172E35]">
-                              {config.payment.bkash.merchantNumber}
-                            </p>
-                            <button
-                              type="button"
-                              className="inline-flex min-h-[44px] items-center gap-2 rounded text-sm font-semibold text-[#086477] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-                              onClick={async () => {
-                                try {
-                                  await navigator.clipboard.writeText(
-                                    config.payment.bkash.merchantNumber.replace(/\s/g, "")
-                                  );
-                                  setMerchantCopyMessage("Merchant number copied.");
-                                } catch {
-                                  setMerchantCopyMessage("Enter the merchant number shown above.");
-                                }
-                              }}
-                            >
-                              <Copy className="h-4 w-4" aria-hidden="true" />
-                              Copy merchant number
-                            </button>
-                            <p role="status" className="text-xs text-[#526E77]">
-                              {merchantCopyMessage}
-                            </p>
-                          </div>
+                        <div className="rounded-lg border border-[#C5E2E5] bg-[#F6FAFA] p-4">
+                          <p className="text-sm font-semibold text-[#172E35]">
+                            {config.payment.bkash.merchantName}
+                          </p>
+                          <p className="mt-1 text-xs text-[#526E77]">Merchant number</p>
+                          <p className="mt-0.5 font-mono tabular-nums text-[#172E35]">
+                            {config.payment.bkash.merchantNumber}
+                          </p>
+                          <button
+                            type="button"
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded text-sm font-semibold text-[#086477] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(
+                                  config.payment.bkash.merchantNumber.replace(/\s/g, "")
+                                );
+                                setMerchantCopyMessage("Merchant number copied.");
+                              } catch {
+                                setMerchantCopyMessage("Enter the merchant number shown above.");
+                              }
+                            }}
+                          >
+                            <Copy className="h-4 w-4" aria-hidden="true" />
+                            Copy merchant number
+                          </button>
+                          <p role="status" className="text-xs text-[#526E77]">
+                            {merchantCopyMessage}
+                          </p>
                         </div>
                         <form
                           id="manual-bkash-proof"
@@ -2187,142 +2188,54 @@ export function EnrollmentView({
                       </a>
                     </div>
 
-                    <div className="lg:hidden pt-4">
-                      <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden shadow-xs bg-[#EBF3F5]">
-                        <Image
-                          src="/images/enrollment/lna-enrollment-confirmation-640.webp"
-                          alt="Confirmed cohort members at Lead Nation Academy"
-                          fill
-                          sizes="(max-width: 1024px) 100vw, 640px"
-                          className="object-cover"
-                        />
-                      </div>
-                    </div>
                   </div>
                 )}
               </>
             )}
           </div>
 
-          {/* LEFT/COMPANION COLUMN: Visual Panel (Mentor Posters Slider / bKash Payment Scanner / Confirmation Photo) */}
-          <div className="hidden md:block md:col-span-5 lg:col-span-6 xl:col-span-6 sticky top-24 lg:top-28 md:order-1">
-            {isConfirmationPhoto ? (
-              <div className="relative w-full h-[580px] xl:h-[620px] rounded-2xl overflow-hidden shadow-md bg-[#0F2930]">
-                <Image
-                  src="/images/enrollment/lna-enrollment-confirmation-1120.webp"
-                  alt="Confirmed cohort members discussing session takeaways"
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 50vw, 680px"
-                  className="object-cover"
-                />
-
-                <div
-                  className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none"
-                  aria-hidden="true"
-                />
-
-                <div className="absolute inset-x-0 bottom-0 p-8 text-white z-10">
-                  <div className="w-full h-px bg-white/25 mb-3" aria-hidden="true" />
-                  <span className="text-xs uppercase font-bold tracking-wider text-white/80 block mb-1">
-                    LEAD NATION ACADEMY
-                  </span>
-                  <p className="text-sm sm:text-base font-medium text-white/95 leading-snug">
-                    See you in the next session.
+          {showArtwork && (
+            <div className="sticky top-24 hidden md:order-1 md:col-span-5 md:block lg:top-28 lg:col-span-6">
+              {state.courseId === "mto-readiness" ? (
+                <div className="relative w-full aspect-[3/4] max-w-[480px] xl:max-w-[520px] mx-auto rounded-2xl overflow-hidden shadow-xl border border-border-subtle bg-[#08272f]">
+                  {ENROLLMENT_POSTERS.map((poster, index) => (
+                    <div
+                      key={poster.src}
+                      className={clsx(
+                        "absolute inset-0 transition-opacity duration-700 ease-in-out",
+                        activePosterIndex === index
+                          ? "opacity-100 z-10"
+                          : "opacity-0 z-0 pointer-events-none"
+                      )}
+                      aria-hidden={activePosterIndex !== index}
+                    >
+                      <Image
+                        src={poster.src}
+                        alt={poster.alt}
+                        fill
+                        priority={index === 0}
+                        sizes="(max-width: 1024px) 45vw, (max-width: 1280px) 500px, 540px"
+                        className="object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex min-h-[360px] w-full max-w-[520px] mx-auto flex-col justify-center rounded-2xl border border-[#C5E2E5] bg-[#EAF4F5] p-8 sm:p-12">
+                  <p className="text-xs font-bold uppercase tracking-widest text-[#086477]">
+                    Lead Nation Academy
+                  </p>
+                  <h2 className="mt-4 font-serif text-3xl font-bold text-[#172E35]">
+                    Your next learning experience
+                  </h2>
+                  <p className="mt-4 text-base leading-relaxed text-[#526E77]">
+                    {selectedCourse?.summary ||
+                      "Choose an available program and cohort to begin your application."}
                   </p>
                 </div>
-              </div>
-            ) : isBkashScanStep ? (
-              <div className="relative w-full aspect-[3/4] max-w-[480px] xl:max-w-[520px] mx-auto rounded-2xl overflow-hidden shadow-xl border border-[#C5E2E5] bg-gradient-to-b from-[#F6FAFA] via-white to-[#F0F7F8] p-6 sm:p-8 flex flex-col justify-between text-center">
-                <div className="w-full flex items-center justify-between border-b border-[#E5ECEE] pb-3 text-left">
-                  <div>
-                    <span className="text-[11px] uppercase font-bold tracking-wider text-[#086477] block">
-                      Scan & Pay with bKash
-                    </span>
-                    <h3 className="font-serif font-bold text-lg text-[#172E35]">
-                      {config.payment.bkash.merchantName}
-                    </h3>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-[#E01A59]/10 text-[#E01A59] border border-[#E01A59]/20 font-bold text-xs">
-                    bKash
-                  </span>
-                </div>
-
-                <div className="my-auto py-3 flex flex-col items-center">
-                  <div className="relative p-4 sm:p-5 rounded-2xl bg-white shadow-lg border border-[#E5ECEE] inline-flex items-center justify-center">
-                    <Image
-                      src={config.payment.bkash.qrImageSrc}
-                      alt="bKash payment QR scanner"
-                      width={320}
-                      height={320}
-                      priority
-                      unoptimized
-                      className="w-56 sm:w-64 md:w-72 h-auto max-w-full object-contain"
-                    />
-                  </div>
-                  <p className="mt-4 text-xs sm:text-sm text-[#526E77] font-medium">
-                    Open your bKash app and scan this QR code
-                  </p>
-                </div>
-
-                <div className="w-full pt-4 border-t border-[#E5ECEE] flex items-center justify-between text-left">
-                  <div>
-                    <span className="text-[11px] uppercase font-semibold text-[#526E77] block">
-                      Merchant Number
-                    </span>
-                    <span className="font-mono font-bold text-sm sm:text-base text-[#172E35]">
-                      {config.payment.bkash.merchantNumber}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[11px] uppercase font-semibold text-[#526E77] block">
-                      Amount Due
-                    </span>
-                    <span className="font-bold text-base sm:text-lg text-[#086477]">
-                      {feeDetails.formattedPayable}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ) : state.courseId === "mto-readiness" ? (
-              <div className="relative w-full aspect-[3/4] max-w-[480px] xl:max-w-[520px] mx-auto rounded-2xl overflow-hidden shadow-xl border border-border-subtle bg-[#08272f]">
-                {ENROLLMENT_POSTERS.map((poster, index) => (
-                  <div
-                    key={poster.src}
-                    className={clsx(
-                      "absolute inset-0 transition-opacity duration-700 ease-in-out",
-                      activePosterIndex === index
-                        ? "opacity-100 z-10"
-                        : "opacity-0 z-0 pointer-events-none"
-                    )}
-                    aria-hidden={activePosterIndex !== index}
-                  >
-                    <Image
-                      src={poster.src}
-                      alt={poster.alt}
-                      fill
-                      priority={index === 0}
-                      sizes="(max-width: 1024px) 45vw, (max-width: 1280px) 500px, 540px"
-                      className="object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex min-h-[360px] w-full max-w-[520px] mx-auto flex-col justify-center rounded-2xl border border-[#C5E2E5] bg-[#EAF4F5] p-8 sm:p-12">
-                <p className="text-xs font-bold uppercase tracking-widest text-[#086477]">
-                  Lead Nation Academy
-                </p>
-                <h2 className="mt-4 font-serif text-3xl font-bold text-[#172E35]">
-                  Your next learning experience
-                </h2>
-                <p className="mt-4 text-base leading-relaxed text-[#526E77]">
-                  {selectedCourse?.summary ||
-                    "Choose an available program and cohort to begin your application."}
-                </p>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -14,28 +14,11 @@ export default function AboutPage() {
     <div className="w-full bg-[#FFFFFF] text-[#172E35]">
       {/* 1. Hero Section */}
       <section
-        className="relative w-full min-h-[460px] sm:min-h-[500px] lg:min-h-[540px] flex items-center overflow-hidden bg-[#063A46]"
+        className="w-full bg-primary-800"
         aria-label="About Lead Nation Academy Overview"
       >
-        {/* Background Image */}
-        <div className="absolute inset-0 z-0">
-          <Image
-            src="/images/about-hero.jpg"
-            alt="Lead Nation Academy learners collaborating around a table guided by an industry mentor"
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-center sm:object-[center_30%]"
-          />
-          {/* Subtle Directional Overlay for pristine text contrast */}
-          <div
-            className="absolute inset-0 bg-gradient-to-r from-[#063A46]/95 via-[#063A46]/80 to-[#063A46]/40 sm:to-transparent"
-            aria-hidden="true"
-          />
-        </div>
-
         {/* Content Container */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 w-full">
+        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="max-w-xl lg:max-w-2xl">
             {/* Eyebrow */}
             <p className="text-xs font-semibold tracking-[0.2em] text-[#C5E2E5] uppercase mb-4 sm:mb-5">

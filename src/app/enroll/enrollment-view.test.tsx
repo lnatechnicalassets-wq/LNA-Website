@@ -281,10 +281,10 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Continue$/i }));
 
     expect(screen.getByRole("heading", { name: "Review and pay." })).toBeDefined();
-    expect(screen.getByRole("img", { name: /bKash Merchant QR/i })).toBeDefined();
-    expect(screen.getByRole("img", { name: /bKash payment QR scanner/i })).toBeDefined();
-    expect(screen.getByText("Scan & Pay with bKash")).toBeDefined();
-    expect(screen.getByText("Open your bKash app and scan this QR code")).toBeDefined();
+    expect(screen.queryByRole("img", { name: /bKash.*QR/i })).toBeNull();
+    expect(screen.getByText("Merchant number")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Copy merchant number" })).toBeDefined();
+    expect(screen.getByText(/choose Payment, and enter the merchant number/i)).toBeDefined();
     expect(screen.queryByTestId("hosted-bkash-checkout-panel")).toBeNull();
     const submit = screen.getByRole("button", { name: "Submit application" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
@@ -390,8 +390,7 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     expect(screen.getByTestId("hosted-bkash-checkout-panel")).toBeDefined();
 
     // Ensure old manual QR / manual TrxID / Bank transfer inputs are completely gone
-    expect(screen.queryByTestId("bkash-qr-inline-trigger")).toBeNull();
-    expect(screen.queryByTestId("desktop-bkash-qr-panel")).toBeNull();
+    expect(screen.queryByRole("img", { name: /bKash.*QR/i })).toBeNull();
     expect(screen.queryByLabelText(/bKash Transaction ID/i)).toBeNull();
     expect(screen.queryByLabelText(/Bank Transaction Reference/i)).toBeNull();
     expect(screen.queryByText(/Mutual Trust Bank PLC/i)).toBeNull();
@@ -620,6 +619,7 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     );
 
     expect(screen.getByText(/You're enrolled\./i)).toBeDefined();
+    expect(screen.queryByRole("img", { name: /confirmed cohort members/i })).toBeNull();
     expect(screen.getByTestId("application-id-value").textContent).toBe("LNA-CONF-2026");
     expect(screen.getByText(/Keep this ID to verify status anytime/i)).toBeDefined();
     expect(

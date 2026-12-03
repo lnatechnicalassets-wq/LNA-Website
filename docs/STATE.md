@@ -1,5 +1,11 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## Public UI cleanup (checklist items 2, 4, 6 and 7)
+
+The homepage mentor spotlight rotates every three seconds when autoplay is active. The About header keeps its copy and link with a plain background. Enrollment payment removes the two LNA QR images and retains manual merchant-number and transaction-ID instructions wherever manual payment is enabled. The hosted bKash checkout still opens through the existing flow. Payment and outcome content uses a centered layout. Confirmation artwork is omitted.
+
+Local verification: 45 focused tests, two standalone receipt PDF and transport tests, TypeScript, targeted lint, production build, and Chromium Home/About checks at 390 and 1440 px passed. Preview acceptance and receipt inbox verification remain pending. Test data must be retained until a paid test confirmation email with its PDF attachment has been received and checked.
+
 ## One Rising Crest loader (D74)
 
 Patch baseline: `85bc2c5`. This revision supersedes the earlier enrollment and universal loader patches. Home, Enroll, other public route fallbacks, delayed public operations, staff loading, and shared in-place pending indicators use the same Rising Crest artwork and animation component. Existing Home streaming placeholders preserve section space, with one crest shown when several sections are pending. The enrollment route and inner suspense boundary use the same full-screen fallback.
