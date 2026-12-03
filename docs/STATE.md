@@ -79,6 +79,8 @@ The mentor spotlight aligns profiles from the top, sizes each local employer log
 
 Changed `src/app/page.tsx`, its tests, and the campaign content, component, styles and images. The global Tailwind import now scans `src` explicitly. A local PostCSS check from outside the project reproduced missing utility rules in the default scanner and confirmed that the explicit source emits them. The clean production build passed, and 470 tests passed with 6 environment-gated skips. Chromium checked the hero, partner styles and page width on the production build at 320, 390, 920, 1440 and 1920 px. Homepage tests hold all three public data sources pending while the hero renders. A local streaming check with delayed catalog and seat responses also confirmed the hero and Enroll Now arrive in the first HTML. The direct Mentors destination rendered ahead of Courses. Compare the deployed Preview against the current homepage on the same mobile network. Field performance remains unmeasured.
 
+The static Syed Himyanuddin Ahmed spotlight lists Adam Smith International (ASI) and displays the locally served ASI mark. The correction is limited to the homepage campaign data.
+
 ---
 
 ## Payment receipt issuance details

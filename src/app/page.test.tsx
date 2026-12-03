@@ -162,7 +162,11 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     expect(button.getAttribute("aria-pressed")).toBe("true");
     expect(first?.getAttribute("data-active")).toBe("false");
     expect(hero.getByRole("heading", { name: "Syed Himyanuddin Ahmed" })).toBeDefined();
-    expect(hero.getByText("Transforming Financial Services Programme, Bangladesh")).toBeDefined();
+    expect(hero.getByText("Adam Smith International (ASI)")).toBeDefined();
+    expect(
+      region.querySelector('img[src="/images/mto-campaign/adam-smith-international.webp"]')
+    ).not.toBeNull();
+    expect(region.querySelector('img[src="/images/partners/nagad.png"]')).toBeNull();
   });
 
   it("shows mentor thumbnails without a rotation control", async () => {
