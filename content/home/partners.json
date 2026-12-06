@@ -56,39 +56,11 @@
     }
   },
   {
-    "id": "partner-goyara",
-    "name": "Goyara",
-    "sector": "Technology & E-commerce",
-    "isPlaceholder": false,
-    "order": 5,
-    "provenance": {
-      "class": "A",
-      "verified": true,
-      "source": "WordPress lnabdorg_wp955.sql (attachment ID 750)",
-      "verifiedBy": "Content Migration",
-      "verifiedOn": "2026-11-09"
-    }
-  },
-  {
-    "id": "partner-unicert",
-    "name": "Unicert Global",
-    "sector": "Certification & Quality Systems",
-    "isPlaceholder": false,
-    "order": 6,
-    "provenance": {
-      "class": "A",
-      "verified": true,
-      "source": "WordPress lnabdorg_wp955.sql (attachment ID 1221)",
-      "verifiedBy": "Content Migration",
-      "verifiedOn": "2026-11-09"
-    }
-  },
-  {
     "id": "partner-triptakerz",
     "name": "Trip Takerz",
     "sector": "Travel & Corporate Hospitality",
     "isPlaceholder": false,
-    "order": 7,
+    "order": 5,
     "provenance": {
       "class": "A",
       "verified": true,

@@ -88,6 +88,37 @@ describe("PartnersSection Component (Continuous Motion, Minimal Institutional, W
     expect(demoLabels.length).toBeGreaterThan(0);
   });
 
+  it("excludes Goyara and Unicert even when supplied by database records", () => {
+    render(
+      <PartnersSection
+        partners={[
+          ...mockPartners,
+          {
+            id: "partner-goyara",
+            name: "Goyara",
+            sector: "Technology",
+            logoSrc: "/images/partners/goyara.png",
+            isPlaceholder: false,
+            order: 4,
+            provenance: mockPartners[0].provenance,
+          },
+          {
+            id: "partner-unicert",
+            name: "Unicert Global",
+            sector: "Certification",
+            logoSrc: "/images/partners/unicert.png",
+            isPlaceholder: false,
+            order: 5,
+            provenance: mockPartners[0].provenance,
+          },
+        ]}
+      />
+    );
+
+    expect(screen.queryByRole("img", { name: /goyara/i })).toBeNull();
+    expect(screen.queryByRole("img", { name: /unicert/i })).toBeNull();
+  });
+
   it("returns null when partners array is empty", () => {
     const { container } = render(<PartnersSection partners={[]} />);
     expect(container.firstChild).toBeNull();

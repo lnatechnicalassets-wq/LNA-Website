@@ -31,8 +31,22 @@ export async function listStaffPartners(): Promise<PartnerRecord[]> {
   return z.array(partnerRecord).parse(data);
 }
 
+const EXCLUDED_PUBLIC_PARTNER_IDS = new Set(["partner-goyara", "partner-unicert"]);
+
+function isExcludedPublicPartner(partner: Pick<Partner, "id" | "name">): boolean {
+  const normalizedName = partner.name.trim().toLowerCase();
+  return (
+    EXCLUDED_PUBLIC_PARTNER_IDS.has(partner.id) ||
+    normalizedName.includes("goyara") ||
+    normalizedName.includes("unicert")
+  );
+}
+
 export const getPublicPartners = cache(async (): Promise<Partner[]> => {
-  if (!hasConfiguredSupabaseServerEnv()) return getHomeRepository().getPartners();
+  if (!hasConfiguredSupabaseServerEnv()) {
+    const fallback = await getHomeRepository().getPartners();
+    return fallback.filter((partner) => !isExcludedPublicPartner(partner));
+  }
   const { data, error } = await createSupabaseAdminClient()
     .from("website_partners")
     .select(columns)
@@ -41,8 +55,10 @@ export const getPublicPartners = cache(async (): Promise<Partner[]> => {
     .order("id")
     .limit(250);
   // Keep the existing public partner list only while upgrading the pre-M28 schema.
-  if (error?.code === "42P01" || error?.code === "PGRST205")
-    return getHomeRepository().getPartners();
+  if (error?.code === "42P01" || error?.code === "PGRST205") {
+    const fallback = await getHomeRepository().getPartners();
+    return fallback.filter((partner) => !isExcludedPublicPartner(partner));
+  }
   if (error || !data) return [];
   return data.flatMap((row) => {
     const record = partnerRecord.safeParse(row);
@@ -57,6 +73,6 @@ export const getPublicPartners = cache(async (): Promise<Partner[]> => {
       isPlaceholder: false,
       provenance: value.provenance,
     });
-    return partner.success ? [partner.data] : [];
+    return partner.success && !isExcludedPublicPartner(partner.data) ? [partner.data] : [];
   });
 });

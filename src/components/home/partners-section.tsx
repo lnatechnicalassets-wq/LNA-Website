@@ -62,24 +62,6 @@ function PartnerWordmark({ partner }: { partner: Partner }) {
         </div>
       );
 
-    case "partner-goyara":
-      return (
-        <div className={uniformContainerClass}>
-          <img src="/images/partners/goyara.png" alt="Goyara" className={uniformLogoClass} />
-        </div>
-      );
-
-    case "partner-unicert":
-      return (
-        <div className={uniformContainerClass}>
-          <img
-            src="/images/partners/unicert.png"
-            alt="Unicert Global"
-            className={uniformLogoClass}
-          />
-        </div>
-      );
-
     case "partner-triptakerz":
       return (
         <div className={uniformContainerClass}>
@@ -270,10 +252,22 @@ function PartnerWordmark({ partner }: { partner: Partner }) {
  *   4. prefers-reduced-motion stationary fallback.
  * - Open Pearl background, zero cards, zero capsule, zero page overflow.
  */
+const EXCLUDED_PARTNER_IDS = new Set(["partner-goyara", "partner-unicert"]);
+
+function isExcludedPartner(partner: Pick<Partner, "id" | "name">): boolean {
+  const normalizedName = partner.name.trim().toLowerCase();
+  return (
+    EXCLUDED_PARTNER_IDS.has(partner.id) ||
+    normalizedName.includes("goyara") ||
+    normalizedName.includes("unicert")
+  );
+}
+
 export function PartnersSection({ partners }: PartnersSectionProps) {
   const [isPaused, setIsPaused] = useState(false);
 
-  if (!partners || partners.length === 0) {
+  const visiblePartners = (partners ?? []).filter((partner) => !isExcludedPartner(partner));
+  if (visiblePartners.length === 0) {
     return null;
   }
 
@@ -284,12 +278,12 @@ export function PartnersSection({ partners }: PartnersSectionProps) {
   return (
     <section
       aria-label="Our Partners — Corporate Sector Alignments"
-      className="relative w-full bg-surface-base pt-10 sm:pt-14 md:pt-18 pb-16 sm:pb-22 md:pb-26 overflow-hidden"
+      className="relative w-full bg-surface-base pt-8 sm:pt-12 md:pt-14 pb-12 sm:pb-16 md:pb-20 overflow-hidden"
     >
-      <div className="lna-content">
+      <div className="w-full max-w-[86rem] mx-auto px-6">
         {/* Centered Heading */}
-        <div className="relative flex items-center justify-center mb-12 sm:mb-14 md:mb-16">
-          <h2 className="text-center text-sm sm:text-base md:text-lg font-extrabold tracking-[0.25em] uppercase text-[#086477]">
+        <div className="relative flex items-center justify-center mb-8 sm:mb-10 md:mb-12">
+          <h2 className="text-center font-sans text-xs sm:text-[13px] font-bold tracking-[0.22em] uppercase text-[#086477]">
             Our Partners
           </h2>
 
@@ -340,7 +334,7 @@ export function PartnersSection({ partners }: PartnersSectionProps) {
           >
             {/* Primary Track (Accessible to Screen Readers) */}
             <div className="flex items-center gap-8 sm:gap-10 md:gap-12 lg:gap-14 shrink-0 pr-8 sm:pr-10 md:pr-12 lg:pr-14">
-              {partners.map((partner) => (
+              {visiblePartners.map((partner) => (
                 <div
                   key={partner.id}
                   className="flex items-center opacity-95 hover:opacity-100 transition-opacity select-none shrink-0"
@@ -363,7 +357,7 @@ export function PartnersSection({ partners }: PartnersSectionProps) {
               aria-hidden="true"
               className="flex items-center gap-8 sm:gap-10 md:gap-12 lg:gap-14 shrink-0 pr-8 sm:pr-10 md:pr-12 lg:pr-14"
             >
-              {partners.map((partner, index) => (
+              {visiblePartners.map((partner, index) => (
                 <div
                   key={`dup-${partner.id}-${index}`}
                   className="flex items-center opacity-95 hover:opacity-100 transition-opacity select-none shrink-0"
