@@ -30,7 +30,7 @@ const SAMPLE_DETAIL: AdminEnrollmentDetailResult = {
   courseSlug: "mto-readiness",
   courseTitle: "MTO Readiness Program",
   batchSlug: "batch-mto-2026-01",
-  batchName: "MTO Readiness Cohort 1",
+  batchName: "MTO Readiness Batch 1",
   batchStartDate: "2026-12-01",
   batchVenue: "LNA Campus",
   answers: { university: "University of Dhaka" },

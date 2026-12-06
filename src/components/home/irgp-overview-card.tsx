@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { GraduationCap, Calendar, Check, ArrowRight } from "lucide-react";
+import { GraduationCap, Calendar, Award, ArrowRight } from "lucide-react";
 import type { IrgpStory } from "@/lib/content";
 
 export interface IrgpOverviewCardProps {
@@ -34,8 +34,8 @@ export function IrgpOverviewCard({ story, onExploreClick }: IrgpOverviewCardProp
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-semibold border border-white/20 shadow-xs">
-            <Check className="h-3.5 w-3.5 text-teal-200 stroke-[3]" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#042930]/80 border border-[#6EE7B7]/45 text-[#A7F9EC] text-[11px] font-bold uppercase tracking-[0.06em] shadow-[inset_0_1px_0_rgba(167,249,236,0.15)]">
+            <Award className="h-3.5 w-3.5 text-[#6EE7B7]" strokeWidth={2} aria-hidden="true" />
             <span>{story.status}</span>
           </span>
         </div>
@@ -45,11 +45,11 @@ export function IrgpOverviewCard({ story, onExploreClick }: IrgpOverviewCardProp
           {story.title}
         </h3>
 
-        {/* Metadata row: Cohort & Period */}
+        {/* Metadata row: Batch & Period */}
         <div className="flex items-center gap-2 text-xs sm:text-sm text-teal-100/90 font-medium mb-4">
           <Calendar className="h-4 w-4 text-teal-300 shrink-0" />
           <span>
-            {story.cohort} <span className="opacity-50">|</span> {story.period}
+            {story.batch} <span className="opacity-50">|</span> {story.period}
           </span>
         </div>
 

@@ -86,7 +86,7 @@ export function IrgpStoryModal({
           <DialogDescription className="text-sm text-text-secondary mt-1 flex items-center gap-2">
             <Calendar className="w-4 h-4 text-[#086477]" />
             <span>
-              {story.cohort} • {story.period}
+              {story.batch} • {story.period}
             </span>
           </DialogDescription>
         </DialogHeader>

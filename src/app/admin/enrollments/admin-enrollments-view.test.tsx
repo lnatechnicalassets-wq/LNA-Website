@@ -34,7 +34,7 @@ const SAMPLE_RECORD = {
   courseSlug: "mto-readiness",
   courseTitle: "MTO Readiness Program",
   batchSlug: "batch-mto-2026-01",
-  batchName: "MTO Readiness Cohort 1",
+  batchName: "MTO Readiness Batch 1",
   paymentMethod: "bkash" as const,
   paymentStatus: "validated",
   status: "confirmed",
@@ -297,7 +297,7 @@ describe("AdminEnrollmentsView (/admin/enrollments)", () => {
   it("keeps the selected course and batch context across search, pagination, and reset", () => {
     const batch = {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      name: "Cohort 1",
+      name: "Batch 1",
       courseId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       courseTitle: "MTO Readiness",
     };
@@ -311,7 +311,7 @@ describe("AdminEnrollmentsView (/admin/enrollments)", () => {
       />
     );
 
-    expect(screen.getByText("MTO Readiness / Cohort 1")).toBeDefined();
+    expect(screen.getByText("MTO Readiness / Batch 1")).toBeDefined();
     expect(screen.getByRole("link", { name: "Back to course batches" }).getAttribute("href")).toBe(
       `/admin/catalog/batches?courseId=${batch.courseId}`
     );
@@ -344,8 +344,8 @@ describe("AdminEnrollmentsView (/admin/enrollments)", () => {
           { id: courseId, title: "MTO Readiness" },
           { id: nextCourseId, title: "IRGP" },
         ]}
-        batch={{ id: batchId, name: "Cohort 1", courseId, courseTitle: "MTO Readiness" }}
-        batches={[{ id: batchId, name: "Cohort 1", status: "archived" }]}
+        batch={{ id: batchId, name: "Batch 1", courseId, courseTitle: "MTO Readiness" }}
+        batches={[{ id: batchId, name: "Batch 1", status: "archived" }]}
         list={{ totalCount: 23, page: 1, pageSize: 20, items: [SAMPLE_RECORD] }}
       />
     );
@@ -358,7 +358,7 @@ describe("AdminEnrollmentsView (/admin/enrollments)", () => {
     expect(screen.getByRole("link", { name: "Next" }).getAttribute("href")).toBe(
       `/admin/enrollments?view=students&q=Nadia&courseId=${courseId}&batchId=${batchId}&page=2`
     );
-    expect(screen.getByRole("option", { name: "Cohort 1 (Archived)" })).toBeDefined();
+    expect(screen.getByRole("option", { name: "Batch 1 (Archived)" })).toBeDefined();
     fireEvent.change(screen.getByLabelText("Batch"), { target: { value: "" } });
     expect(pushMock).toHaveBeenLastCalledWith(
       `/admin/enrollments?view=students&q=Nadia&courseId=${courseId}`
@@ -371,7 +371,7 @@ describe("AdminEnrollmentsView (/admin/enrollments)", () => {
   it("offers Add student for the selected open batch", () => {
     const batch = {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      name: "Cohort 1",
+      name: "Batch 1",
       courseId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       courseTitle: "MTO Readiness",
     };

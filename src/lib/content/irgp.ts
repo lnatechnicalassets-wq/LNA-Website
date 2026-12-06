@@ -1,4 +1,5 @@
 import { z } from "zod";
+import irgpContent from "../../../content/home/irgp.json";
 import { ProvenanceSchema } from "./provenance";
 
 export const IrgpActivitySchema = z.object({
@@ -13,7 +14,7 @@ export const IrgpStorySchema = z.object({
   badge: z.string().min(1),
   status: z.string().min(1),
   title: z.string().min(3),
-  cohort: z.string().min(1),
+  batch: z.string().min(1),
   period: z.string().min(1),
   description: z.string().min(10),
   ctaText: z.string().min(2),
@@ -75,13 +76,13 @@ export const DEFAULT_IRGP_DATA: IrgpData = {
     badge: "FEATURED SUCCESS STORY",
     status: "Completed Program",
     title: "Industry Readiness Graduate Program (IRGP)",
-    cohort: "Cohort 1",
+    batch: "Batch 1",
     period: "Jan – Mar 2025",
     description:
       "A focused, hands-on program that helps early-career talent build practical skills, professional confidence, and workplace readiness.",
     ctaText: "Explore the IRGP Story",
     modalOverview:
-      "The Industry Readiness Graduate Program (IRGP) was developed by Lead Nation Academy as an immersive, industry-guided transition bridge for ambitious university graduates and early-career talent in Bangladesh. Over an intensive multi-week cohort curriculum, participants engaged in real-world business challenges, executive mentorship dialogues, and rigorous professional communication training designed to replicate corporate boardroom expectations.",
+      "The Industry Readiness Graduate Program (IRGP) was developed by Lead Nation Academy as an immersive, industry-guided transition bridge for ambitious university graduates and early-career talent in Bangladesh. Over an intensive multi-week batch curriculum, participants engaged in real-world business challenges, executive mentorship dialogues, and rigorous professional communication training designed to replicate corporate boardroom expectations.",
     objectives: [
       "Bridge the gap between academic foundation and modern enterprise workplace readiness",
       "Develop high-impact analytical problem-solving and structured business communication skills",
@@ -100,7 +101,7 @@ export const DEFAULT_IRGP_DATA: IrgpData = {
         id: "act-2",
         title: "Collaborative Team Projects",
         description:
-          "Small cohort syndicates tackling enterprise business case studies, developing strategy decks, and presenting findings under simulated deadlines.",
+          "Small batch syndicates tackling enterprise business case studies, developing strategy decks, and presenting findings under simulated deadlines.",
         icon: "Users",
       },
       {
@@ -114,7 +115,7 @@ export const DEFAULT_IRGP_DATA: IrgpData = {
         id: "act-4",
         title: "Capstone & Program Milestone",
         description:
-          "Final project presentations evaluated by industry juries, culminating in formal cohort completion and verified graduation credentials.",
+          "Final project presentations evaluated by industry juries, culminating in formal batch completion and verified graduation credentials.",
         icon: "Award",
       },
     ],
@@ -126,100 +127,27 @@ export const DEFAULT_IRGP_DATA: IrgpData = {
       verifiedOn: null,
     },
   },
-  gallery: [
-    {
-      id: "irgp-gallery-01",
-      src: "/images/irgp-gallery-skills.jpg",
-      category: "Skill Development Session",
-      icon: "Monitor",
-      title: "Executive Skill Development",
-      caption:
-        "Interactive classroom workshops focused on practical workplace frameworks, digital tools, and analytical problem solving.",
-      alt: "Bangladeshi learners participating in an executive skill development session with laptops in a modern training room",
-      order: 1,
-      provenance: {
-        class: "B",
-        verified: false,
-        source: "Representative IRGP Training Photograph (Class B Development Placeholder)",
-        verifiedBy: null,
-        verifiedOn: null,
-      },
-    },
-    {
-      id: "irgp-gallery-02",
-      src: "/images/irgp-gallery-teamwork.jpg",
-      category: "Team Project & Practice",
-      icon: "Users",
-      title: "Collaborative Team Projects",
-      caption:
-        "Participants collaborating closely on business presentation decks, market research models, and cross-functional case studies.",
-      alt: "Young professionals gathered around a laptop collaborating enthusiastically on a team business project",
-      order: 2,
-      provenance: {
-        class: "B",
-        verified: false,
-        source: "Representative IRGP Training Photograph (Class B Development Placeholder)",
-        verifiedBy: null,
-        verifiedOn: null,
-      },
-    },
-    {
-      id: "irgp-gallery-03",
-      src: "/images/irgp-gallery-discussion.jpg",
-      category: "Mentor-Led Discussion",
-      icon: "UserCheck",
-      title: "Executive Mentorship Sessions",
-      caption:
-        "Senior corporate directors advising learners on organizational culture, communication etiquette, and strategic leadership thinking.",
-      alt: "Senior corporate mentor actively mentoring and advising a young learner across a meeting table",
-      order: 3,
-      provenance: {
-        class: "B",
-        verified: false,
-        source: "Representative IRGP Training Photograph (Class B Development Placeholder)",
-        verifiedBy: null,
-        verifiedOn: null,
-      },
-    },
-    {
-      id: "irgp-gallery-04",
-      src: "/images/irgp-gallery-completion.jpg",
-      category: "Program Completion",
-      icon: "Award",
-      title: "Cohort Graduation & Milestones",
-      caption:
-        "Celebration of program completion with certificates presented in front of the LNA executive backdrop.",
-      alt: "Graduates in executive attire holding completion folders in front of an LNA backdrop banner",
-      order: 4,
-      provenance: {
-        class: "B",
-        verified: false,
-        source: "Representative IRGP Training Photograph (Class B Development Placeholder)",
-        verifiedBy: null,
-        verifiedOn: null,
-      },
-    },
-  ],
+  gallery: z.array(IrgpGalleryItemSchema).parse(irgpContent.gallery),
   outcomes: {
     heading: "IRGP PROGRAM OUTCOMES",
-    subheading: "Verified status from our completed IRGP (Cohort 1)",
+    subheading: "Verified status from our completed IRGP (Batch 1)",
     disclaimer:
       "Program documentation verified • Quantitative career placement audit in progress by Lead Nation Academy.",
     metrics: [
       {
-        id: "outcome-cohort",
-        label: "Cohort Status",
-        statusText: "Inaugural Cohort",
+        id: "outcome-batch",
+        label: "Batch Status",
+        statusText: "Inaugural Batch",
         statusType: "informational",
         tooltip:
-          "Inaugural graduate cohort completed under executive curriculum guidelines. Official participant registry count is undergoing formal audit.",
+          "Inaugural graduate batch completed under executive curriculum guidelines. Official participant registry count is undergoing formal audit.",
         icon: "GraduationCap",
         isVerified: false,
         published: true,
         provenance: {
           class: "B",
           verified: false,
-          source: "LNA Academic Registry (Inaugural Cohort Status)",
+          source: "LNA Academic Registry (Inaugural Batch Status)",
           verifiedBy: null,
           verifiedOn: null,
         },

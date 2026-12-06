@@ -83,7 +83,7 @@ describe("ContactSection (Section 7: Contact Us)", () => {
     expect(screen.queryByText(/Sending your message/)).toBeNull();
   });
 
-  it("renders 3 distinct zones: intro & shortcuts, contact form, and contact info panel", () => {
+  it("renders 2-column contact layout with clickable email, maps link, and enquiry form (without shortcut pills)", () => {
     render(<ContactSection config={mockContactConfig} />);
 
     // Section landmark
@@ -91,15 +91,13 @@ describe("ContactSection (Section 7: Contact Us)", () => {
     expect(section).toBeDefined();
     expect(section.getAttribute("id")).toBe("contact");
 
-    // Left Column: Eyebrow, Heading & Shortcuts
+    // Header
     expect(screen.getByText("CONTACT US")).toBeDefined();
     expect(screen.getByRole("heading", { name: /get in touch/i, level: 2 })).toBeDefined();
-    expect(screen.getByRole("button", { name: /how to register/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /class schedule/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /program fee/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /general support/i })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /how to register/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /class schedule/i })).toBeNull();
 
-    // Center Column: Contact Form
+    // Contact Form
     expect(screen.getByRole("heading", { name: /send us a message/i, level: 3 })).toBeDefined();
     expect(screen.getByPlaceholderText(/enter your full name/i)).toBeDefined();
     expect(screen.getByPlaceholderText(/enter your email address/i)).toBeDefined();
@@ -108,9 +106,12 @@ describe("ContactSection (Section 7: Contact Us)", () => {
     expect(screen.getByPlaceholderText(/write your message here/i)).toBeDefined();
     expect(screen.getByRole("button", { name: /send message/i })).toBeDefined();
 
-    // Right Column: Coordinates
-    expect(screen.getByText("info@lnabd.org")).toBeDefined();
-    expect(screen.getByText(/road 27, dhanmondi/i)).toBeDefined();
+    // Direct Clickable Coordinates
+    const emailLink = screen.getByRole("link", { name: /info@lnabd\.org/i });
+    expect(emailLink.getAttribute("href")).toBe("mailto:info@lnabd.org");
+    const mapsLink = screen.getByRole("link", { name: /road 27, dhanmondi/i });
+    expect(mapsLink.getAttribute("href")).toContain("https://www.google.com/maps/search/?api=1&query=");
+    expect(mapsLink.getAttribute("target")).toBe("_blank");
     expect(screen.getByText("Saturday – Thursday: 9:00 AM – 6:00 PM")).toBeDefined();
     // Unverified phone should not be rendered when showPhone is false
     expect(screen.queryByText("+880 1700-000000")).toBeNull();
@@ -118,25 +119,6 @@ describe("ContactSection (Section 7: Contact Us)", () => {
     expect(
       screen.getByAltText(/representative executive learning facility \(illustration\)/i)
     ).toBeDefined();
-  });
-
-  it("updates category dropdown when an enquiry shortcut card is clicked", () => {
-    render(<ContactSection config={mockContactConfig} />);
-
-    const select = screen.getByRole("combobox", {
-      name: /subject \/ inquiry category/i,
-    }) as HTMLSelectElement;
-    expect(select.value).toBe("registration");
-
-    // Click Class Schedule shortcut
-    const scheduleBtn = screen.getByRole("button", { name: /class schedule/i });
-    fireEvent.click(scheduleBtn);
-    expect(select.value).toBe("schedule");
-
-    // Click Program Fee shortcut
-    const feeBtn = screen.getByRole("button", { name: /program fee/i });
-    fireEvent.click(feeBtn);
-    expect(select.value).toBe("fees");
   });
 
   it("does not render forbidden features (Book a Call, appointment picker, or duplicate FAQ links)", () => {

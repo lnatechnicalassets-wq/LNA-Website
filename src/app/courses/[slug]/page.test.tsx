@@ -57,7 +57,7 @@ function makeBatch(overrides: Partial<Batch> = {}): Batch {
     id: "batch-mto-2026-01",
     courseId: "mto-readiness",
     batchNumber: 1,
-    name: "MTO Readiness Cohort 1",
+    name: "MTO Readiness Batch 1",
     startDate: "2026-12-01",
     endDate: "2027-01-31",
     scheduleDescription: "16 Sessions (1.5h each)",
@@ -121,7 +121,7 @@ describe("CourseDetailPage", () => {
       /Online enrollment is coming soon/i
     );
     expect(screen.getByTestId("course-payable-fee").textContent).toBe("BDT 7,500");
-    expect(screen.queryByRole("link", { name: /Enroll in MTO Readiness Program/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Confirm your seat before course launch/i })).toBeNull();
   });
 
   it("offers only eligible live free batches when paid checkout is closed", async () => {
@@ -134,7 +134,7 @@ describe("CourseDetailPage", () => {
     });
     render(await CourseDetailPage({ params: Promise.resolve({ slug: "mto-readiness" }) }));
     expect(screen.getByTestId("course-payable-fee").textContent).toBe("Free");
-    for (const link of screen.getAllByRole("link", { name: /Enroll in MTO Readiness Program/i })) {
+    for (const link of screen.getAllByRole("link", { name: /Confirm your seat before course launch/i })) {
       expect(link.getAttribute("href")).toBe("/enroll?course=mto-readiness&batch=free-batch");
     }
   });
@@ -162,12 +162,14 @@ describe("CourseDetailPage", () => {
     expect(screen.getByTestId("course-payable-fee").textContent).toBe("BDT 5,500");
     expect(screen.getAllByText(/BDT 7,500/).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/seats left/i)).toBeNull();
-    expect(screen.getAllByText(/Cohort 1/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Batch 1/i).length).toBeGreaterThanOrEqual(1);
 
     const enrollLinks = screen.getAllByRole("link", {
-      name: /Enroll in MTO Readiness Program/i,
+      name: /Confirm your seat before course launch/i,
     });
     expect(enrollLinks.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("16 Live Sessions")).toBeDefined();
+    expect(screen.getByText("2 Industry Visits")).toBeDefined();
     enrollLinks.forEach((link) => {
       expect(link.getAttribute("href")).toBe(
         "/enroll?course=mto-readiness&batch=batch-mto-2026-01"
@@ -195,7 +197,7 @@ describe("CourseDetailPage", () => {
     const section = screen.getByRole("region", { name: "Available batches" });
     expect(
       within(section)
-        .getByRole("link", { name: "Select MTO Readiness Cohort 1" })
+        .getByRole("link", { name: "Select MTO Readiness Batch 1" })
         .getAttribute("href")
     ).toBe("/enroll?course=mto-readiness&batch=batch-mto-2026-01");
     expect(
@@ -206,7 +208,7 @@ describe("CourseDetailPage", () => {
     for (const link of screen.getAllByRole("link", { name: "Choose a batch" })) {
       expect(link.getAttribute("href")).toBe("#available-batches");
     }
-    expect(screen.queryByRole("link", { name: /Enroll in MTO Readiness Program/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Confirm your seat before course launch/i })).toBeNull();
   });
 
   it("disables Enroll CTA when live batch is full or upcoming even if checkout is enabled", async () => {
@@ -228,7 +230,7 @@ describe("CourseDetailPage", () => {
     render(fullPage);
 
     expect(screen.getByTestId("course-enrollment-status-pill").textContent).toMatch(/Batch Full/i);
-    expect(screen.queryByRole("link", { name: /Enroll in MTO Readiness Program/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Confirm your seat before course launch/i })).toBeNull();
     cleanup();
 
     vi.spyOn(catalogService, "getPublicCatalogFromSupabase").mockResolvedValue({
@@ -242,9 +244,9 @@ describe("CourseDetailPage", () => {
     render(upcomingPage);
 
     expect(screen.getByTestId("course-enrollment-status-pill").textContent).toMatch(
-      /Upcoming Cohort/i
+      /Upcoming Batch/i
     );
-    expect(screen.queryByRole("link", { name: /Enroll in MTO Readiness Program/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Confirm your seat before course launch/i })).toBeNull();
   });
 
   it("supports accessible tab keyboard navigation and curriculum accordion toggles", async () => {
@@ -301,7 +303,7 @@ describe("CourseDetailPage", () => {
     expect(metadata.title).toContain(course.title);
     render(await CourseDetailPage({ params }));
     expect(screen.getByRole("heading", { level: 1, name: course.title })).toBeDefined();
-    expect(screen.queryByText("100% completed cohort")).toBeNull();
+    expect(screen.queryByText("100% completed batch")).toBeNull();
     expect(screen.queryByText("Placement support")).toBeNull();
     expect(screen.queryByText("8 industry mentors")).toBeNull();
   });

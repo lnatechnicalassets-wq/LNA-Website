@@ -25,6 +25,7 @@ import {
   getBatchPayablePoisha,
   getBatchRemainingSeats,
   hasBatchDiscount,
+  isBatchStartDateComingSoon,
   type Batch,
 } from "@/lib/content/batches";
 import type { Course, Mentor } from "@/lib/content";
@@ -105,7 +106,11 @@ export function CourseDetailView({
   const enrollmentHref = multipleBatches
     ? "#available-batches"
     : `/enroll?course=${course.id}&batch=${batch?.id || ""}`;
-  const enrollmentLabel = multipleBatches ? "Choose a batch" : `Enroll in ${course.title}`;
+  const enrollmentLabel = multipleBatches
+    ? "Choose a batch"
+    : isMto
+      ? "Confirm your seat before course launch"
+      : `Enroll in ${course.title}`;
 
   const scheduleSummary = multipleBatches
     ? "Compare schedules in available batches"
@@ -119,22 +124,6 @@ export function CourseDetailView({
         : isIrgp
           ? "8 industry mentors"
           : "Mentors announced soon";
-
-  const bannerSrc = isIrgp
-    ? "/images/irgp-gallery-teamwork.jpg"
-    : isMto
-      ? "/images/courses/mto-banner.jpg"
-      : "/images/course-classroom-banner.jpg";
-  const bannerAlt = isIrgp
-    ? "IRGP cohort teamwork and practical discussion"
-    : isMto
-      ? "MTO Readiness Program banner with mentors"
-      : "Illustrative classroom setting";
-  const bannerCaption = isIrgp
-    ? "IRGP program cohort in session"
-    : isMto
-      ? "MTO Readiness Program"
-      : "Illustrative learning environment";
 
   const toggleModule = (id: string) => {
     setExpandedModules((prev) => ({
@@ -192,7 +181,7 @@ export function CourseDetailView({
   const availabilityBadge = (() => {
     if (isCompleted) {
       return {
-        label: isIrgp ? "Completed Program · IRGP" : "Completed Cohort",
+        label: isIrgp ? "Completed Program · IRGP" : "Completed Batch",
         className: "bg-[#E8F3F5] text-[#086477] border-[#086477]/25",
       };
     }
@@ -204,7 +193,7 @@ export function CourseDetailView({
     }
     if (!isBatchOpen) {
       return {
-        label: batch?.status === "upcoming" ? "Upcoming Cohort" : "Enrollment Closed",
+        label: batch?.status === "upcoming" ? "Upcoming Batch" : "Enrollment Closed",
         className: "bg-[#F0F5F6] text-[#3D5A62] border-[#C5DDE0]",
       };
     }
@@ -225,14 +214,14 @@ export function CourseDetailView({
       ? "Batch Full"
       : !isBatchOpen
         ? batch?.status === "upcoming"
-          ? "Upcoming Cohort"
+          ? "Upcoming Batch"
           : "Enrollment Closed"
         : "Online enrollment is coming soon";
 
     const description = isBatchFull
-      ? "All seats in this cohort are currently confirmed or held. Check back for upcoming cohorts."
+      ? "All seats in this batch are currently confirmed or held. Check back for upcoming batches."
       : !isBatchOpen
-        ? "This cohort is not currently accepting online applications."
+        ? "This batch is not currently accepting online applications."
         : "Hosted bKash Checkout activates once production gateway verification completes.";
 
     return (
@@ -278,7 +267,7 @@ export function CourseDetailView({
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#526E77] block">
               PROGRAM STATUS
             </span>
-            <p className="text-2xl font-bold font-serif text-[#086477] my-2">Completed Cohort</p>
+            <p className="text-2xl font-bold font-serif text-[#086477] my-2">Completed Batch</p>
 
             <div className="space-y-2.5 text-xs sm:text-[13px] text-[#526E77] my-4">
               <div className="flex items-center gap-2">
@@ -292,7 +281,7 @@ export function CourseDetailView({
               {isDesktop && (
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span>100% completed cohort</span>
+                  <span>100% completed batch</span>
                 </div>
               )}
             </div>
@@ -340,7 +329,7 @@ export function CourseDetailView({
               </span>
               {canEnroll && !multipleBatches && batch?.batchNumber && (
                 <span className="text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] border border-[#BBF7D0] px-2 py-0.5 rounded-full">
-                  Cohort {batch.batchNumber}
+                  Batch {batch.batchNumber}
                 </span>
               )}
             </div>
@@ -362,7 +351,7 @@ export function CourseDetailView({
 
             {hasDiscount && (
               <p className="text-xs font-semibold text-[#086477] mb-3">
-                Cohort discount applied ({batch?.name})
+                Batch discount applied ({batch?.name})
               </p>
             )}
 
@@ -408,7 +397,7 @@ export function CourseDetailView({
                     />
                     <div>
                       <span className="font-semibold text-[#172E35] block">Format</span>
-                      <span>Live, cohort-based offline learning</span>
+                      <span>Live, batch-based offline learning</span>
                     </div>
                   </div>
                   <div className="flex items-start gap-2">
@@ -431,7 +420,7 @@ export function CourseDetailView({
                   <div className="flex items-start gap-2">
                     <Award className="h-4 w-4 text-[#086477] shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
-                      <span className="font-semibold text-[#172E35] block">Cohort Status</span>
+                      <span className="font-semibold text-[#172E35] block">Batch Status</span>
                       <span>{availabilityBadge.label}</span>
                     </div>
                   </div>
@@ -465,13 +454,15 @@ export function CourseDetailView({
 
           <div className="shrink-0">
             {canEnroll ? (
-              <Link
-                href={enrollmentHref}
-                className="min-h-[44px] rounded-full px-6 py-2.5 bg-[#086477] hover:bg-[#064654] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors duration-200 inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-              >
-                <span>{enrollmentLabel}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              !isMto && (
+                <Link
+                  href={enrollmentHref}
+                  className="min-h-[44px] rounded-full px-6 py-2.5 bg-[#086477] hover:bg-[#064654] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors duration-200 inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
+                >
+                  <span>{enrollmentLabel}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              )
             ) : (
               <span
                 data-testid="course-enrollment-status-pill"
@@ -506,7 +497,9 @@ export function CourseDetailView({
                     <div>
                       <dt className="font-medium">Dates</dt>
                       <dd>
-                        {item.startDate} to {item.endDate}
+                        {isBatchStartDateComingSoon(item)
+                          ? "Coming Soon"
+                          : `${item.startDate} to ${item.endDate}`}
                       </dd>
                     </div>
                     <div>
@@ -542,97 +535,118 @@ export function CourseDetailView({
         )}
 
         {/* ============================================================ */}
-        {/* 2. WIDE CLASSROOM OR PROGRAM BANNER                          */}
+        {/* 2. PROGRAM BANNER AND KEY FACTS                              */}
         {/* ============================================================ */}
-        <div className="mt-4">
-          <div className="relative w-full aspect-[2/1] rounded-2xl overflow-hidden shadow-xs border border-[#E5ECEE] bg-[#E8F3F5]">
-            <Image
-              src={bannerSrc}
-              alt={bannerAlt}
-              fill
-              priority
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 95vw, 1360px"
-              className="object-cover object-center"
-            />
-          </div>
-          <p className="text-[11px] sm:text-xs text-[#526E77] italic mt-1.5 pl-1">
-            {bannerCaption}
-          </p>
-        </div>
+        {isMto ? (
+          <div className="mt-4 mb-6 rounded-2xl overflow-hidden border border-[#086477]/25 shadow-[0_14px_34px_-10px_rgba(4,51,60,0.35)]">
+            <div className="relative w-full aspect-[12/5] bg-[#E8F3F5]">
+              <Image
+                src="/images/courses/mto-banner.jpg"
+                alt="MTO Readiness Program banner with mentors"
+                fill
+                priority
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 95vw, 1360px"
+                className="object-cover object-top"
+              />
+            </div>
 
-        {/* ============================================================ */}
-        {/* 3. COMPACT METADATA ROW                                      */}
-        {/* ============================================================ */}
-        <div className="my-6 bg-white rounded-xl border border-[#E5ECEE] shadow-2xs p-4 sm:p-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x divide-[#E5ECEE]">
-            {isMto ? (
-              <>
-                <div className="flex items-center gap-3 lg:pr-6">
-                  <Calendar className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span className="text-xs sm:text-sm font-bold text-[#172E35]">
-                    {batch?.scheduleDescription || "16 sessions"}
-                  </span>
+            <div className="relative overflow-hidden bg-gradient-to-r from-[#032931] via-[#064A57] to-[#04333C] p-4 sm:p-5 text-white border-t border-[#A7F9EC]/25">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-3 sm:gap-4">
+                  <div className="inline-flex items-center gap-3 rounded-xl bg-white/10 border border-[#A7F9EC]/35 px-3.5 py-2.5 backdrop-blur-xs shadow-[0_0_16px_rgba(167,249,236,0.16)]">
+                    <Calendar className="h-5 w-5 text-[#A7F9EC] shrink-0" aria-hidden="true" />
+                    <div className="leading-tight">
+                      <span className="block text-sm font-extrabold tracking-tight text-white tabular-nums">
+                        16 Live Sessions
+                      </span>
+                      <span className="block text-[11px] font-medium text-[#C5E2E5]">
+                        1.5 hours each
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="inline-flex items-center gap-3 rounded-xl bg-white/10 border border-[#FFC34A]/45 px-3.5 py-2.5 backdrop-blur-xs shadow-[0_0_16px_rgba(255,195,74,0.18)]">
+                    <Building className="h-5 w-5 text-[#FFC34A] shrink-0" aria-hidden="true" />
+                    <div className="leading-tight">
+                      <span className="block text-sm font-extrabold tracking-tight text-white tabular-nums">
+                        2 Industry Visits
+                      </span>
+                      <span className="block text-[11px] font-medium text-[#FFE5A3]">
+                        Corporate exposure
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="inline-flex items-center gap-2.5 px-2 text-xs sm:text-sm font-semibold text-[#E2ECEE]">
+                    <Layers className="h-4 w-4 text-[#A7F9EC] shrink-0" aria-hidden="true" />
+                    <span>{course.learningOutcomes.length} core skills</span>
+                  </div>
+
+                  <div className="inline-flex items-center gap-2.5 px-2 text-xs sm:text-sm font-semibold text-[#E2ECEE]">
+                    <Users className="h-4 w-4 text-[#A7F9EC] shrink-0" aria-hidden="true" />
+                    <span>{mentorCountLabel}</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 lg:px-6">
-                  <Clock className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span className="text-xs sm:text-sm font-bold text-[#172E35]">
-                    Offline cohort · 1.5h each
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 lg:px-6">
-                  <Layers className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span className="text-xs sm:text-sm font-bold text-[#172E35]">
-                    {course.learningOutcomes.length} core skills
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 lg:pl-6">
-                  <Users className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span className="text-xs sm:text-sm font-bold text-[#172E35]">
-                    {mentorCountLabel}
-                  </span>
-                </div>
-              </>
-            ) : isIrgp ? (
-              <>
-                <div className="flex items-center gap-3 lg:pr-6">
-                  <Layers className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span className="text-xs sm:text-sm font-bold text-[#172E35]">
-                    10 focus areas
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 lg:px-6">
-                  <Users className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span className="text-xs sm:text-sm font-bold text-[#172E35]">
-                    {mentorCountLabel}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 lg:px-6">
-                  <CheckCircle2 className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span className="text-xs sm:text-sm font-bold text-[#172E35]">
-                    100% completed cohort
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 lg:pl-6">
-                  <Award className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span className="text-xs sm:text-sm font-bold text-[#172E35]">
-                    Placement support
-                  </span>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center gap-3 lg:pr-6">
-                  <Calendar className="h-5 w-5 text-primary-800 shrink-0" aria-hidden="true" />
-                  <span className="text-sm font-bold">{scheduleSummary}</span>
-                </div>
-                <div className="flex items-center gap-3 lg:px-6">
-                  <Building className="h-5 w-5 text-primary-800 shrink-0" aria-hidden="true" />
-                  <span className="text-sm font-bold">{batch?.venue || course.venue}</span>
-                </div>
-              </>
-            )}
+
+                {canEnroll && (
+                  <Link
+                    href={enrollmentHref}
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-xl bg-[#FFC34A] hover:bg-[#FFD06B] text-[#03242A] font-extrabold text-xs sm:text-sm shadow-[0_6px_20px_-4px_rgba(255,195,74,0.45)] transition-all duration-200 hover:-translate-y-0.5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    <span>{enrollmentLabel}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <>
+            <div className="my-6 bg-white rounded-xl border border-[#E5ECEE] shadow-2xs p-4 sm:p-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x divide-[#E5ECEE]">
+                {isIrgp ? (
+                  <>
+                    <div className="flex items-center gap-3 lg:pr-6">
+                      <Layers className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
+                      <span className="text-xs sm:text-sm font-bold text-[#172E35]">
+                        10 focus areas
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 lg:px-6">
+                      <Users className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
+                      <span className="text-xs sm:text-sm font-bold text-[#172E35]">
+                        {mentorCountLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 lg:px-6">
+                      <CheckCircle2 className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
+                      <span className="text-xs sm:text-sm font-bold text-[#172E35]">
+                        100% completed batch
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 lg:pl-6">
+                      <Award className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
+                      <span className="text-xs sm:text-sm font-bold text-[#172E35]">
+                        Placement support
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3 lg:pr-6">
+                      <Calendar className="h-5 w-5 text-primary-800 shrink-0" aria-hidden="true" />
+                      <span className="text-sm font-bold">{scheduleSummary}</span>
+                    </div>
+                    <div className="flex items-center gap-3 lg:px-6">
+                      <Building className="h-5 w-5 text-primary-800 shrink-0" aria-hidden="true" />
+                      <span className="text-sm font-bold">{batch?.venue || course.venue}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </>
+        )}
 
         {/* ============================================================ */}
         {/* MOBILE / TABLET ONLY: Course Summary Card Placed Before Tabs */}

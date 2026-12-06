@@ -66,12 +66,12 @@ export function BatchMentorForm({
     <div className="space-y-4">
       <p className="text-sm text-text-secondary">{batchMentorCopy.inherit}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor="cohort-mentor-search">
+        <label className="sr-only" htmlFor="batch-mentor-search">
           {copy.batchSearch}
         </label>
         <input
           type="search"
-          id="cohort-mentor-search"
+          id="batch-mentor-search"
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
           placeholder={copy.batchSearch}

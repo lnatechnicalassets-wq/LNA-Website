@@ -21,13 +21,19 @@ export function BrandLoading({
   const publicEntry = Boolean(pathname && pathname !== "/admin" && !pathname.startsWith("/admin/"));
 
   useEffect(() => {
+    const completeOpening = () => {
+      document.documentElement.dataset.lnaOpening = "done";
+      window.dispatchEvent(new CustomEvent("lna:opening-done"));
+      setFinished(true);
+    };
+
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     if (!publicEntry || motion?.matches) {
-      const timeout = window.setTimeout(() => setFinished(true), 0);
+      const timeout = window.setTimeout(completeOpening, 0);
       return () => window.clearTimeout(timeout);
     }
 
-    const timeout = window.setTimeout(() => setFinished(true), OPENING_DURATION);
+    const timeout = window.setTimeout(completeOpening, OPENING_DURATION);
     return () => window.clearTimeout(timeout);
   }, [publicEntry]);
 

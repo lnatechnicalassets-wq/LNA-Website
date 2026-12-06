@@ -149,7 +149,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
                 <strong>Program Administration &amp; Communication:</strong> Confirm registration,
-                deliver schedule updates, assign cohorts, issue certificates.
+                deliver schedule updates, assign batches, issue certificates.
               </li>
               <li>
                 <strong>Academic &amp; Career Support:</strong> Assess performance, facilitate
@@ -200,7 +200,7 @@ export default function PrivacyPage() {
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>With partner universities and institutions for academic validation.</li>
-              <li>With trainers and corporate mentors to manage cohorts and evaluations.</li>
+              <li>With trainers and corporate mentors to manage batches and evaluations.</li>
               <li>
                 With placement partners, solely for learners who opt in for internship or job
                 opportunities.

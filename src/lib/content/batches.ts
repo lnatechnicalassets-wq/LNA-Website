@@ -53,12 +53,26 @@ export function getBatchRemainingSeats(batch: BatchAvailabilitySummary): number 
 }
 
 /**
- * Shared cohort availability check aligned with server start_enrollment() gates:
- * only cohorts in `open_for_enrollment` status with at least one unreserved seat can accept applications.
+ * Shared batch availability check aligned with server start_enrollment() gates:
+ * only batches in `open_for_enrollment` status with at least one unreserved seat can accept applications.
  */
 export function canBatchAcceptApplications(
   batch: BatchAvailabilitySummary | null | undefined
 ): boolean {
   if (!batch) return false;
   return batch.status === "open_for_enrollment" && getBatchRemainingSeats(batch) > 0;
+}
+
+/**
+ * Whether a batch's start date is intentionally withheld on public surfaces
+ * and displayed as "Coming Soon" instead of a calendar start date.
+ */
+export function isBatchStartDateComingSoon(
+  batch: Pick<Batch, "id" | "courseId" | "batchNumber"> | null | undefined
+): boolean {
+  if (!batch) return false;
+  return (
+    batch.id === "batch-mto-2026-01" ||
+    (batch.courseId === "mto-readiness" && batch.batchNumber === 1)
+  );
 }

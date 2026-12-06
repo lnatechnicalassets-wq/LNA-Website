@@ -155,7 +155,7 @@ FROM (
       'mto-readiness',
       'batch-mto-2026-01',
       1,
-      'MTO Readiness Cohort 1',
+      'MTO Readiness Batch 1',
       DATE '2026-12-01',
       DATE '2027-01-31',
       '16 Sessions (1.5h each)',
@@ -180,7 +180,7 @@ FROM (
       'irgp',
       'batch-irgp-cohort-1',
       1,
-      'IRGP Cohort 1',
+      'IRGP Batch 1',
       DATE '2025-09-01',
       DATE '2025-11-30',
       '10 focus areas (8 industry mentors)',
@@ -194,7 +194,7 @@ FROM (
       $json${
         "class": "B",
         "verified": false,
-        "source": "[DEV FIXTURE] Completed IRGP cohort record",
+        "source": "[DEV FIXTURE] Completed IRGP batch record",
         "verifiedBy": null,
         "verifiedOn": null
       }$json$::jsonb,

@@ -1,0 +1,29 @@
+:root {
+  --lna-public-font-body: var(--font-sans);
+  --lna-public-font-heading: var(--font-heading);
+  --lna-public-heading-size: clamp(2.15rem, 4.7vw, 4rem);
+  --lna-public-heading-weight: 720;
+  --lna-public-heading-leading: 1.01;
+  --lna-public-heading-tracking: -0.055em;
+
+  --lna-public-space-sm: 0.75rem;
+  --lna-public-space-md: 1rem;
+  --lna-public-space-lg: 1.5rem;
+  --lna-public-space-xl: 2rem;
+  --lna-public-section-space: clamp(3rem, 6vw, 6rem);
+  --lna-public-target-size: 2.75rem;
+
+  --lna-public-action: var(--primary-500);
+  --lna-public-action-hover: var(--primary-700);
+  --lna-public-action-text: var(--text-inverse);
+  --lna-public-canvas: color-mix(in srgb, var(--surface-subtle), var(--status-warning-bg) 36%);
+  --lna-public-card: color-mix(in srgb, var(--surface-card), var(--status-warning-bg) 12%);
+  --lna-public-card-border: color-mix(in srgb, var(--primary-900) 13%, var(--lna-public-canvas));
+  --lna-public-card-highlight: color-mix(in srgb, var(--surface-card), var(--primary-100) 34%);
+  --lna-public-highlight-border: color-mix(
+    in srgb,
+    var(--primary-500) 36%,
+    var(--lna-public-card-highlight)
+  );
+  --lna-public-elevation: 0 0.32rem 0.95rem color-mix(in srgb, var(--primary-900), transparent 92%);
+}

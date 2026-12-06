@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render as testingRender, screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
+import { render as testingRender, screen, fireEvent, cleanup, waitFor, act, within } from "@testing-library/react";
 import type { Course, Batch } from "@/lib/content";
 import type { EnrollmentConfig, EnrollmentOutcomeSummary } from "@/lib/enrollment/types";
 import { generateEnrollmentReference } from "@/lib/enrollment/reference";
@@ -97,7 +97,7 @@ const testBatches: Batch[] = [
     id: "batch-mto-2026-01",
     courseId: "mto-readiness",
     batchNumber: 1,
-    name: "MTO Readiness Cohort 1",
+    name: "MTO Readiness Batch 1",
     startDate: "2026-12-01",
     endDate: "2027-01-31",
     scheduleDescription: "16 Sessions (1.5h each)",
@@ -113,7 +113,7 @@ const testBatches: Batch[] = [
     id: "batch-mto-discounted",
     courseId: "mto-readiness",
     batchNumber: 2,
-    name: "MTO Early Bird Cohort",
+    name: "MTO Early Bird Batch",
     startDate: "2027-01-15",
     endDate: "2027-03-15",
     scheduleDescription: "16 Sessions (1.5h each)",
@@ -130,7 +130,7 @@ const testBatches: Batch[] = [
     id: "batch-free-2026-01",
     courseId: "career-planning-workshop",
     batchNumber: 1,
-    name: "Free Workshop Cohort 1",
+    name: "Free Workshop Batch 1",
     startDate: "2026-12-10",
     endDate: "2026-12-10",
     scheduleDescription: "1 Session (2h)",
@@ -252,6 +252,39 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     vi.restoreAllMocks();
   });
 
+  it("shows posters on initial entry and runs a five-second cycle that pauses on hover", () => {
+    vi.useFakeTimers();
+    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    try {
+      render(
+        <EnrollmentView
+          courses={testCourses}
+          batches={testBatches}
+          config={createOfficialConfig(true)}
+        />
+      );
+      const showcase = screen.getByRole("complementary", { name: "MTO mentor showcase" });
+      expect(within(showcase).getByRole("img", { name: /Md. Manik Hossain/ })).toBeDefined();
+
+      act(() => vi.advanceTimersByTime(4999));
+      expect(within(showcase).getByRole("img", { name: /Md. Manik Hossain/ })).toBeDefined();
+      act(() => vi.advanceTimersByTime(1));
+      expect(within(showcase).getByRole("img", { name: /Mohammad Salekeen Ibrahim/ })).toBeDefined();
+
+      fireEvent.mouseEnter(showcase);
+      act(() => vi.advanceTimersByTime(10000));
+      expect(within(showcase).getByRole("img", { name: /Mohammad Salekeen Ibrahim/ })).toBeDefined();
+      fireEvent.mouseLeave(showcase);
+      act(() => vi.advanceTimersByTime(5000));
+      expect(within(showcase).getByRole("img", { name: /Anubhab Rahman/ })).toBeDefined();
+
+      fireEvent.click(within(showcase).getByRole("button", { name: "Next mentor poster" }));
+      expect(within(showcase).getByRole("img", { name: /Syed Himyanuddin Ahmed/ })).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps all details in one step and submits a manual bKash receipt", async () => {
     mockSearchParams = new URLSearchParams("course=mto-readiness&batch=batch-mto-discounted");
     const onSubmit = vi.fn().mockResolvedValue({
@@ -360,7 +393,7 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     expect(closedBtn.disabled).toBe(true);
   });
 
-  it("renders selected cohort fee preview from URL params in closed mode without opening personal form fields", () => {
+  it("renders selected batch fee preview from URL params in closed mode without opening personal form fields", () => {
     mockSearchParams = new URLSearchParams("course=mto-readiness&batch=batch-mto-discounted");
     render(
       <EnrollmentView
@@ -373,10 +406,25 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
 
     expect(screen.getByTestId("online-enrollment-coming-soon")).toBeDefined();
     expect(screen.getByText("MTO Readiness Program")).toBeDefined();
-    expect(screen.getByText("MTO Early Bird Cohort")).toBeDefined();
+    expect(screen.getByText("MTO Early Bird Batch")).toBeDefined();
     expect(screen.getByText("BDT 5,500")).toBeDefined();
     expect(screen.getByText("BDT 7,500")).toBeDefined();
     expect(screen.queryByLabelText(/Full name/i)).toBeNull();
+  });
+
+  it("shows Coming Soon instead of a December 1 start date for MTO Batch 1", () => {
+    mockSearchParams = new URLSearchParams("course=mto-readiness&batch=batch-mto-2026-01");
+    render(
+      <EnrollmentView
+        courses={testCourses}
+        batches={testBatches}
+        config={createOfficialConfig(false)}
+        checkoutMode="closed"
+      />
+    );
+
+    expect(screen.getByText(/Coming Soon · 16 Sessions/i)).toBeDefined();
+    expect(screen.queryByText(/Starts Dec 1, 2026/i)).toBeNull();
   });
 
   it("renders hosted bKash Checkout with discounted payable poisha and zero manual QR/TrxID/Bank Transfer fields in open checkout mode", () => {
@@ -388,6 +436,7 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     expect(screen.queryByTestId("online-enrollment-coming-soon")).toBeNull();
     expect(screen.getByTestId("payment-amount-due").textContent).toBe("BDT 5,500");
     expect(screen.getByTestId("hosted-bkash-checkout-panel")).toBeDefined();
+    expect(screen.getByRole("complementary", { name: "MTO mentor showcase" })).toBeDefined();
 
     // Ensure old manual QR / manual TrxID / Bank transfer inputs are completely gone
     expect(screen.queryByRole("img", { name: /bKash.*QR/i })).toBeNull();
@@ -529,7 +578,7 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
       outcome: "failed",
       applicationReference: "LNA-FAIL-2026",
       courseTitle: "MTO Readiness Program",
-      batchName: "MTO Readiness Cohort 1",
+      batchName: "MTO Readiness Batch 1",
       payablePoisha: 750000,
       paymentMethod: "bkash",
       status: "pending",
@@ -578,7 +627,7 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
       outcome: "review_hold",
       applicationReference: "LNA-HOLD-2026",
       courseTitle: "MTO Readiness Program",
-      batchName: "MTO Readiness Cohort 1",
+      batchName: "MTO Readiness Batch 1",
       payablePoisha: 550000,
       paymentMethod: "bkash",
       status: "review_hold",
@@ -619,7 +668,7 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     );
 
     expect(screen.getByText(/You're enrolled\./i)).toBeDefined();
-    expect(screen.queryByRole("img", { name: /confirmed cohort members/i })).toBeNull();
+    expect(screen.queryByRole("img", { name: /confirmed batch members/i })).toBeNull();
     expect(screen.getByTestId("application-id-value").textContent).toBe("LNA-CONF-2026");
     expect(screen.getByText(/Keep this ID to verify status anytime/i)).toBeDefined();
     expect(
@@ -636,9 +685,11 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     const props = { courses: testCourses, batches: testBatches, config: createOfficialConfig(true), checkoutMode: "mock" as const };
     const { unmount } = render(<EnrollmentView {...props} initialOutcome={outcome} checkoutReceiptAvailable />);
     expect(screen.getByRole("button", { name: "Download payment receipt (PDF)" })).toBeDefined();
+    expect(screen.getByRole("complementary", { name: "MTO mentor showcase" })).toBeDefined();
     unmount();
     const noGrant = render(<EnrollmentView {...props} initialOutcome={outcome} />);
     expect(screen.queryByRole("button", { name: "Download payment receipt (PDF)" })).toBeNull();
+    expect(screen.getByText(/receipt download is currently unavailable/i)).toBeDefined();
     noGrant.unmount();
     render(<EnrollmentView {...props} initialOutcome={{ ...outcome, paymentMethod: "free", payablePoisha: 0 }} checkoutReceiptAvailable />);
     expect(screen.queryByRole("button", { name: "Download payment receipt (PDF)" })).toBeNull();
@@ -660,7 +711,7 @@ describe("EnrollmentView flow (Hosted bKash Checkout v1)", () => {
     expect(programSelect.value).toBe("mto-readiness");
     expect(batchSelect.value).toBe("batch-mto-2026-01");
 
-    // Learner switches batch to discounted cohort
+    // Learner switches batch to discounted batch
     fireEvent.change(batchSelect, { target: { value: "batch-mto-discounted" } });
     expect(batchSelect.value).toBe("batch-mto-discounted");
 

@@ -13,7 +13,7 @@ const options: ManualAdmissionBatchOption[] = [
     id: "first",
     courseId: "course-1",
     courseTitle: "Industry Readiness",
-    name: "Cohort 1",
+    name: "Batch 1",
     startDate: "2026-12-01",
     revision: "2026-11-16T00:00:00Z",
     fee: "৳5,500",
@@ -25,7 +25,7 @@ const options: ManualAdmissionBatchOption[] = [
     id: "second",
     courseId: "course-1",
     courseTitle: "Industry Readiness",
-    name: "Cohort 2",
+    name: "Batch 2",
     startDate: "2026-12-05",
     revision: "2026-11-16T00:00:00Z",
     fee: "৳7,500",
@@ -37,7 +37,7 @@ const options: ManualAdmissionBatchOption[] = [
     id: "third",
     courseId: "course-2",
     courseTitle: "Leadership Readiness",
-    name: "Cohort A",
+    name: "Batch A",
     startDate: "2026-12-08",
     revision: "2026-11-16T01:00:00Z",
     fee: "Free",
@@ -50,7 +50,7 @@ const options: ManualAdmissionBatchOption[] = [
 afterEach(cleanup);
 
 describe("Add student batch selection", () => {
-  it("shows the selected cohort’s fee and questions and preserves student fields when the course changes", () => {
+  it("shows the selected batch’s fee and questions and preserves student fields when the course changes", () => {
     render(<ManualAdmissionForm batches={options} save={vi.fn()} />);
     const courses = screen.getByLabelText<HTMLSelectElement>("Course");
     const batches = screen.getByLabelText<HTMLSelectElement>("Batch");

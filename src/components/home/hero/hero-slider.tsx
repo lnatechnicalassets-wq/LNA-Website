@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import Image from "next/image";
 import type { Course, HeroSlide as HeroSlideType, Mentor } from "@/lib/content";
 import { useMentorQuickView } from "../mentor-quick-view-context";
 import { HeroSlide } from "./hero-slide";
@@ -227,23 +226,6 @@ export function HeroSlider({ slides, mentors = [], courses = [] }: HeroSliderPro
       }}
       className="relative w-full bg-[#F6FAFA] select-none flex flex-col justify-between transition-colors duration-500 h-auto min-h-[580px] lg:min-h-[620px] overflow-visible py-3 sm:py-4 lg:py-5"
     >
-      {/* ============================================================= */}
-      {/* 1. SHARED TEAL LOUNGE BACKGROUND (Absolute layer filling hero) */}
-      {/* ============================================================= */}
-      <div
-        className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none opacity-0"
-        aria-hidden="true"
-      >
-        <Image
-          src="/images/hero-teal-lounge-bg.jpg"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-[25%_center] sm:object-center"
-        />
-      </div>
-
       {/* Screen-reader accessible autoplay toggle button */}
       <button
         type="button"

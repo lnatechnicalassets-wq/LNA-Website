@@ -43,7 +43,7 @@ const slides = [
 const now = Date.parse("2026-11-29T17:59:59Z");
 const admissions = {
   deadline: "2026-12-01T00:00:00+06:00",
-  batchId: "cohort-1",
+  batchId: "batch-1",
   startDate: "2026-12-01",
 };
 
@@ -86,7 +86,7 @@ describe("MTO Readiness Hero Redesign", () => {
     expect(screen.getByText(/limited seats/i)).toBeTruthy();
     expect(screen.getByText("01 DEC")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Enroll Now/i }).getAttribute("href")).toContain(
-      "batch=cohort-1"
+      "batch=batch-1"
     );
 
     act(() => vi.advanceTimersByTime(1000));

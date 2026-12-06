@@ -79,17 +79,17 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
     <header
       ref={headerRef}
       className={cn(
-        "lna-public-header sticky top-0 z-50 w-full bg-surface-base/95 backdrop-blur-md border-b border-border-subtle shadow-xs",
+        "lna-public-header sticky top-0 z-50 w-full bg-surface-base/80 backdrop-blur-xl border-b border-[#A7F9EC]/50 shadow-[0_8px_30px_-12px_rgba(4,51,60,0.12)] transition-all duration-300",
         className
       )}
       role="banner"
     >
-      <div className="lna-content h-16 sm:h-20 flex items-center justify-between gap-4">
+      <div className="w-full max-w-[86rem] mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4 lg:gap-8">
         {/* Logo Brand Lockup */}
         <Link
           prefetch={false}
           href="/"
-          className="flex items-center shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+          className="flex items-center shrink-0 rounded-xl transition-transform duration-200 hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
           aria-label={`${organization.name} Home`}
         >
           <DemoLogo
@@ -102,7 +102,10 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-1 lg:gap-2">
+        <nav
+          aria-label="Main Navigation"
+          className="hidden lg:flex items-center gap-1 rounded-full bg-surface-base/90 border border-[#A7F9EC]/80 px-2 py-1.5 shadow-[0_0_14px_rgba(134,248,228,0.16),-4px_-4px_10px_rgba(255,255,255,0.92),4px_4px_12px_rgba(8,75,90,0.08)] backdrop-blur-md"
+        >
           {header.navItems.map((item) => {
             const isNews =
               item.href === "/news" &&
@@ -122,15 +125,15 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
                 onClick={handleNavClick(item.href)}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 cursor-pointer",
+                  "relative px-4 py-2 rounded-full text-[13.5px] font-semibold tracking-[-0.01em] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 cursor-pointer",
                   isActive
-                    ? "text-[#086477] font-bold"
-                    : "text-text-secondary hover:text-primary-900 hover:bg-surface-muted rounded-lg"
+                    ? "bg-white text-[#086477] font-bold shadow-[0_2px_8px_-2px_rgba(8,100,119,0.18)]"
+                    : "text-[#3D5A62] hover:text-[#086477] hover:bg-white/75 hover:-translate-y-px"
                 )}
               >
                 {item.label}
                 <span
-                  className="lna-active-underline absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-primary-800"
+                  className="lna-active-underline absolute bottom-1 left-4 right-4 h-0.5 rounded-full bg-[#086477]"
                   aria-hidden="true"
                 />
               </Link>
@@ -144,7 +147,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
             prefetch={false}
             href={header.cta.href}
             onClick={handleNavClick(header.cta.href)}
-            className="inline-flex h-10 items-center rounded-lg bg-primary-800 px-4 text-sm font-medium text-white shadow-xs hover:bg-primary-700"
+            className="inline-flex h-11 items-center rounded-full bg-[#086477] px-6 text-sm font-bold tracking-[-0.01em] text-white shadow-[-3px_-3px_8px_rgba(255,255,255,0.85),5px_5px_14px_rgba(8,75,90,0.28),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-200 hover:bg-[#06505F] hover:-translate-y-0.5 hover:shadow-[-4px_-4px_10px_rgba(255,255,255,0.9),7px_7px_18px_rgba(8,75,90,0.36)] active:translate-y-0 active:scale-[0.98]"
           >
             {header.cta.label}
           </Link>
@@ -158,7 +161,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
             onClick={() => setMobileOpen(true)}
             aria-label="Open Navigation Menu"
             aria-expanded={mobileOpen}
-            className="text-primary-900 hover:bg-surface-muted min-h-[44px] min-w-[44px]"
+            className="min-h-[44px] min-w-[44px] rounded-xl border border-[#A7F9EC]/80 bg-surface-base text-primary-900 shadow-[-3px_-3px_7px_rgba(255,255,255,0.9),3px_3px_8px_rgba(8,75,90,0.09)] hover:bg-white transition-all duration-200"
           >
             <Menu className="h-6 w-6" aria-hidden="true" />
           </Button>

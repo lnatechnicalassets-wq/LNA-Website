@@ -6,7 +6,7 @@ const receipt = {
   public_ref: "LNA-W5A0-0001",
   full_name: "A (Student) \\ Test",
   course_title: "MTO Readiness",
-  batch_name: "Cohort 1",
+  batch_name: "Batch 1",
   confirmed_at: "2026-11-28T03:00:00Z",
   issued_at: "2026-11-28T18:30:00Z",
   collected_poisha: "750001",

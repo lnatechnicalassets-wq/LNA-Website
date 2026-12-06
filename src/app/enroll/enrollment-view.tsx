@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
@@ -16,12 +15,15 @@ import {
   Search,
   Lock,
   RefreshCw,
+  Clock,
+  ShieldCheck,
 } from "lucide-react";
 import {
   canBatchAcceptApplications,
   getBatchPayablePoisha,
   getBatchRemainingSeats,
   hasBatchDiscount,
+  isBatchStartDateComingSoon,
   type Batch,
 } from "@/lib/content/batches";
 import type { Course } from "@/lib/content";
@@ -38,6 +40,8 @@ import {
   normalizeBkashTransactionId,
 } from "@/lib/enrollment/manual-payment";
 import { formatPaymentMethodLabel, isValidBdPhone } from "@/lib/enrollment/status";
+import { EnrollmentPosterShowcase } from "./enrollment-poster-showcase";
+import { checkoutReceiptCopy } from "@/lib/enrollment/receipt-download";
 
 export interface EnrollmentSubmissionPayload {
   courseId: string;
@@ -89,24 +93,6 @@ export interface EnrollmentViewProps {
   onRedirectToCheckout?: (url: string) => void;
 }
 
-const ENROLLMENT_POSTERS = [
-  {
-    src: "/images/enrollment/mto-poster-manik-hossain.jpg",
-    alt: "Md. Manik Hossain — Head of HR Strategy & OD, MTO Readiness Program",
-  },
-  {
-    src: "/images/enrollment/mto-poster-salekeen-ibrahim.jpg",
-    alt: "Mohammad Salekeen Ibrahim — Head of Asset, Retail & SME Banking, MTO Readiness Program",
-  },
-  {
-    src: "/images/enrollment/mto-poster-anubhab-rahman.jpg",
-    alt: "Anubhab Rahman — Chief Human Resources Officer, MTO Readiness Program",
-  },
-  {
-    src: "/images/enrollment/mto-poster-syed-himyanuddin.jpg",
-    alt: "Syed Himyanuddin Ahmed — Senior Advisor, Transforming Financial Services, MTO Readiness Program",
-  },
-] as const;
 
 async function defaultStartCheckout(
   payload: EnrollmentSubmissionPayload
@@ -288,20 +274,6 @@ export function EnrollmentView({
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const shouldFocusStepRef = useRef(false);
-  const [activePosterIndex, setActivePosterIndex] = useState(0);
-
-  useEffect(() => {
-    if (
-      state.courseId !== "mto-readiness" ||
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const timer = window.setInterval(() => {
-      if (typeof document !== "undefined" && document.hidden) return;
-      setActivePosterIndex((prev) => (prev + 1) % ENROLLMENT_POSTERS.length);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [state.courseId]);
 
   useEffect(() => {
     return () => {
@@ -658,8 +630,6 @@ export function EnrollmentView({
     step === "review_hold" ||
     step === "payment_failed";
   const isClosedBeforeForm = !canSubmitOnline && !isCompletedStep;
-  const showArtwork =
-    !isCompletedStep && step !== "payment" && !(step === "review" && manualPaymentEnabled && !isFree);
 
   const formatStartDate = (dateStr?: string) => {
     if (!dateStr) return "Upcoming";
@@ -859,19 +829,8 @@ export function EnrollmentView({
   return (
     <div className="w-full bg-[#F6FAFA] text-[#172E35] min-h-screen py-8 sm:py-12 lg:py-16">
       <div className="max-w-7xl xl:max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div
-          className={
-            showArtwork
-              ? "grid grid-cols-1 items-start gap-8 md:grid-cols-12 lg:gap-14 xl:gap-20"
-              : "mx-auto max-w-3xl"
-          }
-        >
-          <div
-            className={clsx(
-              "flex min-w-0 flex-col justify-start",
-              showArtwork && "md:order-2 md:col-span-7 lg:col-span-6"
-            )}
-          >
+        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-12 lg:gap-14 xl:gap-20">
+          <div className="flex min-w-0 flex-col justify-start md:order-2 md:col-span-7 lg:col-span-6">
             <span className="text-xs font-bold uppercase tracking-widest text-[#086477] mb-2">
               PROGRAM ENROLLMENT
             </span>
@@ -1083,7 +1042,7 @@ export function EnrollmentView({
                 {selectedCourse && selectedBatch && (
                   <div className="bg-white border border-[#E5ECEE] rounded-2xl p-5 shadow-2xs space-y-3">
                     <span className="text-[11px] font-bold tracking-wider uppercase text-[#086477] block">
-                      SELECTED COHORT PREVIEW
+                      SELECTED BATCH PREVIEW
                     </span>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div>
@@ -1104,8 +1063,10 @@ export function EnrollmentView({
                       </div>
                     </div>
                     <p className="text-xs text-[#526E77]">
-                      Starts {formatStartDate(selectedBatch.startDate)} ·{" "}
-                      {selectedBatch.scheduleDescription}
+                      {isBatchStartDateComingSoon(selectedBatch)
+                        ? "Coming Soon"
+                        : `Starts ${formatStartDate(selectedBatch.startDate)}`}{" "}
+                      · {selectedBatch.scheduleDescription}
                     </p>
                   </div>
                 )}
@@ -1281,7 +1242,10 @@ export function EnrollmentView({
 
                       {selectedBatch && (
                         <p className="mt-2 text-xs font-medium text-[#526E77]">
-                          Starts {formatStartDate(selectedBatch.startDate)} |{" "}
+                          {isBatchStartDateComingSoon(selectedBatch)
+                            ? "Coming Soon"
+                            : `Starts ${formatStartDate(selectedBatch.startDate)}`}{" "}
+                          |{" "}
                           {selectedBatchCanSubmit
                             ? "Open for enrollment"
                             : selectedBatchSeatsRemaining <= 0
@@ -1752,8 +1716,8 @@ export function EnrollmentView({
                         </span>
                         <span className="text-xs text-[#526E77]">
                           {feeDetails.hasDiscount
-                            ? "Discounted cohort fee applied"
-                            : "Server-verified cohort fee (BDT)"}
+                            ? "Discounted batch fee applied"
+                            : "Server-verified batch fee (BDT)"}
                         </span>
                       </div>
                       <div className="text-right">
@@ -1965,11 +1929,8 @@ export function EnrollmentView({
                 {(step === "pending_verification" || step === "review_hold") && (
                   <div className="space-y-6">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#D97706]"
-                          aria-hidden="true"
-                        />
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-[0.04em] bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+                        <Clock className="w-3.5 h-3.5 text-[#D97706] shrink-0" aria-hidden="true" />
                         {step === "review_hold" ? "Under manual review" : "Application in process"}
                       </span>
                     </div>
@@ -2077,11 +2038,8 @@ export function EnrollmentView({
                 {step === "confirmed" && (
                   <div className="space-y-6">
                     <div>
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]">
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#16A34A]"
-                          aria-hidden="true"
-                        />
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-[0.04em] bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A] shrink-0" aria-hidden="true" />
                         Enrollment confirmed
                       </span>
                     </div>
@@ -2158,13 +2116,20 @@ export function EnrollmentView({
                     </div>
 
                     <p className="text-xs sm:text-sm text-[#526E77]">
-                      Your seat in this cohort is confirmed. Save your LNA Application ID and use
+                      Your seat in this batch is confirmed. Save your LNA Application ID and use
                       Check application status anytime to verify your enrollment.
                     </p>
 
-                    {checkoutReceiptAvailable && outcomeSummary?.outcome === "confirmed" && outcomeSummary.payablePoisha > 0 && activeReference === outcomeSummary.applicationReference && (
-                      <CheckoutReceiptDownload reference={activeReference} />
-                    )}
+                    {outcomeSummary?.outcome === "confirmed" &&
+                      outcomeSummary.payablePoisha > 0 &&
+                      activeReference === outcomeSummary.applicationReference &&
+                      (checkoutReceiptAvailable ? (
+                        <CheckoutReceiptDownload reference={activeReference} />
+                      ) : (
+                        <p className="text-sm text-text-secondary">
+                          {checkoutReceiptCopy.confirmedUnavailable}
+                        </p>
+                      ))}
 
                     <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
                       <Link
@@ -2194,48 +2159,7 @@ export function EnrollmentView({
             )}
           </div>
 
-          {showArtwork && (
-            <div className="sticky top-24 hidden md:order-1 md:col-span-5 md:block lg:top-28 lg:col-span-6">
-              {state.courseId === "mto-readiness" ? (
-                <div className="relative w-full aspect-[3/4] max-w-[480px] xl:max-w-[520px] mx-auto rounded-2xl overflow-hidden shadow-xl border border-border-subtle bg-[#08272f]">
-                  {ENROLLMENT_POSTERS.map((poster, index) => (
-                    <div
-                      key={poster.src}
-                      className={clsx(
-                        "absolute inset-0 transition-opacity duration-700 ease-in-out",
-                        activePosterIndex === index
-                          ? "opacity-100 z-10"
-                          : "opacity-0 z-0 pointer-events-none"
-                      )}
-                      aria-hidden={activePosterIndex !== index}
-                    >
-                      <Image
-                        src={poster.src}
-                        alt={poster.alt}
-                        fill
-                        priority={index === 0}
-                        sizes="(max-width: 1024px) 45vw, (max-width: 1280px) 500px, 540px"
-                        className="object-cover"
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex min-h-[360px] w-full max-w-[520px] mx-auto flex-col justify-center rounded-2xl border border-[#C5E2E5] bg-[#EAF4F5] p-8 sm:p-12">
-                  <p className="text-xs font-bold uppercase tracking-widest text-[#086477]">
-                    Lead Nation Academy
-                  </p>
-                  <h2 className="mt-4 font-serif text-3xl font-bold text-[#172E35]">
-                    Your next learning experience
-                  </h2>
-                  <p className="mt-4 text-base leading-relaxed text-[#526E77]">
-                    {selectedCourse?.summary ||
-                      "Choose an available program and cohort to begin your application."}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
+          <EnrollmentPosterShowcase />
         </div>
       </div>
     </div>

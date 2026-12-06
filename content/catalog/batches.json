@@ -3,7 +3,7 @@
     "id": "batch-mto-2026-01",
     "courseId": "mto-readiness",
     "batchNumber": 1,
-    "name": "MTO Readiness Cohort 1",
+    "name": "MTO Readiness Batch 1",
     "startDate": "2026-12-01",
     "endDate": "2027-01-31",
     "scheduleDescription": "16 Sessions (1.5h each)",
@@ -25,7 +25,7 @@
     "id": "batch-irgp-cohort-1",
     "courseId": "irgp",
     "batchNumber": 1,
-    "name": "IRGP Cohort 1",
+    "name": "IRGP Batch 1",
     "startDate": "2025-09-01",
     "endDate": "2025-11-30",
     "scheduleDescription": "10 focus areas (8 industry mentors)",
@@ -38,7 +38,7 @@
     "provenance": {
       "class": "B",
       "verified": false,
-      "source": "Completed IRGP cohort record",
+      "source": "Completed IRGP batch record",
       "verifiedBy": null,
       "verifiedOn": null
     }

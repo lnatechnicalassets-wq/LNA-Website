@@ -49,7 +49,7 @@ beforeEach(() => {
     { id: courseId, title: "MTO Readiness", slug: "mto-readiness" },
   ]);
   vi.mocked(listAdmissionBatchOptions).mockResolvedValue([
-    { id: batchId, name: "Cohort 1", status: "completed" },
+    { id: batchId, name: "Batch 1", status: "completed" },
   ]);
   vi.mocked(listAdminEnrollments).mockResolvedValue({
     items: [],
@@ -74,7 +74,7 @@ describe("Admissions batch roster", () => {
       id: batchId,
       courseId,
       courseTitle: "MTO Readiness",
-      name: "Cohort 1",
+      name: "Batch 1",
     });
     render(await loadPage({ batchId, view: "students", status: "pending" }));
 
@@ -86,9 +86,9 @@ describe("Admissions batch roster", () => {
       expect.objectContaining({ courseId, batchId, status: "confirmed" }),
       staff
     );
-    expect(screen.getByText("MTO Readiness / Cohort 1")).toBeDefined();
+    expect(screen.getByText("MTO Readiness / Batch 1")).toBeDefined();
     expect(screen.getByText("No enrolled students")).toBeDefined();
-    expect(screen.getByRole("option", { name: "Cohort 1 (Completed)" }).getAttribute("value")).toBe(
+    expect(screen.getByRole("option", { name: "Batch 1 (Completed)" }).getAttribute("value")).toBe(
       batchId
     );
     expect(screen.queryByLabelText("Status filter")).toBeNull();
@@ -112,7 +112,7 @@ describe("Admissions batch roster", () => {
       id: batchId,
       courseId,
       courseTitle: "MTO Readiness",
-      name: "Cohort 1",
+      name: "Batch 1",
     });
     await expect(
       loadPage({ courseId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", batchId })
