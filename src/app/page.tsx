@@ -83,9 +83,16 @@ function HomepageStories({ data }: { data: ReturnType<typeof loadHomepageStories
 }
 
 function HomepageSkeleton({ kind }: { kind: "partners" | "courses" | "mentors" | "stories" }) {
+  const anchorId = kind === "courses" || kind === "mentors" ? kind : undefined;
   return (
     <LoadingState message={loadingContent[kind]}>
-      <div className="homepage-skeleton" data-kind={kind}>
+      <div id={anchorId} className="homepage-skeleton scroll-mt-20" data-kind={kind}>
+        {kind === "stories" && (
+          <>
+            <span id="internships" className="scroll-mt-20" aria-hidden="true" />
+            <span id="contact" className="scroll-mt-20" aria-hidden="true" />
+          </>
+        )}
         <div className="lna-content">
           <div className="homepage-skeleton-heading" />
           <div className="homepage-skeleton-tiles">
