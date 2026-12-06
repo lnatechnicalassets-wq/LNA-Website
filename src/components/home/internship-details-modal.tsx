@@ -10,6 +10,7 @@ export interface InternshipDetailsModalProps {
   internship: Internship | null;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   internships?: Internship[];
   currentIndex?: number;
   onNavigate?: (index: number) => void;
@@ -19,6 +20,7 @@ export function InternshipDetailsModal({
   internship,
   isOpen,
   onOpenChange,
+  onCloseAutoFocus,
   internships = [],
   currentIndex = 0,
   onNavigate,
@@ -50,7 +52,10 @@ export function InternshipDetailsModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[680px] sm:max-w-[720px] p-6 sm:p-8 bg-white rounded-2xl border border-[#E5ECEE] shadow-2xl overflow-hidden focus:outline-hidden">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="max-w-[680px] sm:max-w-[720px] p-6 sm:p-8 bg-white rounded-2xl border border-[#E5ECEE] shadow-2xl overflow-hidden focus:outline-hidden"
+      >
         {/* Top Header: Company Logo + Previous/Next Navigation Controls */}
         <div className="flex items-center justify-between pr-8">
           <InternshipLogo company={internship.companyName} />

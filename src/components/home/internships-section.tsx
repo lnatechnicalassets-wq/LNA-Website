@@ -1,239 +1,292 @@
 "use client";
 
-import { Reveal } from "@/components/ui/reveal";
-import React, { useRef, useState, useEffect, useCallback } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, PointerEvent } from "react";
+import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import type { Internship } from "@/lib/content";
+import { internshipMessage as t } from "@/lib/content/internship";
 import { InternshipCard } from "./internship-card";
 import { InternshipDetailsModal } from "./internship-details-modal";
+import styles from "./internships-section.module.css";
 
 export interface InternshipsSectionProps {
   internships: Internship[];
 }
 
+interface Drag {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  stride: number;
+  initialOffset: number;
+  moved: boolean;
+}
+
+const AUTO_ADVANCE_MS = 4000;
+const wrap = (index: number, count: number) => ((index % count) + count) % count;
+
 export function InternshipsSection({ internships }: InternshipsSectionProps) {
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const isProgrammatic = useRef(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [selectedInternship, setSelectedInternship] = useState<Internship | null>(null);
+  const [position, setPosition] = useState(0);
+  const [{ offset, progress }, setDragOffset] = useState({ offset: 0, progress: 0 });
+  const [isDragging, setIsDragging] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isPointerDown, setIsPointerDown] = useState(false);
+  const [hasCardFocus, setHasCardFocus] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const [autoplayPaused, setAutoplayPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const drag = useRef<Drag | null>(null);
+  const suppressClick = useRef(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const activeAction = useRef<HTMLButtonElement>(null);
+  const total = internships.length;
 
-  const totalItems = internships.length;
-  const totalSteps = Math.max(1, totalItems);
+  const canMove = total > 1;
+  const autoplay = canMove && !autoplayPaused && !prefersReducedMotion;
+  const isRotating = autoplay && isInView && !isPointerDown && !hasCardFocus && !isModalOpen;
 
-  const scrollToIndex = useCallback((index: number) => {
-    if (!carouselRef.current) return;
-    const container = carouselRef.current;
-    const cards = container.children;
-    const maxScroll = container.scrollWidth - container.clientWidth;
-
-    // Only scroll the container if there is meaningful horizontal overflow (mobile / tablet)
-    if (maxScroll > 30 && cards[index]) {
-      const cardEl = cards[index] as HTMLElement;
-      isProgrammatic.current = true;
-      const cardLeft = cardEl.offsetLeft;
-      container.scrollTo({ left: Math.max(0, cardLeft - 16), behavior: "smooth" });
-      setTimeout(() => {
-        isProgrammatic.current = false;
-      }, 650);
-    }
-  }, []);
-
-  const goToIndex = (index: number) => {
-    const clamped = Math.max(0, Math.min(totalSteps - 1, index));
-    setActiveIndex(clamped);
-    scrollToIndex(clamped);
-  };
-
-  const handlePrev = () => {
-    if (activeIndex > 0) {
-      goToIndex(activeIndex - 1);
-    }
-  };
-
-  const handleNext = () => {
-    if (activeIndex < totalSteps - 1) {
-      goToIndex(activeIndex + 1);
-    }
-  };
-
-  const handleScroll = useCallback(() => {
-    if (isProgrammatic.current) return;
-    if (!carouselRef.current) return;
-    const container = carouselRef.current;
-    const maxScroll = container.scrollWidth - container.clientWidth;
-    // Only infer index from scroll if there is meaningful scroll overflow (mobile / tablet)
-    if (maxScroll <= 30) return;
-
-    const scrollLeft = container.scrollLeft;
-    const cards = Array.from(container.children) as HTMLElement[];
-    if (cards.length === 0) return;
-
-    let closestIndex = 0;
-    let minDistance = Infinity;
-
-    cards.forEach((card, idx) => {
-      const cardLeft = card.offsetLeft;
-      const distance = Math.abs(scrollLeft - cardLeft);
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestIndex = idx;
-      }
-    });
-
-    setActiveIndex(closestIndex);
+  useEffect(() => {
+    const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!preference) return;
+    const updatePreference = () => setPrefersReducedMotion(preference.matches);
+    updatePreference();
+    preference.addEventListener("change", updatePreference);
+    return () => preference.removeEventListener("change", updatePreference);
   }, []);
 
   useEffect(() => {
-    const container = carouselRef.current;
-    if (!container) return;
+    const section = sectionRef.current;
+    if (!section || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setIsInView(entry.isIntersecting));
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [canMove]);
 
-    const onScroll = () => {
-      requestAnimationFrame(handleScroll);
-    };
+  useEffect(() => {
+    if (!isRotating) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setPosition((current) => current + 1);
+    }, AUTO_ADVANCE_MS);
+    return () => window.clearInterval(timer);
+  }, [isRotating, position]);
 
-    container.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      container.removeEventListener("scroll", onScroll);
-    };
-  }, [handleScroll]);
+  if (!total) return null;
 
-  const handleSelectInternship = (item: Internship, index: number) => {
-    setActiveIndex(index);
-    setSelectedInternship(item);
-    setIsModalOpen(true);
+  const activeIndex = wrap(position, total);
+  const slots = canMove ? [-3, -2, -1, 0, 1, 2, 3] : [0];
+  const step = (direction: number) => setPosition((current) => current + direction);
+
+  const goTo = (index: number) => {
+    setPosition((current) => {
+      const forward = wrap(index - current, total);
+      return current + (forward > total / 2 ? forward - total : forward);
+    });
   };
 
-  const handleModalNavigate = (index: number) => {
-    if (index >= 0 && index < totalItems) {
-      goToIndex(index);
-      setSelectedInternship(internships[index]);
+  const startDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (!canMove || !event.isPrimary || event.button !== 0) return;
+
+    const track = event.currentTarget;
+    const centeredSlot = track.querySelector<HTMLElement>('[data-slot="0"]');
+    if (!centeredSlot) return;
+
+    const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+    const trackBounds = track.getBoundingClientRect();
+    const slotBounds = centeredSlot.getBoundingClientRect();
+    const stride = centeredSlot.offsetWidth + gap;
+    if (!stride) return;
+
+    suppressClick.current = false;
+    setIsPointerDown(true);
+    drag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      stride,
+      initialOffset:
+        slotBounds.left + slotBounds.width / 2 - (trackBounds.left + trackBounds.width / 2),
+      moved: false,
+    };
+  };
+
+  const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const gesture = drag.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+
+    const distance = event.clientX - gesture.startX;
+    if (!gesture.moved) {
+      if (
+        Math.abs(distance) < 8 ||
+        Math.abs(distance) <= Math.abs(event.clientY - gesture.startY)
+      ) {
+        return;
+      }
+      gesture.moved = true;
+      suppressClick.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setIsDragging(true);
+    }
+
+    const offset = Math.max(
+      -gesture.stride,
+      Math.min(gesture.stride, gesture.initialOffset + distance)
+    );
+    setDragOffset({ offset, progress: offset / gesture.stride });
+  };
+
+  const finishDrag = (event: PointerEvent<HTMLDivElement>, allowNavigation: boolean) => {
+    const gesture = drag.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+
+    drag.current = null;
+    setIsPointerDown(false);
+    setIsDragging(false);
+    setDragOffset({ offset: 0, progress: 0 });
+
+    const distance = event.clientX - gesture.startX;
+    const projectedOffset = gesture.initialOffset + distance;
+    if (allowNavigation && gesture.moved && Math.abs(projectedOffset) >= 40) {
+      step(projectedOffset < 0 ? 1 : -1);
     }
   };
 
-  if (!internships || internships.length === 0) {
-    return null;
-  }
-
   return (
     <section
+      ref={sectionRef}
       id="internships"
       aria-labelledby="internships-heading"
-      className="py-14 sm:py-16 lg:py-20 bg-[#F6FAFA] border-b border-[#E5ECEE] overflow-hidden"
+      className={styles.section}
     >
-      <Reveal className="lna-content">
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10 sm:mb-12">
-          {/* Left: Eyebrow + Serif Heading + Subtitle */}
+      <div className="lna-content">
+        <div className={styles.header}>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="w-6 h-0.5 bg-[#086477]" aria-hidden="true" />
-              <span className="text-[12px] font-bold uppercase tracking-widest text-[#086477]">
-                OPPORTUNITIES THROUGH OUR PARTNERS
-              </span>
-            </div>
-            <h2
-              id="internships-heading"
-              className="mt-2 text-3xl sm:text-4xl lg:text-[42px] font-serif font-normal tracking-tight text-[#172E35]"
-            >
-              Internship Opportunities
+            <p className={styles.eyebrow}>{t("eyebrow")}</p>
+            <h2 className={styles.title} id="internships-heading">
+              {t("heading")}
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-[#526E77] max-w-xl">
-              Explore opportunities shared by our partner organizations.
-            </p>
+            <p className={styles.intro}>{t("intro")}</p>
           </div>
 
-          {/* Right Controls: Previous / Dynamic Indicator / Next */}
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={handlePrev}
-              disabled={activeIndex === 0}
-              aria-label="Previous opportunities"
-              className={`w-10 h-10 rounded-full border border-[#D5E2E5] bg-white text-[#172E35] flex items-center justify-center shadow-2xs transition-all ${
-                activeIndex === 0
-                  ? "opacity-40 cursor-not-allowed"
-                  : "hover:border-[#086477] hover:text-[#086477] hover:shadow-xs cursor-pointer"
-              }`}
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-
-            <span
-              className="text-sm sm:text-base font-medium text-[#172E35] min-w-[38px] text-center select-none"
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              {activeIndex + 1} / {totalSteps}
-            </span>
-
-            <button
-              type="button"
-              onClick={handleNext}
-              disabled={activeIndex === totalSteps - 1}
-              aria-label="Next opportunities"
-              className={`w-10 h-10 rounded-full border border-[#D5E2E5] bg-white text-[#172E35] flex items-center justify-center shadow-2xs transition-all ${
-                activeIndex === totalSteps - 1
-                  ? "opacity-40 cursor-not-allowed"
-                  : "hover:border-[#086477] hover:text-[#086477] hover:shadow-xs cursor-pointer"
-              }`}
-            >
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Carousel Track: 3 cards wide desktop, 2 on tablet, 1 with preview peek on mobile */}
-        <div
-          ref={carouselRef}
-          className="flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-4 pt-2 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
-        >
-          {internships.map((internship, index) => (
-            <div
-              key={internship.id}
-              data-reveal-item
-              className="w-[84%] sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] shrink-0 snap-start"
-            >
-              <InternshipCard
-                internship={internship}
-                isActive={activeIndex === index}
-                onSelect={(item) => handleSelectInternship(item, index)}
-              />
+          {canMove && (
+            <div className={styles.controls}>
+              <button type="button" onClick={() => step(-1)} aria-label={t("previous")}>
+                <ArrowLeft aria-hidden="true" />
+              </button>
+              <span aria-live={isRotating ? "off" : "polite"} aria-atomic="true">
+                {activeIndex + 1} / {total}
+              </span>
+              <button type="button" onClick={() => step(1)} aria-label={t("next")}>
+                <ArrowRight aria-hidden="true" />
+              </button>
+              {!prefersReducedMotion && (
+                <button
+                  type="button"
+                  onClick={() => setAutoplayPaused((paused) => !paused)}
+                  aria-label={t(autoplayPaused ? "play" : "pause")}
+                >
+                  {autoplayPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+                </button>
+              )}
             </div>
-          ))}
+          )}
         </div>
 
-        {/* Centered Pagination Dots (● ○ ○) */}
-        <div className="flex items-center justify-center gap-2 mt-8 sm:mt-10">
-          {Array.from({ length: totalSteps }).map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => goToIndex(idx)}
-              className="group grid size-6 cursor-pointer place-items-center rounded-full"
-              aria-label={`Go to opportunity ${idx + 1}`}
-            >
-              <span
-                aria-hidden="true"
-                className={`size-2.5 rounded-full ${
-                  activeIndex === idx
-                    ? "bg-primary-800"
-                    : "bg-border-default group-hover:bg-primary-600"
-                }`}
-              />
-            </button>
-          ))}
-        </div>
-      </Reveal>
+        <div
+          className={styles.track}
+          data-dragging={isDragging}
+          data-loop={canMove}
+          onFocusCapture={(event) => setHasCardFocus(event.target.matches(":focus-visible"))}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setHasCardFocus(false);
+          }}
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={(event) => finishDrag(event, true)}
+          onPointerCancel={(event) => finishDrag(event, false)}
+          onLostPointerCapture={(event) => {
+            if (event.target === event.currentTarget) finishDrag(event, false);
+          }}
+          onPointerLeave={(event) => {
+            if (!drag.current?.moved) finishDrag(event, false);
+          }}
+          onClickCapture={(event) => {
+            // Native activation remains available to the keyboard and to ordinary taps.
+            if (suppressClick.current && event.detail > 0) {
+              event.preventDefault();
+              event.stopPropagation();
+              suppressClick.current = false;
+            }
+          }}
+        >
+          <div
+            className={styles.rail}
+            style={{ "--position": position, "--drag-offset": `${offset}px` } as CSSProperties}
+          >
+            {slots.map((slot) => {
+              const location = position + slot;
+              const index = wrap(location, total);
+              const internship = internships[index];
 
-      {/* Accessible Internship Details Modal */}
+              return (
+                <div
+                  key={`${location}:${internship.id}`}
+                  className={styles.slot}
+                  data-active={slot === 0}
+                  data-slot={slot}
+                  data-emphasized={slot === Math.round(-progress)}
+                  aria-hidden={slot !== 0 || undefined}
+                  style={
+                    {
+                      "--location": location,
+                    } as CSSProperties
+                  }
+                >
+                  <InternshipCard
+                    internship={internship}
+                    position={index + 1}
+                    focusable={slot === 0}
+                    actionRef={slot === 0 ? activeAction : undefined}
+                    onSelect={() => {
+                      setPosition(location);
+                      setIsModalOpen(true);
+                    }}
+                    onNavigate={canMove ? step : undefined}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {canMove && (
+          <div className={styles.footer}>
+            <p>{t("browseHint")}</p>
+            <div className={styles.markers} aria-label={t("pagination")}>
+              {internships.map((internship, index) => (
+                <button
+                  key={internship.id}
+                  type="button"
+                  onClick={() => goTo(index)}
+                  aria-label={`${t("goTo")} ${index + 1}`}
+                  aria-current={activeIndex === index ? "true" : undefined}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       <InternshipDetailsModal
-        internship={selectedInternship}
+        internship={internships[activeIndex]}
         isOpen={isModalOpen}
         onOpenChange={setIsModalOpen}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          activeAction.current?.focus({ preventScroll: true });
+        }}
         internships={internships}
         currentIndex={activeIndex}
-        onNavigate={handleModalNavigate}
+        onNavigate={goTo}
       />
     </section>
   );

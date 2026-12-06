@@ -1,110 +1,118 @@
 "use client";
 
-import React from "react";
-import { MapPin, Calendar, Clock } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight } from "lucide-react";
+import type { Ref } from "react";
 import type { Internship } from "@/lib/content";
+import { internshipMessage as t } from "@/lib/content/internship";
 import { InternshipLogo } from "./internship-logo";
+import styles from "./internships-section.module.css";
 
-export interface InternshipCardProps {
+interface InternshipCardProps {
   internship: Internship;
-  isActive?: boolean;
-  onSelect?: (internship: Internship) => void;
+  position: number;
+  focusable: boolean;
+  actionRef?: Ref<HTMLButtonElement>;
+  onSelect: () => void;
+  onNavigate?: (direction: number) => void;
 }
 
-export function InternshipCard({ internship, isActive = false, onSelect }: InternshipCardProps) {
-  const handleClick = () => {
-    if (onSelect) {
-      onSelect(internship);
-    }
-  };
-
-  const allowance = internship.allowance?.displayText || "Allowance on request";
+export function InternshipCard({
+  internship,
+  position,
+  focusable,
+  actionRef,
+  onSelect,
+  onNavigate,
+}: InternshipCardProps) {
+  const { companyName, companyLogo, roleTitle, shortDescription, workplace, schedule, duration } =
+    internship;
+  const allowanceText = internship.allowance?.displayText ?? t("allowanceOnRequest");
+  const monthlyRate = /^(BDT\s+)([\d,]+(?:\s*[-–—]\s*[\d,]+)?)(\s*\/month)$/u.exec(allowanceText);
 
   return (
-    <div
-      tabIndex={0}
-      role="button"
+    <article
+      className={styles.card}
       data-testid="internship-card"
       data-internship-id={internship.id}
-      onClick={handleClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          handleClick();
-        }
-      }}
-      className={`lna-motion-card group relative flex flex-col justify-between h-[510px] w-full rounded-2xl p-6 sm:p-7 bg-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#086477] focus-visible:ring-offset-2 select-none cursor-pointer ${
-        isActive
-          ? "border-2 border-[#086477] bg-[#F2F8F9] shadow-md ring-1 ring-[#086477]/20"
-          : "border border-[#E2ECEE] shadow-xs hover:border-[#086477]/60 hover:bg-[#F2F8F9]"
-      }`}
     >
-      <div>
-        {/* 1. Original Company Logo Area (consistent height) */}
-        <div className="h-10 flex items-center">
-          <InternshipLogo company={internship.companyName} className="lna-card-media" />
+      <div className={styles.cardHeader}>
+        <div className={styles.logoPlate}>
+          {companyLogo ? (
+            <Image
+              src={companyLogo}
+              alt=""
+              width={180}
+              height={60}
+              className={styles.logo}
+              draggable={false}
+            />
+          ) : (
+            <InternshipLogo company={companyName} />
+          )}
         </div>
-
-        {/* 2. Small "INTERNSHIP" label */}
-        <span className="block text-[11px] font-bold uppercase tracking-wider text-[#526E77] mt-5">
-          INTERNSHIP
+        <span className={styles.illustration} aria-hidden="true">
+          <span />
         </span>
-
-        {/* 3. Actual role title */}
-        <h3 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#172E35] leading-snug mt-1">
-          {internship.roleTitle}
+        <span className={styles.cardNumber} aria-hidden="true">
+          {String(position).padStart(2, "0")}
+        </span>
+      </div>
+      <div className={styles.cardIntro}>
+        <h3>
+          {roleTitle} {t("at")} {companyName}
         </h3>
-
-        {/* 4. Company name */}
-        <p className="text-sm font-medium text-[#526E77] mt-0.5">{internship.companyName}</p>
-
-        {/* 5. Fine divider */}
-        <div className="w-full h-px bg-[#E5ECEE] my-3.5" />
-
-        {/* 6, 7, 8. Workplace, Schedule, Duration */}
-        <div className="space-y-2 text-[13px] text-[#172E35]">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-[#526E77] shrink-0" strokeWidth={1.75} />
-            <span className="font-medium truncate">{internship.workplace}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#526E77] shrink-0" strokeWidth={1.75} />
-            <span className="font-medium truncate">{internship.schedule}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#526E77] shrink-0" strokeWidth={1.75} />
-            <span className="font-medium truncate">{internship.duration}</span>
-          </div>
-        </div>
-
-        {/* 9. Short description */}
-        <p className="text-[13px] sm:text-[14px] text-[#526E77] leading-relaxed mt-3 line-clamp-2 min-h-[38px]">
-          {internship.shortDescription}
-        </p>
+        <p>{shortDescription}</p>
       </div>
-
-      <div>
-        {/* 10. Soft teal monthly allowance panel */}
-        <div className="bg-[#E8F3F5] rounded-xl p-3 sm:p-3.5 mt-2">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#526E77]">
-            MONTHLY ALLOWANCE
-          </span>
-          <span className="block text-[15px] sm:text-[17px] font-bold text-[#086477] mt-0.5 truncate">
-            {allowance}
-          </span>
+      <dl className={styles.allowance}>
+        <dt>{t("allowance")}</dt>
+        <dd>
+          {monthlyRate ? (
+            <>
+              <span className={styles.allowanceUnit}>{monthlyRate[1]}</span>
+              {monthlyRate[2]}
+              <span className={styles.allowanceUnit}>{monthlyRate[3]}</span>
+            </>
+          ) : (
+            allowanceText
+          )}
+        </dd>
+      </dl>
+      <dl className={styles.facts}>
+        <div className={styles.workplace}>
+          <dt>{t("workplace")}</dt>
+          <dd>{workplace}</dd>
         </div>
-
-        {/* 11. Quiet "View details" action with plus icon */}
-        <div className="flex items-center justify-between pt-3.5 text-sm font-semibold text-[#086477] group-hover:text-[#06505F] transition-colors">
-          <span>View details</span>
-          <span
-            aria-hidden="true"
-            className="w-5 h-5 rounded-full border border-[#086477]/40 flex items-center justify-center text-[#086477] text-xs font-bold leading-none transition-transform duration-200 group-hover:scale-110"
-          >
-            +
-          </span>
+        <div>
+          <dt>{t("schedule")}</dt>
+          <dd>{schedule}</dd>
         </div>
-      </div>
-    </div>
+        <div>
+          <dt>{t("duration")}</dt>
+          <dd>{duration}</dd>
+        </div>
+      </dl>
+      <button
+        ref={actionRef}
+        type="button"
+        tabIndex={focusable ? 0 : -1}
+        onClick={onSelect}
+        onKeyDown={(event) => {
+          if (!onNavigate || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+          event.preventDefault();
+          onNavigate(event.key === "ArrowLeft" ? -1 : 1);
+          requestAnimationFrame(() => {
+            if (actionRef && typeof actionRef !== "function") {
+              actionRef.current?.focus({ preventScroll: true });
+            }
+          });
+        }}
+        className={styles.action}
+        aria-label={`${t("details")} — ${roleTitle} ${t("at")} ${companyName}`}
+      >
+        {t("details")}
+        <ArrowRight aria-hidden="true" />
+      </button>
+    </article>
   );
 }

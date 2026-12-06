@@ -27,3 +27,27 @@ export const InternshipSchema = z.object({
 
 export type InternshipAllowance = z.infer<typeof InternshipAllowanceSchema>;
 export type Internship = z.infer<typeof InternshipSchema>;
+
+const internshipMessages = {
+  eyebrow: "Opportunities through our partners",
+  heading: "Internship Opportunities",
+  intro: "Explore opportunities shared by our partner organizations.",
+  previous: "Previous opportunities",
+  next: "Next opportunities",
+  pause: "Pause automatic slides",
+  play: "Resume automatic slides",
+  browseHint: "Swipe or use the arrows to browse",
+  pagination: "Jump to an internship",
+  goTo: "Go to opportunity",
+  at: "at",
+  workplace: "Workplace",
+  schedule: "Schedule",
+  duration: "Duration",
+  allowance: "Monthly allowance",
+  allowanceOnRequest: "Allowance on request",
+  details: "View details",
+} as const;
+
+export function internshipMessage(key: keyof typeof internshipMessages) {
+  return internshipMessages[key];
+}
