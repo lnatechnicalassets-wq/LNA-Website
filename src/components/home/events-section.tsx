@@ -1,7 +1,6 @@
 import { Reveal } from "@/components/ui/reveal";
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Calendar, Clock, MapPin, ArrowRight, ShieldCheck } from "lucide-react";
 import type { Event } from "@/lib/content";
 import { Badge, Button } from "@/components/ui";
@@ -67,17 +66,8 @@ export function EventsSection({ events }: EventsSectionProps) {
               data-reveal-item
               className="lna-motion-card lg:col-span-7 rounded-3xl bg-surface-dark-muted border border-border-dark shadow-xl overflow-hidden backdrop-blur-xs flex flex-col justify-between"
             >
-              {/* Event Image */}
-              <div className="relative h-60 sm:h-72 w-full overflow-hidden bg-primary-950">
-                <Image
-                  src="/images/event-boardroom.jpg"
-                  alt={featuredEvent.title}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 60vw"
-                  className="lna-card-media object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-primary-950 via-primary-950/40 to-transparent" />
-                <div className="absolute top-4 left-4 flex items-center gap-2">
+              <div className="bg-primary-950 p-6 sm:p-8 space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge
                     variant="primary"
                     size="sm"
@@ -89,11 +79,11 @@ export function EventsSection({ events }: EventsSectionProps) {
                     Offline Exclusive
                   </span>
                 </div>
-                <div className="absolute bottom-4 left-4 right-4">
+                <div className="space-y-1">
                   <h3 className="text-2xl font-bold text-white tracking-tight leading-snug">
                     {featuredEvent.title}
                   </h3>
-                  <p className="text-sm text-accent-100 mt-1 line-clamp-1">
+                  <p className="text-sm text-accent-100">
                     {featuredEvent.subtitle}
                   </p>
                 </div>

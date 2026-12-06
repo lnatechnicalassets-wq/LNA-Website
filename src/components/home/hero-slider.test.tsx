@@ -33,7 +33,6 @@ const mockSlides: HeroSlide[] = [
     classStartLabel: "Class Starts From",
     classStartDate: "December 1, 2026",
     badgeText: "FEATURED PROGRAM",
-    imagePlaceholder: "/images/hero-campus.jpg",
     order: 1,
     provenance: {
       class: "B",
@@ -73,7 +72,6 @@ const mockSlides: HeroSlide[] = [
     secondaryCtaText: "View Learner Experiences",
     secondaryCtaHref: "#reviews",
     badgeText: "COMPLETED PROGRAM",
-    imagePlaceholder: "/images/hero-campus.jpg",
     order: 2,
     provenance: {
       class: "B",

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Star, Briefcase, Quote } from "lucide-react";
 import type { Review } from "@/lib/content";
+import { cn } from "@/lib/utils";
 
 export const DEFAULT_AUTOPLAY_DURATION_MS = 180000; // 3 minutes per testimonial
 const TRANSITION_DURATION_MS = 700;
@@ -213,9 +214,11 @@ export function ReviewsCarousel({
 
       {/* Main Body: Balanced Layout on Desktop and Tablet (no excessive void) */}
       <div
-        className={`grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-6 sm:gap-8 items-center max-w-3xl mx-auto w-full my-auto transition-opacity duration-500 ${
+        className={cn(
+          "grid grid-cols-1 gap-6 sm:gap-8 items-center max-w-3xl mx-auto w-full my-auto transition-opacity duration-500",
+          currentReview.portraitSrc && "sm:grid-cols-[1fr_auto]",
           isTransitioning ? "opacity-40" : "opacity-100"
-        }`}
+        )}
       >
         {/* Left Column: Quote and Author Details */}
         <div className="flex-1 min-w-0">
@@ -223,23 +226,39 @@ export function ReviewsCarousel({
             &ldquo;{currentReview.quote}&rdquo;
           </blockquote>
 
-          <div>
-            <h4 className="text-base sm:text-lg font-serif font-bold text-[#172E35]">
-              {currentReview.author}
-            </h4>
-            <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-text-secondary">
-              <span className="flex items-center gap-1 font-medium">
-                <Briefcase className="w-3.5 h-3.5 text-[#086477]" />
-                {currentReview.designation}
-                {currentReview.company ? ` • ${currentReview.company}` : ""}
+          <div className="flex items-center gap-3">
+            {!currentReview.portraitSrc && (
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-[#086477]"
+                aria-hidden="true"
+              >
+                {currentReview.author
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((name) => name.charAt(0))
+                  .join("")
+                  .toUpperCase()}
               </span>
-              {(currentReview.batch || currentReview.program) && (
-                <span className="inline-block px-2.5 py-0.5 rounded-md border border-[#A7F9EC]/80 bg-surface-base text-[11px] font-semibold text-[#086477]">
-                  {currentReview.batch ? `${currentReview.batch}` : ""}
-                  {currentReview.batch && currentReview.program ? " • " : ""}
-                  {currentReview.program || ""}
+            )}
+            <div>
+              <h4 className="text-base sm:text-lg font-serif font-bold text-[#172E35]">
+                {currentReview.author}
+              </h4>
+              <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-text-secondary">
+                <span className="flex items-center gap-1 font-medium">
+                  <Briefcase className="w-3.5 h-3.5 text-[#086477]" />
+                  {currentReview.designation}
+                  {currentReview.company ? ` • ${currentReview.company}` : ""}
                 </span>
-              )}
+                {(currentReview.batch || currentReview.program) && (
+                  <span className="inline-block px-2.5 py-0.5 rounded-md border border-[#A7F9EC]/80 bg-surface-base text-[11px] font-semibold text-[#086477]">
+                    {currentReview.batch ? `${currentReview.batch}` : ""}
+                    {currentReview.batch && currentReview.program ? " • " : ""}
+                    {currentReview.program || ""}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>

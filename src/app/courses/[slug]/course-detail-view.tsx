@@ -125,22 +125,6 @@ export function CourseDetailView({
           ? "8 industry mentors"
           : "Mentors announced soon";
 
-  const bannerSrc = isIrgp
-    ? "/images/irgp-gallery-teamwork.jpg"
-    : isMto
-      ? "/images/courses/mto-banner.jpg"
-      : "/images/course-classroom-banner.jpg";
-  const bannerAlt = isIrgp
-    ? "IRGP batch teamwork and practical discussion"
-    : isMto
-      ? "MTO Readiness Program banner with mentors"
-      : "Illustrative classroom setting";
-  const bannerCaption = isIrgp
-    ? "IRGP program batch in session"
-    : isMto
-      ? "MTO Readiness Program"
-      : "Illustrative learning environment";
-
   const toggleModule = (id: string) => {
     setExpandedModules((prev) => ({
       ...prev,
@@ -551,14 +535,14 @@ export function CourseDetailView({
         )}
 
         {/* ============================================================ */}
-        {/* 2. WIDE CLASSROOM OR PROGRAM BANNER                          */}
+        {/* 2. PROGRAM BANNER AND KEY FACTS                              */}
         {/* ============================================================ */}
         {isMto ? (
           <div className="mt-4 mb-6 rounded-2xl overflow-hidden border border-[#086477]/25 shadow-[0_14px_34px_-10px_rgba(4,51,60,0.35)]">
             <div className="relative w-full aspect-[12/5] bg-[#E8F3F5]">
               <Image
-                src={bannerSrc}
-                alt={bannerAlt}
+                src="/images/courses/mto-banner.jpg"
+                alt="MTO Readiness Program banner with mentors"
                 fill
                 priority
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 95vw, 1360px"
@@ -618,22 +602,6 @@ export function CourseDetailView({
           </div>
         ) : (
           <>
-            <div className="mt-4">
-              <div className="relative w-full aspect-[2/1] rounded-2xl overflow-hidden shadow-xs border border-[#E5ECEE] bg-[#E8F3F5]">
-                <Image
-                  src={bannerSrc}
-                  alt={bannerAlt}
-                  fill
-                  priority
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 95vw, 1360px"
-                  className="object-cover object-center"
-                />
-              </div>
-              <p className="text-[11px] sm:text-xs text-[#526E77] italic mt-1.5 pl-1">
-                {bannerCaption}
-              </p>
-            </div>
-
             <div className="my-6 bg-white rounded-xl border border-[#E5ECEE] shadow-2xs p-4 sm:p-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x divide-[#E5ECEE]">
                 {isIrgp ? (

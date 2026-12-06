@@ -290,9 +290,7 @@
   content: "";
   position: absolute;
   inset: 0 -18% 0 -10%;
-  background:
-    linear-gradient(140deg, #60b9c452, #05617080),
-    url("/images/hero-mto-office-bg.jpg") 55% center / cover;
+  background: linear-gradient(140deg, #60b9c4, #056170);
   clip-path: polygon(100% 0, 71% 100%, 0 100%, 26% 51%);
 }
 

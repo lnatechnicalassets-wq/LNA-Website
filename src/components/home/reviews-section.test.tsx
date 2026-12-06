@@ -15,7 +15,6 @@ const mockReviews: Review[] = [
     company: "Apex Footwear",
     program: "Industry Readiness Graduate Program (IRGP)",
     batch: "Batch 1",
-    portraitSrc: "/images/learner-farzana.jpg",
     rating: 4.8,
     order: 1,
     isPlaceholder: true,
@@ -36,7 +35,6 @@ const mockReviews: Review[] = [
     company: "City Bank",
     program: "MTO Readiness Program",
     batch: "MTO Batch 04",
-    portraitSrc: "/images/learner-nusrat.jpg",
     rating: 5,
     order: 2,
     isPlaceholder: true,
@@ -57,7 +55,6 @@ const mockReviews: Review[] = [
     company: "Pathao",
     program: "Product & Growth Masterclass",
     batch: "Product Batch 02",
-    portraitSrc: "/images/learner-tanvir.jpg",
     rating: 4.9,
     order: 3,
     isPlaceholder: true,
@@ -106,10 +103,10 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
 
     // Zone 2: 2x2 Gallery
     expect(screen.getByLabelText(/IRGP Program Photo Gallery/i)).toBeDefined();
-    expect(screen.getByText("Skill Development Session")).toBeDefined();
-    expect(screen.getByText("Team Project & Practice")).toBeDefined();
-    expect(screen.getByText("Mentor-Led Discussion")).toBeDefined();
-    expect(screen.getByText("Program Completion")).toBeDefined();
+    expect(screen.getByText("Orientation & Briefing")).toBeDefined();
+    expect(screen.getByText("Recruitment Drive")).toBeDefined();
+    expect(screen.getByText("Real-Time Interviews")).toBeDefined();
+    expect(screen.getByText("Executive Collaboration")).toBeDefined();
 
     // Zone 3: Testimonial Card with "Learner Voices"
     expect(screen.getByText("Learner Voices")).toBeDefined();
@@ -154,19 +151,19 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
   it("opens photo gallery lightbox when clicking any gallery photo", () => {
     render(<ReviewsSection reviews={mockReviews} irgpData={DEFAULT_IRGP_DATA} />);
 
-    // Click on Photo 1 (Skill Development)
-    const photo1 = screen.getByLabelText(/Open photo 1 of 4: Skill Development Session/i);
+    // Click on Photo 1 (Orientation)
+    const photo1 = screen.getByLabelText(/Open photo 1 of 4: Orientation & Briefing/i);
     fireEvent.click(photo1);
 
     // Lightbox dialog should open
     expect(screen.getByRole("dialog", { name: /Photo Gallery Lightbox/i })).toBeDefined();
     expect(screen.getByText("1 / 4")).toBeDefined();
-    expect(screen.getByText("Executive Skill Development")).toBeDefined();
+    expect(screen.getByText("Program Orientation Session")).toBeDefined();
 
     // Navigate to next photo via keyboard ArrowRight
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(screen.getByText("2 / 4")).toBeDefined();
-    expect(screen.getByText("Collaborative Team Projects")).toBeDefined();
+    expect(screen.getByText("On-Campus CV Submission Drive")).toBeDefined();
 
     // Navigate to prev photo via keyboard ArrowLeft
     fireEvent.keyDown(window, { key: "ArrowLeft" });
@@ -272,20 +269,20 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     expect(screen.getByText("Nusrat Jahan")).toBeDefined();
   });
 
-  it("preserves strict testimonial identity and portraits across transitions", () => {
+  it("preserves testimonial identity with initials when portraits are absent", () => {
     render(<ReviewsSection reviews={mockReviews} irgpData={DEFAULT_IRGP_DATA} />);
 
     // Review 1: Farzana Yasmin
-    const farzanaImg = screen.getByAltText("Farzana Yasmin") as HTMLImageElement;
-    expect(farzanaImg.src).toContain("learner-farzana.jpg");
+    expect(screen.queryByAltText("Farzana Yasmin")).toBeNull();
+    expect(screen.getByText("FY")).toBeDefined();
     expect(screen.getByText("Farzana Yasmin")).toBeDefined();
 
     // Navigate to Review 2: Nusrat Jahan
     const tab2 = screen.getByRole("tab", { name: /Go to testimonial 2: Nusrat Jahan/i });
     fireEvent.click(tab2);
 
-    const nusratImg = screen.getByAltText("Nusrat Jahan") as HTMLImageElement;
-    expect(nusratImg.src).toContain("learner-nusrat.jpg");
+    expect(screen.queryByAltText("Nusrat Jahan")).toBeNull();
+    expect(screen.getByText("NJ")).toBeDefined();
     expect(screen.getByText("Nusrat Jahan")).toBeDefined();
     expect(screen.getByText(/MTO Readiness Program/i)).toBeDefined();
 
@@ -293,8 +290,8 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     const tab3 = screen.getByRole("tab", { name: /Go to testimonial 3: Tanvir Ahmed/i });
     fireEvent.click(tab3);
 
-    const tanvirImg = screen.getByAltText("Tanvir Ahmed") as HTMLImageElement;
-    expect(tanvirImg.src).toContain("learner-tanvir.jpg");
+    expect(screen.queryByAltText("Tanvir Ahmed")).toBeNull();
+    expect(screen.getByText("TA")).toBeDefined();
     expect(screen.getByText("Tanvir Ahmed")).toBeDefined();
     expect(screen.getByText(/Product & Growth Masterclass/i)).toBeDefined();
   });

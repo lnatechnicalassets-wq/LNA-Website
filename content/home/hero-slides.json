@@ -32,7 +32,6 @@
     "classStartLabel": "Schedule",
     "classStartDate": "Coming Soon",
     "badgeText": "FEATURED PROGRAM",
-    "imagePlaceholder": "/images/hero-campus.jpg",
     "order": 1,
     "provenance": {
       "class": "B",
@@ -75,7 +74,6 @@
     "secondaryCtaText": "View Learner Experiences",
     "secondaryCtaHref": "#reviews",
     "badgeText": "COMPLETED PROGRAM",
-    "imagePlaceholder": "/images/hero-campus.jpg",
     "order": 2,
     "provenance": {
       "class": "B",

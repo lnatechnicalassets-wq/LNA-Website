@@ -1,4 +1,5 @@
 import { z } from "zod";
+import irgpContent from "../../../content/home/irgp.json";
 import { ProvenanceSchema } from "./provenance";
 
 export const IrgpActivitySchema = z.object({
@@ -126,80 +127,7 @@ export const DEFAULT_IRGP_DATA: IrgpData = {
       verifiedOn: null,
     },
   },
-  gallery: [
-    {
-      id: "irgp-gallery-01",
-      src: "/images/irgp-gallery-skills.jpg",
-      category: "Skill Development Session",
-      icon: "Monitor",
-      title: "Executive Skill Development",
-      caption:
-        "Interactive classroom workshops focused on practical workplace frameworks, digital tools, and analytical problem solving.",
-      alt: "Bangladeshi learners participating in an executive skill development session with laptops in a modern training room",
-      order: 1,
-      provenance: {
-        class: "B",
-        verified: false,
-        source: "Representative IRGP Training Photograph (Class B Development Placeholder)",
-        verifiedBy: null,
-        verifiedOn: null,
-      },
-    },
-    {
-      id: "irgp-gallery-02",
-      src: "/images/irgp-gallery-teamwork.jpg",
-      category: "Team Project & Practice",
-      icon: "Users",
-      title: "Collaborative Team Projects",
-      caption:
-        "Participants collaborating closely on business presentation decks, market research models, and cross-functional case studies.",
-      alt: "Young professionals gathered around a laptop collaborating enthusiastically on a team business project",
-      order: 2,
-      provenance: {
-        class: "B",
-        verified: false,
-        source: "Representative IRGP Training Photograph (Class B Development Placeholder)",
-        verifiedBy: null,
-        verifiedOn: null,
-      },
-    },
-    {
-      id: "irgp-gallery-03",
-      src: "/images/irgp-gallery-discussion.jpg",
-      category: "Mentor-Led Discussion",
-      icon: "UserCheck",
-      title: "Executive Mentorship Sessions",
-      caption:
-        "Senior corporate directors advising learners on organizational culture, communication etiquette, and strategic leadership thinking.",
-      alt: "Senior corporate mentor actively mentoring and advising a young learner across a meeting table",
-      order: 3,
-      provenance: {
-        class: "B",
-        verified: false,
-        source: "Representative IRGP Training Photograph (Class B Development Placeholder)",
-        verifiedBy: null,
-        verifiedOn: null,
-      },
-    },
-    {
-      id: "irgp-gallery-04",
-      src: "/images/irgp-gallery-completion.jpg",
-      category: "Program Completion",
-      icon: "Award",
-      title: "Batch Graduation & Milestones",
-      caption:
-        "Celebration of program completion with certificates presented in front of the LNA executive backdrop.",
-      alt: "Graduates in executive attire holding completion folders in front of an LNA backdrop banner",
-      order: 4,
-      provenance: {
-        class: "B",
-        verified: false,
-        source: "Representative IRGP Training Photograph (Class B Development Placeholder)",
-        verifiedBy: null,
-        verifiedOn: null,
-      },
-    },
-  ],
+  gallery: z.array(IrgpGalleryItemSchema).parse(irgpContent.gallery),
   outcomes: {
     heading: "IRGP PROGRAM OUTCOMES",
     subheading: "Verified status from our completed IRGP (Batch 1)",

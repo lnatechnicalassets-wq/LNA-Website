@@ -1,20 +1,12 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Users } from "lucide-react";
 
 export interface CommunityBannerProps {
   memberCount?: string;
   onJoinClick?: () => void;
 }
-
-const COMMUNITY_AVATARS = [
-  { src: "/images/learner-tanvir.jpg", alt: "Learner community member" },
-  { src: "/images/learner-nusrat.jpg", alt: "Learner community member" },
-  { src: "/images/learner-mahmudul.jpg", alt: "Learner community member" },
-  { src: "/images/learner-sadia.jpg", alt: "Learner community member" },
-];
 
 export function CommunityBanner({ memberCount = "5,000+", onJoinClick }: CommunityBannerProps) {
   return (
@@ -26,28 +18,11 @@ export function CommunityBanner({ memberCount = "5,000+", onJoinClick }: Communi
           aria-hidden="true"
         />
 
-        {/* Left: Overlapping Learner Avatars */}
-        <div className="flex items-center justify-center">
-          <div className="flex items-center -space-x-2.5">
-            {COMMUNITY_AVATARS.map((avatar, idx) => (
-              <div
-                key={idx}
-                className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden ring-2 ring-white shadow-xs bg-teal-50 shrink-0"
-              >
-                <Image
-                  src={avatar.src}
-                  alt={avatar.alt}
-                  fill
-                  sizes="44px"
-                  className="object-cover object-top"
-                />
-              </div>
-            ))}
-            {/* +5K Badge */}
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-teal-50 ring-2 ring-white shadow-xs flex items-center justify-center text-xs font-bold text-[#086477] shrink-0">
-              +{memberCount.replace(/\+/g, "").replace(/,/g, "") === "5000" ? "5K" : memberCount}
-            </div>
-          </div>
+        <div
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-50 text-[#086477] ring-2 ring-white shadow-xs"
+          aria-hidden="true"
+        >
+          <Users className="h-5 w-5" />
         </div>
 
         {/* Center: Community Invitation Typography */}
