@@ -4,11 +4,11 @@ import { usesMentorMediaSource } from "@/lib/mentor-media";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Calendar, Check, Clock, MapPin } from "lucide-react";
+import { ArrowRight, Award, Check, Flame } from "lucide-react";
 import type { Course, Batch, Mentor } from "@/lib/content";
+import { isBatchStartDateComingSoon } from "@/lib/content/batches";
 import { formatPoishaToBDT } from "@/lib/money";
 import { getMentorAvatar } from "@/lib/mentors";
-import { Badge } from "@/components/ui/badge";
 import { useMentorQuickView } from "./mentor-quick-view-context";
 
 export interface CourseCardProps {
@@ -90,7 +90,8 @@ export function CourseCard({
 
   const remainingSeats =
     batch && batch.capacity !== null ? Math.max(0, batch.capacity - batch.enrolledCount) : null;
-  const formattedStartDate = formatBatchStartDate(batch?.startDate);
+  const startDateComingSoon = isBatchStartDateComingSoon(batch);
+  const formattedStartDate = startDateComingSoon ? null : formatBatchStartDate(batch?.startDate);
   const compactVenue = formatCompactVenue(course.venue || batch?.venue);
   const scheduleText = batch?.scheduleDescription || `${course.modules.length} Modules`;
   const outcomes = course.learningOutcomes.slice(0, 3);
@@ -100,20 +101,19 @@ export function CourseCard({
   const hiddenMentorCount = Math.max(0, mentors.length - visibleMentors.length);
 
   let statusText = "Upcoming";
-  let statusVariant: "success" | "primary" | "default" = "primary";
 
   if (isCompleted) {
-    statusVariant = "success";
-    statusText = batch?.batchNumber ? `Completed · Cohort ${batch.batchNumber}` : "Completed";
+    statusText = batch?.batchNumber ? `Completed · Batch ${batch.batchNumber}` : "Completed";
   } else if (isOpenForEnrollment) {
-    statusVariant = "primary";
     if (remainingSeats !== null && remainingSeats <= 0) {
       statusText = "Batch Full";
     } else {
-      statusText = batch?.batchNumber ? `Open · Cohort ${batch.batchNumber}` : "Open";
+      statusText = batch?.batchNumber
+        ? `Applications Open · Batch ${batch.batchNumber}`
+        : "Applications Open";
     }
   } else if (batch?.batchNumber) {
-    statusText = `Upcoming · Cohort ${batch.batchNumber}`;
+    statusText = `Upcoming · Batch ${batch.batchNumber}`;
   }
 
   return (
@@ -122,81 +122,178 @@ export function CourseCard({
       data-testid="course-card"
       data-course-id={course.id}
       data-mentor-count={mentors.length}
-      className={`lna-motion-card group relative flex flex-col justify-between h-full w-full rounded-2xl bg-surface-card border shadow-xs overflow-hidden ${
+      className={`group relative flex flex-col justify-between h-full w-full rounded-[22px] bg-surface-base border overflow-hidden transition-[border-color,box-shadow] duration-200 ${
         isOpenForEnrollment
-          ? "border-border-default hover:border-primary"
-          : "border-border-subtle hover:border-border-strong"
+          ? "border-[#A7F9EC]/90 shadow-[0_0_16px_rgba(134,248,228,0.2),-8px_-8px_20px_rgba(255,255,255,0.96),8px_10px_24px_rgba(8,75,90,0.12)] hover:border-[#78F5E1] hover:shadow-[0_0_24px_rgba(120,245,225,0.34),-8px_-8px_20px_rgba(255,255,255,0.98),10px_12px_26px_rgba(8,75,90,0.16)]"
+          : "border-[#CBECE7]/85 shadow-[0_0_12px_rgba(134,248,228,0.14),-8px_-8px_20px_rgba(255,255,255,0.94),8px_10px_22px_rgba(8,75,90,0.09)] hover:border-[#78F5E1]/90 hover:shadow-[0_0_20px_rgba(120,245,225,0.26),-8px_-8px_20px_rgba(255,255,255,0.96),10px_12px_24px_rgba(8,75,90,0.13)]"
       }`}
     >
-      {/* Top Editorial Accent Strip */}
-      <div
-        aria-hidden="true"
-        className={`h-1.5 w-full shrink-0 transition-colors duration-200 ${
-          isOpenForEnrollment ? "bg-primary" : "bg-border-default group-hover:bg-primary"
-        }`}
-      />
-
       {/* Primary Accessible Card Link */}
       <Link
         href={courseHref}
         prefetch={false}
-        className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 cursor-pointer"
+        className="absolute inset-0 z-0 rounded-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 cursor-pointer"
         aria-label={`View ${course.title} details`}
       />
 
-      {/* Card Body */}
-      <div className="relative z-10 flex-1 flex flex-col p-6 pointer-events-none">
-        {/* Top Row: Category & Status Badge */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-primary">
+      {/* Top Editorial Header Stage with Geometric Shape Illustration */}
+      <div
+        className={`relative z-10 overflow-hidden p-6 sm:p-7 pointer-events-none border-b border-[#A7F9EC]/25 text-white ${
+          isOpenForEnrollment
+            ? "bg-gradient-to-br from-[#032931] via-[#064A57] to-[#04333C]"
+            : "bg-gradient-to-br from-[#0A4954] via-[#0E5E6C] to-[#073B44]"
+        }`}
+      >
+        {/* Architectural Geometric Shape Illustration */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-4 -top-4 h-36 w-36 opacity-25 transition-transform duration-500 ease-out group-hover:scale-110 group-hover:rotate-3 motion-reduce:transition-none"
+        >
+          {isOpenForEnrollment ? (
+            <svg viewBox="0 0 140 140" fill="none" className="h-full w-full">
+              <circle cx="88" cy="52" r="44" stroke="#A7F9EC" strokeWidth="1.5" strokeDasharray="4 4" />
+              <rect
+                x="52"
+                y="62"
+                width="16"
+                height="44"
+                rx="4"
+                fill="#A7F9EC"
+                fillOpacity="0.35"
+              />
+              <rect
+                x="76"
+                y="44"
+                width="16"
+                height="62"
+                rx="4"
+                fill="#FFC34A"
+                fillOpacity="0.65"
+              />
+              <rect
+                x="100"
+                y="26"
+                width="16"
+                height="80"
+                rx="4"
+                fill="#FFC34A"
+                fillOpacity="0.9"
+              />
+              <path
+                d="M44 58L78 34L114 18"
+                stroke="#FFC34A"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 140 140" fill="none" className="h-full w-full">
+              <circle cx="84" cy="56" r="42" stroke="#6EE7B7" strokeWidth="1.5" />
+              <circle cx="84" cy="56" r="28" stroke="#A7F9EC" strokeWidth="1.5" strokeDasharray="3 4" />
+              <path
+                d="M64 56L84 44L104 56L84 68L64 56Z"
+                fill="#6EE7B7"
+                fillOpacity="0.55"
+                stroke="#A7F9EC"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M72 64V80C72 84 77 88 84 88C91 88 96 84 96 80V64"
+                stroke="#A7F9EC"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+        </div>
+
+        {/* Top Row: Category, Status Badge & Editorial Index */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#A7F9EC]">
             {course.category}
           </span>
-          <Badge
-            variant={statusVariant}
-            dot
-            className="rounded-full normal-case tracking-normal px-2.5 py-1 text-xs"
-          >
-            {statusText}
-          </Badge>
+          <div className="flex items-center gap-3">
+            {isOpenForEnrollment ? (
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-gradient-to-r from-[#FFC34A] via-[#FFD875] to-[#F5B027] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#03242A] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_14px_rgba(255,195,74,0.32)]">
+                <Flame className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+                <span>{statusText}</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#042930]/85 border border-[#6EE7B7]/50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#A7F9EC] shadow-[inset_0_1px_0_rgba(167,249,236,0.15)]">
+                <Award className="h-3.5 w-3.5 shrink-0 text-[#6EE7B7]" strokeWidth={2} aria-hidden="true" />
+                <span>{statusText}</span>
+              </span>
+            )}
+            <span
+              className="text-[11px] font-bold tabular-nums tracking-[0.06em] text-[#A7F9EC]/75"
+              aria-hidden="true"
+            >
+              {isOpenForEnrollment ? "01" : "02"}
+            </span>
+          </div>
         </div>
 
         {/* Title & Subtitle */}
-        <h3 className="mt-3.5 text-xl sm:text-[22px] font-bold tracking-tight leading-snug text-text-primary group-hover:text-primary transition-colors">
+        <h3
+          className={`relative z-10 mt-4 text-2xl sm:text-[28px] font-sans font-bold tracking-[-0.038em] leading-[1.1] text-white transition-colors duration-200 ${
+            isOpenForEnrollment ? "group-hover:text-[#FFC34A]" : "group-hover:text-[#A7F9EC]"
+          }`}
+        >
           {course.title}
         </h3>
-        <p className="mt-1.5 text-sm text-text-secondary leading-relaxed">
+        <p className="relative z-10 mt-2 text-sm font-medium leading-relaxed text-[#C5E2E5]">
           {course.subtitle || course.summary}
         </p>
+      </div>
 
-        {/* Structured Metadata Pills */}
-        <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-text-primary">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-base border border-border-subtle">
-            <Calendar className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-            <span>{scheduleText}</span>
-          </span>
-
-          {!isCompleted && formattedStartDate && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-base border border-border-subtle">
-              <Clock className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-              <span>Starts {formattedStartDate}</span>
-            </span>
-          )}
-
-          <span
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-base border border-border-subtle max-w-full"
-            title={course.venue || batch?.venue}
-          >
-            <MapPin className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-            <span className="truncate">{compactVenue}</span>
-          </span>
+      {/* Structured Architectural Spec Grid (Neumorphic recessed cells) */}
+      <dl className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-2.5 px-6 pt-5 pb-1 text-xs pointer-events-none">
+        <div className="rounded-xl bg-surface-base px-3.5 py-2.5 border border-[#A7F9EC]/60 shadow-[inset_2px_2px_5px_rgba(8,75,90,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+          <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#526E77]">
+            Schedule
+          </dt>
+          <dd className="mt-1 font-bold text-[#172E35] leading-snug">{scheduleText}</dd>
         </div>
 
+        {!isCompleted && (startDateComingSoon || formattedStartDate) && (
+          <div className="rounded-xl bg-surface-base px-3.5 py-2.5 border border-[#A7F9EC]/60 shadow-[inset_2px_2px_5px_rgba(8,75,90,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+            <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#526E77]">
+              Intake
+            </dt>
+            <dd className="mt-1 font-bold text-[#086477] leading-snug">
+              {startDateComingSoon ? "Coming Soon" : `Starts ${formattedStartDate}`}
+            </dd>
+          </div>
+        )}
+
+        <div
+          className={`rounded-xl bg-surface-base px-3.5 py-2.5 border border-[#A7F9EC]/60 shadow-[inset_2px_2px_5px_rgba(8,75,90,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.9)] ${
+            !isCompleted && (startDateComingSoon || formattedStartDate)
+              ? "col-span-2 sm:col-span-1"
+              : "col-span-1"
+          }`}
+          title={course.venue || batch?.venue}
+        >
+          <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#526E77]">
+            Format
+          </dt>
+          <dd className="mt-1 font-bold text-[#172E35] truncate leading-snug">{compactVenue}</dd>
+        </div>
+      </dl>
+
+      {/* Card Body */}
+      <div className="relative z-10 flex-1 flex flex-col p-6 pointer-events-none">
         {/* Curriculum Outcomes */}
         {outcomes.length > 0 && (
-          <ul className="mt-5 space-y-2 text-xs sm:text-sm text-text-secondary">
+          <ul className="space-y-2.5 text-xs sm:text-sm text-[#3D5A62] font-medium">
             {outcomes.map((outcome, idx) => (
-              <li key={idx} className="flex items-start gap-2 leading-snug">
-                <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+              <li key={idx} className="flex items-start gap-2.5 leading-snug">
+                <span
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E0F5F2] text-[#086477] mt-0.5"
+                  aria-hidden="true"
+                >
+                  <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                </span>
                 <span>{outcome}</span>
               </li>
             ))}
@@ -262,28 +359,32 @@ export function CourseCard({
       </div>
 
       {/* Bottom Action Footer */}
-      <div className="relative z-10 px-6 py-4 bg-surface-base border-t border-border-subtle flex items-center justify-between gap-4 pointer-events-none">
+      <div className="relative z-10 px-6 py-4 bg-surface-base border-t border-[#D8EFEA] flex items-center justify-between gap-4 pointer-events-none">
         <div>
           {isCompleted ? (
             <>
-              <span className="block text-xs text-text-secondary">Cohort Milestone</span>
-              <span className="text-base font-bold tracking-tight text-text-primary">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#526E77]">
+                Batch Milestone
+              </span>
+              <span className="text-base font-extrabold tracking-tight text-[#172E35]">
                 {batch?.enrolledCount
-                  ? `${batch.enrolledCount} Graduates · Cohort ${batch.batchNumber}`
-                  : "Completed Cohort"}
+                  ? `${batch.enrolledCount} Graduates · Batch ${batch.batchNumber}`
+                  : "Completed Batch"}
               </span>
             </>
           ) : effectiveFeePoisha !== undefined ? (
             <>
-              <span className="block text-xs text-text-secondary">Program Fee</span>
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#526E77]">
+                Program Fee
+              </span>
               <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold tracking-tight text-text-primary">
+                <span className="text-2xl font-extrabold tracking-tight text-[#086477]">
                   {effectiveFeePoisha === 0
                     ? "Free"
                     : formatPoishaToBDT(effectiveFeePoisha).replace("৳", "BDT ")}
                 </span>
                 {hasDiscount && feePoisha !== undefined && (
-                  <span className="text-xs line-through text-text-secondary">
+                  <span className="text-xs line-through text-[#526E77]">
                     {formatPoishaToBDT(feePoisha).replace("৳", "BDT ")}
                   </span>
                 )}
@@ -291,8 +392,10 @@ export function CourseCard({
             </>
           ) : (
             <>
-              <span className="block text-xs text-text-secondary">Program Fee</span>
-              <span className="text-base font-bold tracking-tight text-text-primary">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#526E77]">
+                Program Fee
+              </span>
+              <span className="text-base font-extrabold tracking-tight text-[#172E35]">
                 Details Inside
               </span>
             </>
@@ -301,15 +404,15 @@ export function CourseCard({
 
         <span
           aria-hidden="true"
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors shrink-0 ${
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 shrink-0 ${
             isCompleted
-              ? "bg-surface-card border border-border-default text-text-primary group-hover:border-primary group-hover:text-primary"
-              : "bg-primary text-text-inverse group-hover:bg-primary-600 shadow-xs"
+              ? "bg-surface-base border border-[#A7F9EC]/95 text-[#086477] shadow-[0_0_12px_rgba(134,248,228,0.24),-4px_-4px_10px_rgba(255,255,255,0.95),4px_4px_12px_rgba(8,75,90,0.12)] group-hover:border-[#78F5E1] group-hover:shadow-[0_0_18px_rgba(120,245,225,0.38),-5px_-5px_12px_rgba(255,255,255,0.98),6px_6px_14px_rgba(8,75,90,0.16)]"
+              : "bg-[#086477] text-white shadow-[-4px_-4px_10px_rgba(255,255,255,0.85),5px_5px_14px_rgba(8,75,90,0.28),inset_0_1px_0_rgba(255,255,255,0.22)] group-hover:bg-[#06505F] group-hover:shadow-[-5px_-5px_12px_rgba(255,255,255,0.9),7px_7px_18px_rgba(8,75,90,0.36),inset_0_1px_0_rgba(255,255,255,0.26)]"
           }`}
         >
           <span>{isCompleted ? "Program Story" : "Explore Program"}</span>
           <ArrowRight
-            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
+            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
             strokeWidth={2}
           />
         </span>

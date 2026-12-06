@@ -119,15 +119,15 @@ export function EventsSection({ events }: EventsSectionProps) {
                 </div>
 
                 <p className="text-xs sm:text-sm text-accent-100/80 leading-relaxed">
-                  Participation in masterclasses is organized by corporate nomination and cohort
+                  Participation in masterclasses is organized by corporate nomination and batch
                   enrollment. To attend upcoming boardroom sessions, explore our executive course
-                  cohorts.
+                  batches.
                 </p>
 
                 <div className="pt-2">
                   <Link href="/courses">
                     <Button variant="primary" size="md" className="group shadow-xs">
-                      <span>Explore Executive Cohorts</span>
+                      <span>Explore Executive Batches</span>
                       <ArrowRight className="ml-1.5 h-4 w-4 transition-transform group-hover:translate-x-1" />
                     </Button>
                   </Link>

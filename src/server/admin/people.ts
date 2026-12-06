@@ -195,7 +195,7 @@ export async function listPastBatchOptions(courseId: string) {
       .range(offset, offset + 499);
     const parsed = shape.safeParse(data);
     if (error || !parsed.success)
-      throw new AppError("Unable to load past cohorts.", "ADMIN_CATALOG_UNAVAILABLE", 503);
+      throw new AppError("Unable to load past batches.", "ADMIN_CATALOG_UNAVAILABLE", 503);
     rows.push(...parsed.data);
     if (parsed.data.length < 500) return rows;
   }

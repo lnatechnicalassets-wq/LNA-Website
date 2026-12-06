@@ -1672,7 +1672,7 @@ export async function getEnrollmentOutcomeSummaryByToken(
     outcome: derivedOutcome,
     applicationReference: String(row.public_ref),
     courseTitle: courseRel?.title ?? "Lead Nation Academy Program",
-    batchName: batchRel?.name ?? "Cohort",
+    batchName: batchRel?.name ?? "Batch",
     payablePoisha: parseSafeIntegerPoisha(row.payable_poisha),
     paymentMethod: row.payment_method as EnrollmentOutcomeSummary["paymentMethod"],
     status: dbStatus,
@@ -1750,7 +1750,7 @@ export async function lookupEnrollmentStatus(
     fullName: String(row.full_name),
     university,
     courseTitle: courseRel?.title ?? "Lead Nation Academy Program",
-    batchName: batchRel?.name ?? "Cohort",
+    batchName: batchRel?.name ?? "Batch",
     paymentMethod: row.payment_method as SafeStatusLookupResult["paymentMethod"],
     status: mapDbStatusToPublicStatus(String(row.status)),
   });

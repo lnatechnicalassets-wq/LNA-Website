@@ -72,8 +72,8 @@ const messages = {
   reportsTitle: "Reports",
   reportsDescription: "Program enrollment and collection summaries.",
   reportsScheduledNotice:
-    "Enrollment totals and downloadable exports are planned here. View current cohorts in Courses.",
-  reportsScheduledAction: "View open cohorts in Courses",
+    "Enrollment totals and downloadable exports are planned here. View current batches in Courses.",
+  reportsScheduledAction: "View open batches in Courses",
   websiteTitle: "Website",
   websiteDescription: "Public site content and mentor profiles.",
   websiteScheduledNotice:

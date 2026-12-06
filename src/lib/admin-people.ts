@@ -141,16 +141,16 @@ export const peopleCopy = {
   completionOptional: "Optional. Use this for a course the student has already completed.",
   chooseCourse: "Select a completed course",
   course: "Course",
-  cohort: "Cohort",
+  cohort: "Batch",
   courseNone: "No course selected",
-  cohortNone: "Cohort unknown or unlisted",
+  cohortNone: "Batch unknown or unlisted",
   completedOn: "Completion date",
   failed: "The profile could not be saved.",
   invalid: "Check the fields and try again.",
   stale: "This profile changed. Close the form and refresh before editing.",
   duplicate:
     "A student profile already uses this email and phone combination. Find that profile to add course history.",
-  recorded: "This course and cohort are already recorded.",
+  recorded: "This course and batch are already recorded.",
   saved: "Profile saved.",
   previous: "Previous",
   next: "Next",
@@ -159,7 +159,7 @@ export const peopleCopy = {
   assigned: "Assigned",
   inherited: "Course mentor",
   removeMentor: "Remove mentor",
-  addToBatch: "Add to cohort",
+  addToBatch: "Add to batch",
   addPrompt: (name: string, course: string, batch: string) =>
     `Add ${name} as a mentor for ${course}, ${batch}?`,
   removePrompt: (name: string, course: string, batch: string) =>

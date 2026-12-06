@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Users } from "lucide-react";
 import type { Review, IrgpData } from "@/lib/content";
 import { IrgpOverviewCard } from "./irgp-overview-card";
 import { IrgpGallery } from "./irgp-gallery";
@@ -99,28 +98,20 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
       aria-labelledby="reviews-heading"
       className="relative py-16 sm:py-24 lg:py-28 bg-[#F6FAFA] overflow-hidden scroll-mt-20 sm:scroll-mt-24"
     >
-      {/* Background Ambience: Subtle Soft Teal Gradients matching approved design */}
-      <div
-        className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-teal-100/35 via-teal-50/20 to-transparent rounded-full blur-3xl pointer-events-none -mr-40 -mt-40"
-        aria-hidden="true"
-      />
-      <div
-        className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-gradient-to-tr from-teal-100/25 via-teal-50/15 to-transparent rounded-full blur-3xl pointer-events-none -ml-40 -mb-40"
-        aria-hidden="true"
-      />
+      {/* Background Ambience removed for clean Swiss-editorial surface */}
 
       <div className="relative lna-content">
-        {/* Section Header: Eyebrow + Serif Heading with Curved Underline + Description */}
+        {/* Section Header: Swiss Editorial Eyebrow + Serif Heading with Curved Underline + Description */}
         <div
           className={`mb-8 sm:mb-12 transition-all duration-700 ease-out ${
             hasEntered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
           }`}
         >
-          {/* Eyebrow Pill */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-100 text-[#086477] text-xs font-bold tracking-wider uppercase font-sans mb-3.5 shadow-2xs">
-            <Users className="w-3.5 h-3.5 text-[#086477]" />
+          {/* Editorial Eyebrow */}
+          <p className="inline-flex items-center gap-2.5 text-xs font-bold tracking-[0.16em] uppercase text-[#086477] font-sans mb-3">
+            <span className="inline-block w-6 h-px bg-current" aria-hidden="true" />
             <span>Our Impact</span>
-          </div>
+          </p>
 
           {/* Main Heading with Aqua Curved Underline */}
           <h2

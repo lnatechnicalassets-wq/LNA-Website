@@ -51,7 +51,7 @@ const mockBatch: Batch = {
   id: "batch-da-01",
   courseId: "data-analytics",
   batchNumber: 1,
-  name: "Cohort 01",
+  name: "Batch 01",
   startDate: "2026-11-28",
   endDate: "2027-01-23",
   scheduleDescription: "16 Sessions (1.5h each)",
@@ -97,7 +97,7 @@ describe("CourseCard - Editorial Split Architecture", () => {
 
     expect(screen.getByText("Data Analytics & Business Intelligence")).toBeDefined();
     expect(screen.getByText(/skill development/i)).toBeDefined();
-    expect(screen.getByText("Open · Cohort 1")).toBeDefined();
+    expect(screen.getByText("Applications Open · Batch 1")).toBeDefined();
     expect(screen.queryByText(/seats left/i)).toBeNull();
     expect(screen.getByText("16 Sessions (1.5h each)")).toBeDefined();
     expect(screen.getByText("Starts Nov 28, 2026")).toBeDefined();
@@ -136,7 +136,27 @@ describe("CourseCard - Editorial Split Architecture", () => {
     expect(screen.getByText("Free")).toBeDefined();
   });
 
-  it("renders completed cohort milestone and Program Story CTA for completed batches", () => {
+  it("renders Coming Soon instead of a start date for MTO Batch 1", () => {
+    const mtoCourse: Course = {
+      ...mockCourse,
+      id: "mto-readiness",
+      title: "MTO Readiness Program",
+    };
+    const mtoBatch: Batch = {
+      ...mockBatch,
+      id: "batch-mto-2026-01",
+      courseId: "mto-readiness",
+      batchNumber: 1,
+      startDate: "2026-12-01",
+    };
+
+    render(<CourseCard course={mtoCourse} batch={mtoBatch} mentors={makeMockMentors(2)} />);
+
+    expect(screen.getByText("Coming Soon")).toBeDefined();
+    expect(screen.queryByText(/Starts Dec 1, 2026/i)).toBeNull();
+  });
+
+  it("renders completed batch milestone and Program Story CTA for completed batches", () => {
     const completedBatch: Batch = {
       ...mockBatch,
       enrolledCount: 40,
@@ -147,8 +167,8 @@ describe("CourseCard - Editorial Split Architecture", () => {
 
     render(<CourseCard course={mockCourse} batch={completedBatch} mentors={makeMockMentors(4)} />);
 
-    expect(screen.getByText("Completed · Cohort 1")).toBeDefined();
-    expect(screen.getByText("40 Graduates · Cohort 1")).toBeDefined();
+    expect(screen.getByText("Completed · Batch 1")).toBeDefined();
+    expect(screen.getByText("40 Graduates · Batch 1")).toBeDefined();
     expect(screen.getByText("Program Story")).toBeDefined();
     expect(screen.queryByText("Program Fee")).toBeNull();
   });
@@ -203,18 +223,29 @@ describe("CourseCard - Editorial Split Architecture", () => {
 });
 
 describe("CoursesSection", () => {
-  it("renders aligned section header, open cohort summary badge, and course grid", () => {
+  it("renders aligned section header, open batch summary badge, and course grid", () => {
     const mentors = makeMockMentors(3);
-    render(<CoursesSection courses={[mockCourse]} batches={[mockBatch]} mentors={mentors} />);
+    const { rerender } = render(
+      <CoursesSection courses={[mockCourse]} batches={[mockBatch]} mentors={mentors} />
+    );
 
     expect(screen.getByRole("heading", { level: 2, name: /courses & programs/i })).toBeDefined();
-    expect(screen.getByText("1 Open Cohort · Offline")).toBeDefined();
+    expect(screen.getByText("1 Offline Batch · Upcoming")).toBeDefined();
     expect(screen.getByText("Data Analytics & Business Intelligence")).toBeDefined();
+
+    rerender(
+      <CoursesSection
+        courses={[{ ...mockCourse, venue: "Online" }]}
+        batches={[{ ...mockBatch, venue: "Online" }]}
+        mentors={mentors}
+      />
+    );
+    expect(screen.getByText("1 Online Batch · Upcoming")).toBeDefined();
   });
 
   it("renders clean empty state when no courses qualify", () => {
     render(<CoursesSection courses={[]} batches={[]} mentors={[]} />);
 
-    expect(screen.getByText("No cohorts currently open for enrollment.")).toBeDefined();
+    expect(screen.getByText("No batches currently open for enrollment.")).toBeDefined();
   });
 });

@@ -135,7 +135,7 @@ describe("Staff catalog", () => {
     const { from, query } = mockCatalog([
       {
         id: "batch-1",
-        name: "Cohort 1",
+        name: "Batch 1",
         venue: "Dhaka",
         start_date: "2026-11-23",
         end_date: "2026-11-24",
@@ -152,14 +152,14 @@ describe("Staff catalog", () => {
     expect(from).toHaveBeenCalledWith("batches");
     expect(query.eq).not.toHaveBeenCalled();
     expect(query.range).toHaveBeenCalledWith(0, 20);
-    expect(screen.getByRole("heading", { name: "Cohort 1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Batch 1" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "Example course" })).toBeTruthy();
     expect(screen.getByText("30")).toBeTruthy();
     expect(screen.getByText("৳1,000")).toBeTruthy();
     expect(screen.getByText("৳800.50")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "View batch card · Cohort 1" }));
-    const dialog = screen.getByRole("dialog", { name: "Cohort 1" });
+    fireEvent.click(screen.getByRole("button", { name: "View batch card · Batch 1" }));
+    const dialog = screen.getByRole("dialog", { name: "Batch 1" });
     expect(within(dialog).getByText("Example course")).toBeTruthy();
     expect(within(dialog).getByText("৳800.50")).toBeTruthy();
   });
@@ -167,7 +167,7 @@ describe("Staff catalog", () => {
   it("filters batches by their selected course and links a past batch to its confirmed roster", async () => {
     const record = {
       id: batchId,
-      name: "Cohort 1",
+      name: "Batch 1",
       venue: "Dhaka",
       start_date: "2026-10-01",
       end_date: "2026-10-02",

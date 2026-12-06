@@ -40,20 +40,20 @@ export default function RefundPolicyPage() {
               1. Seat Holds &amp; Capacity
             </h2>
             <p>
-              Due to limited cohort capacity for our in-person executive sessions in Dhaka, seat
+              Due to limited batch capacity for our in-person executive sessions in Dhaka, seat
               allocations are reserved strictly upon confirmed fee payment.
             </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#172E35]">
-              2. Cancellation Before Cohort Commencement
+              2. Cancellation Before Batch Commencement
             </h2>
             <p>
-              Applicants may request a full refund or cohort transfer up to 7 calendar days prior to
+              Applicants may request a full refund or batch transfer up to 7 calendar days prior to
               the first scheduled offline session. Cancellations requested between 3 to 6 days prior
               to commencement are eligible for a 75% refund or a one-time fee credit toward the
-              subsequent cohort.
+              subsequent batch.
             </p>
           </section>
 
@@ -62,8 +62,8 @@ export default function RefundPolicyPage() {
               3. Non-Refundable Period
             </h2>
             <p>
-              Once cohort classes begin and session materials are distributed, tuition fees become
-              non-refundable to maintain mentor and cohort scheduling integrity.
+              Once batch classes begin and session materials are distributed, tuition fees become
+              non-refundable to maintain mentor and batch scheduling integrity.
             </p>
           </section>
 

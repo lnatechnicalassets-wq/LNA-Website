@@ -31,7 +31,7 @@ const copy = {
 };
 
 const mentorLink = z.object({ slug: z.string() });
-const cohortDetails = z.object({
+const batchDetails = z.object({
   enrollment_closes_at: z.string().nullable(),
   batch_mentors: z.array(
     z.object({
@@ -68,7 +68,7 @@ export async function getMtoHeroCourse(
   let mentorIds = course.mentorIds;
   let deadline: string | null = liveBatch?.enrollmentClosesAt ?? null;
 
-  // The public catalog already contains the cohort roster and deadline.
+  // The public catalog already contains the batch roster and deadline.
   // Keep the compatibility lookup only for callers without the embedded roster.
   if (liveBatch?.batchMentorIds !== undefined) {
     if (liveBatch.batchMentorIds.length > 0) mentorIds = liveBatch.batchMentorIds;
@@ -79,7 +79,7 @@ export async function getMtoHeroCourse(
       .eq("slug", liveBatch.id)
       .is("archived_at", null)
       .maybeSingle();
-    const details = cohortDetails.safeParse(data);
+    const details = batchDetails.safeParse(data);
     if (!error && details.success) {
       deadline = details.data.enrollment_closes_at;
       if (details.data.batch_mentors.length > 0) {

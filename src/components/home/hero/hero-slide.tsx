@@ -142,13 +142,9 @@ export function HeroSlide({
                   Lead Nation Academy
                 </span>
 
-                <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase bg-[#0C3D47]/90 text-[#86D4DC] border border-[#175A67] mt-2 sm:mt-2.5 shadow-2xs backdrop-blur-xs select-none">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse"
-                    aria-hidden="true"
-                  />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-[10px] sm:text-xs font-bold tracking-[0.08em] uppercase bg-[#0C3D47]/90 text-[#A7F9EC] border border-[#A7F9EC]/30 mt-2 sm:mt-2.5 shadow-2xs backdrop-blur-xs select-none">
                   <span className="sr-only">FEATURED PROGRAM</span>
-                  <span>Cohort 1 · Admissions Open</span>
+                  <span>Batch 1 · Admissions Open</span>
                 </div>
 
                 <h1 className="text-2xl sm:text-3xl lg:text-[28px] xl:text-[32px] font-serif font-bold tracking-tight text-white leading-[1.1] mt-3 sm:mt-3.5">
@@ -254,8 +250,8 @@ export function HeroSlide({
                 <div className="sr-only">
                   <span>MTO PROGRAM FACULTY</span>
                   <h3>Learn From Industry Leaders</h3>
-                  <span>Class Starts From</span>
-                  <span>December 1, 2026</span>
+                  <span>Class Schedule</span>
+                  <span>Coming Soon</span>
                 </div>
               </div>
 
@@ -344,8 +340,7 @@ export function HeroSlide({
                   Lead Nation Academy
                 </span>
 
-                <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase bg-[#0C3D47]/90 text-[#86D4DC] border border-[#175A67] mt-2 sm:mt-2.5 shadow-2xs backdrop-blur-xs select-none">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-[10px] sm:text-xs font-bold tracking-[0.08em] uppercase bg-[#0C3D47]/90 text-[#A7F9EC] border border-[#A7F9EC]/30 mt-2 sm:mt-2.5 shadow-2xs backdrop-blur-xs select-none">
                   <span className="sr-only">IRGP</span>
                   <span>Completed program · IRGP</span>
                 </div>

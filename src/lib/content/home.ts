@@ -117,7 +117,7 @@ export const ReviewSchema = z.object({
   author: z.string().min(2),
   designation: z.string().min(2),
   company: z.string().optional().default(""),
-  cohort: z.string().optional().default(""),
+  batch: z.string().optional().default(""),
   program: z.string().optional(),
   portraitSrc: z.string().optional(),
   rating: z.number().min(1).max(5).optional(),

@@ -67,9 +67,9 @@ describe("W2A-T03 shared admin UI patterns & return path validation", () => {
         />
         <AdminDataTable
           caption="Batch records"
-          rows={[{ id: "row-1", name: "Cohort 1" }]}
+          rows={[{ id: "row-1", name: "Batch 1" }]}
           getRowKey={(r) => r.id}
-          columns={[{ key: "name", header: "Cohort", cell: (r) => r.name }]}
+          columns={[{ key: "name", header: "Batch", cell: (r) => r.name }]}
           mobileCard={(r) => <span>Mobile {r.name}</span>}
         />
       </div>
@@ -88,7 +88,7 @@ describe("W2A-T03 shared admin UI patterns & return path validation", () => {
       adminPaths.courses
     );
     expect(screen.getByRole("table")).toBeDefined();
-    expect(screen.getByText("Mobile Cohort 1")).toBeDefined();
+    expect(screen.getByText("Mobile Batch 1")).toBeDefined();
   });
 
   it("guards consequential confirm dialogs against blank reasons and duplicate clicks", async () => {
@@ -106,7 +106,7 @@ describe("W2A-T03 shared admin UI patterns & return path validation", () => {
         open
         onOpenChange={onOpenChange}
         title="Confirm archive"
-        description="Archiving hides this cohort from public pages."
+        description="Archiving hides this batch from public pages."
         consequenceSummary="Existing enrollments stay untouched."
         confirmLabel="Confirm action"
         requireReason

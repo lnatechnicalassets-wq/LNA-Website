@@ -51,7 +51,7 @@ export function CourseDetailsModal({
                   : "bg-white/20 text-white border border-white/30"
               }`}
             >
-              {isCompleted ? "Completed Cohort" : "Upcoming Cohort"}
+              {isCompleted ? "Completed Batch" : "Upcoming Batch"}
             </span>
           </div>
 
@@ -182,7 +182,7 @@ export function CourseDetailsModal({
         <div className="p-4 sm:p-6 bg-[#F6FAFA] border-t border-[#E5ECEE] flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-[#526E77]">
             {isCompleted ? (
-              <span>This cohort concluded successfully. Review our active programs.</span>
+              <span>This batch concluded successfully. Review our active programs.</span>
             ) : (
               <span>In-person offline sessions in Dhaka. Venue confirmed upon admission.</span>
             )}

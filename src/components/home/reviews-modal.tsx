@@ -63,9 +63,9 @@ export function ReviewsModal({ isOpen, onOpenChange, reviews }: ReviewsModalProp
                 </blockquote>
 
                 {/* Program badge */}
-                {(rev.program || rev.cohort) && (
+                {(rev.program || rev.batch) && (
                   <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0F2F1] text-[#086477] mb-4">
-                    {rev.program || rev.cohort}
+                    {rev.program || rev.batch}
                   </span>
                 )}
               </div>

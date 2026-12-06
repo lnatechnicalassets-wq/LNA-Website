@@ -14,7 +14,7 @@ const mockReviews: Review[] = [
     designation: "IRGP Participant",
     company: "Apex Footwear",
     program: "Industry Readiness Graduate Program (IRGP)",
-    cohort: "Cohort 1",
+    batch: "Batch 1",
     portraitSrc: "/images/learner-farzana.jpg",
     rating: 4.8,
     order: 1,
@@ -35,7 +35,7 @@ const mockReviews: Review[] = [
     designation: "Management Trainee",
     company: "City Bank",
     program: "MTO Readiness Program",
-    cohort: "MTO Cohort 04",
+    batch: "MTO Batch 04",
     portraitSrc: "/images/learner-nusrat.jpg",
     rating: 5,
     order: 2,
@@ -56,7 +56,7 @@ const mockReviews: Review[] = [
     designation: "Product Operations Analyst",
     company: "Pathao",
     program: "Product & Growth Masterclass",
-    cohort: "Product Cohort 02",
+    batch: "Product Batch 02",
     portraitSrc: "/images/learner-tanvir.jpg",
     rating: 4.9,
     order: 3,
@@ -97,7 +97,7 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     expect(screen.getByText("FEATURED SUCCESS STORY")).toBeDefined();
     expect(screen.getByText("Completed Program")).toBeDefined();
     expect(screen.getByText("Industry Readiness Graduate Program (IRGP)")).toBeDefined();
-    expect(screen.getAllByText(/Cohort 1/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Batch 1/i).length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByRole("button", {
         name: /Explore details of Industry Readiness Graduate Program/i,
@@ -120,8 +120,8 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     // Outcomes Strip with honest informational states (no unverified numbers)
     expect(screen.getByLabelText("IRGP Program Outcomes")).toBeDefined();
     expect(screen.getByText("IRGP PROGRAM OUTCOMES")).toBeDefined();
-    expect(screen.getByText("Cohort Status")).toBeDefined();
-    expect(screen.getByText("Inaugural Cohort")).toBeDefined();
+    expect(screen.getByText("Batch Status")).toBeDefined();
+    expect(screen.getByText("Inaugural Batch")).toBeDefined();
     expect(screen.getByText("Career Tracking")).toBeDefined();
     expect(screen.getByText("Audit in Progress")).toBeDefined();
     expect(screen.getByText("Program Evaluation")).toBeDefined();

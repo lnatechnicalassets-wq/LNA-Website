@@ -202,7 +202,7 @@ export function ReviewsCarousel({
         {/* Rating indicator */}
         {currentReview.rating && (
           <div
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200/60 text-xs sm:text-sm font-bold shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-50/90 text-amber-950 border border-amber-300/60 text-xs sm:text-sm font-extrabold tabular-nums shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
             aria-label={`Rating: ${currentReview.rating} out of 5 stars`}
           >
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
@@ -233,10 +233,10 @@ export function ReviewsCarousel({
                 {currentReview.designation}
                 {currentReview.company ? ` • ${currentReview.company}` : ""}
               </span>
-              {(currentReview.cohort || currentReview.program) && (
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0F2F1] text-[#086477]">
-                  {currentReview.cohort ? `${currentReview.cohort}` : ""}
-                  {currentReview.cohort && currentReview.program ? " • " : ""}
+              {(currentReview.batch || currentReview.program) && (
+                <span className="inline-block px-2.5 py-0.5 rounded-md border border-[#A7F9EC]/80 bg-surface-base text-[11px] font-semibold text-[#086477]">
+                  {currentReview.batch ? `${currentReview.batch}` : ""}
+                  {currentReview.batch && currentReview.program ? " • " : ""}
                   {currentReview.program || ""}
                 </span>
               )}

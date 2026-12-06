@@ -4,11 +4,11 @@
     "badge": "FEATURED SUCCESS STORY",
     "status": "Completed Program",
     "title": "Industry Readiness Graduate Program (IRGP)",
-    "cohort": "Cohort 1",
+    "batch": "Batch 1",
     "period": "Jan – Mar 2025",
     "description": "A focused, hands-on program that helps early-career talent build practical skills, professional confidence, and workplace readiness.",
     "ctaText": "Explore the IRGP Story",
-    "modalOverview": "The Industry Readiness Graduate Program (IRGP) was developed by Lead Nation Academy as an immersive, industry-guided transition bridge for ambitious university graduates and early-career talent in Bangladesh. Over an intensive multi-week cohort curriculum, participants engaged in real-world business challenges, executive mentorship dialogues, and rigorous professional communication training designed to replicate corporate boardroom expectations.",
+    "modalOverview": "The Industry Readiness Graduate Program (IRGP) was developed by Lead Nation Academy as an immersive, industry-guided transition bridge for ambitious university graduates and early-career talent in Bangladesh. Over an intensive multi-week batch curriculum, participants engaged in real-world business challenges, executive mentorship dialogues, and rigorous professional communication training designed to replicate corporate boardroom expectations.",
     "objectives": [
       "Bridge the gap between academic foundation and modern enterprise workplace readiness",
       "Develop high-impact analytical problem-solving and structured business communication skills",
@@ -25,7 +25,7 @@
       {
         "id": "act-2",
         "title": "Collaborative Team Projects",
-        "description": "Small cohort syndicates tackling enterprise business case studies, developing strategy decks, and presenting findings under simulated deadlines.",
+        "description": "Small batch syndicates tackling enterprise business case studies, developing strategy decks, and presenting findings under simulated deadlines.",
         "icon": "Users"
       },
       {
@@ -37,7 +37,7 @@
       {
         "id": "act-4",
         "title": "Capstone & Program Milestone",
-        "description": "Final project presentations evaluated by industry juries, culminating in formal cohort completion and verified graduation credentials.",
+        "description": "Final project presentations evaluated by industry juries, culminating in formal batch completion and verified graduation credentials.",
         "icon": "Award"
       }
     ],
@@ -121,22 +121,22 @@
   ],
   "outcomes": {
     "heading": "IRGP PROGRAM OUTCOMES",
-    "subheading": "Verified status from our completed IRGP (Cohort 1)",
+    "subheading": "Verified status from our completed IRGP (Batch 1)",
     "disclaimer": "Program documentation verified • Quantitative career placement audit in progress by Lead Nation Academy.",
     "metrics": [
       {
-        "id": "outcome-cohort",
-        "label": "Cohort Status",
-        "statusText": "Inaugural Cohort",
+        "id": "outcome-batch",
+        "label": "Batch Status",
+        "statusText": "Inaugural Batch",
         "statusType": "informational",
-        "tooltip": "Inaugural graduate cohort completed under executive curriculum guidelines. Official participant registry count is undergoing formal audit.",
+        "tooltip": "Inaugural graduate batch completed under executive curriculum guidelines. Official participant registry count is undergoing formal audit.",
         "icon": "GraduationCap",
         "isVerified": false,
         "published": true,
         "provenance": {
           "class": "B",
           "verified": false,
-          "source": "LNA Academic Registry (Inaugural Cohort Status)",
+          "source": "LNA Academic Registry (Inaugural Batch Status)",
           "verifiedBy": null,
           "verifiedOn": null
         }

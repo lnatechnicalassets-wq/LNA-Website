@@ -26,23 +26,23 @@ const candidate = {
   name: "Candidate Mentor",
 };
 
-describe("Cohort mentor cards", () => {
-  it("shows the target cohort, cancels safely, and confirms while keeping the inherited roster", async () => {
+describe("Batch mentor cards", () => {
+  it("shows the target batch, cancels safely, and confirms while keeping the inherited roster", async () => {
     const save = vi.fn().mockResolvedValue({ success: true });
     render(
       <BatchMentorForm
         roster={{ options: [existing, candidate], selectedIds: [], inheritedIds: [existing.id] }}
         courseTitle="Example Course"
-        batchName="Cohort Two"
+        batchName="Batch Two"
         save={save}
       />
     );
 
-    const add = screen.getByRole("button", { name: "Add to cohort Candidate Mentor" });
+    const add = screen.getByRole("button", { name: "Add to batch Candidate Mentor" });
     fireEvent.click(add);
-    const dialog = screen.getByRole("dialog", { name: "Add to cohort" });
+    const dialog = screen.getByRole("dialog", { name: "Add to batch" });
     expect(
-      within(dialog).getByText("Add Candidate Mentor as a mentor for Example Course, Cohort Two?")
+      within(dialog).getByText("Add Candidate Mentor as a mentor for Example Course, Batch Two?")
     ).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(save).not.toHaveBeenCalled();

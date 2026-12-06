@@ -32,7 +32,7 @@ describe("Input Primitive (WCAG 2.2 AA Accessibility)", () => {
     render(<Input label="Notes" onChange={handleChange} />);
     const input = screen.getByLabelText(/Notes/i);
 
-    fireEvent.change(input, { target: { value: "Cohort 2026" } });
+    fireEvent.change(input, { target: { value: "Batch 2026" } });
     expect(handleChange).toHaveBeenCalled();
   });
 
