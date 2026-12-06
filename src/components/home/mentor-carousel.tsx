@@ -1,12 +1,31 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Mentor } from "@/lib/content";
 import { MentorDisplayCard } from "./mentor-display-card";
 import { useMentorQuickView } from "./mentor-quick-view-context";
+import styles from "./mentor-showcase.module.css";
 
 const DEFAULT_AUTOPLAY_INTERVAL_MS = 5000;
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeToMotionPreference(listener: () => void) {
+  const query = window.matchMedia?.(reducedMotionQuery);
+  query?.addEventListener?.("change", listener);
+  return () => query?.removeEventListener?.("change", listener);
+}
+
+function prefersReducedMotionNow() {
+  return window.matchMedia?.(reducedMotionQuery).matches ?? false;
+}
 
 export interface MentorCarouselProps {
   mentors: Mentor[];
@@ -49,6 +68,7 @@ export function MentorCarousel({
   const { openQuickView, setFloatingMentor, isQuickViewOpen } = useMentorQuickView();
 
   const total = mentors.length;
+  const dotPage = Math.floor(activeIndex / 5) * 5;
   const activeMentor = mentors[activeIndex] || mentors[0];
 
   // Reset activeIndex whenever mentors list changes (filtering/search/sort)
@@ -75,11 +95,11 @@ export function MentorCarousel({
     };
   }, []);
 
-  // Check prefers-reduced-motion
-  const prefersReducedMotion = useMemo(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }, []);
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeToMotionPreference,
+    prefersReducedMotionNow,
+    () => false
+  );
 
   // IntersectionObserver to trigger initial reveal and manage autoplay visibility
   useEffect(() => {
@@ -315,7 +335,7 @@ export function MentorCarousel({
           setIsKeyboardFocused(false);
         }
       }}
-      className="relative w-full max-w-full outline-hidden select-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-4 focus-visible:ring-offset-[#086477] rounded-3xl"
+      className={styles.deck}
     >
       {/* Accessible screen-reader live announcement for carousel movement / state */}
       <div className="sr-only" aria-live="polite">
@@ -326,10 +346,7 @@ export function MentorCarousel({
             : `Showing mentor ${activeIndex + 1} of ${total}: ${activeMentor?.name}`}
       </div>
       {/* 1. Symmetrical 5-Card Layered 3D Carousel Deck */}
-      <div
-        style={{ isolation: "isolate", containerType: "inline-size" }}
-        className="relative h-[420px] sm:h-[440px] xl:h-[460px] w-full flex items-center justify-center overflow-hidden"
-      >
+      <div className={styles.deckStage} data-reveal={revealState}>
         {mentors.map((mentor, index) => {
           const slot = getSlot(index);
           const isActive = slot === 0;
@@ -360,6 +377,7 @@ export function MentorCarousel({
           return (
             <div
               key={mentor.id}
+              data-slot={slot}
               data-testid="mentor-card"
               data-mentor-id={mentor.id}
               role="group"
@@ -381,7 +399,7 @@ export function MentorCarousel({
                 transform: transformStyle,
                 zIndex,
               }}
-              className={`absolute top-2 w-[230px] sm:w-[248px] xl:w-[260px] h-[400px] sm:h-[420px] xl:h-[440px] rounded-3xl overflow-hidden cursor-pointer bg-[#FAF9F6] border border-white/70 shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] ${visibilityClass} ${shadowClass}`}
+              className={`${styles.deckCard} ${visibilityClass} ${shadowClass}`}
             >
               <MentorDisplayCard
                 mentor={mentor}
@@ -397,7 +415,7 @@ export function MentorCarousel({
       </div>
 
       {/* 2. Controls & Position Counter (Clean, Minimal, No Pause Button) */}
-      <div className="flex items-center justify-center gap-3 sm:gap-4 mt-6">
+      <div className={styles.deckControls}>
         {/* Previous Button */}
         <button
           type="button"
@@ -405,28 +423,27 @@ export function MentorCarousel({
           onMouseEnter={() => setIsHoveringControl(true)}
           onMouseLeave={() => setIsHoveringControl(false)}
           aria-label="Previous mentor"
-          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-white/35 text-white/90 hover:text-white hover:border-white hover:bg-white/10 flex items-center justify-center transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+          className={styles.deckArrow}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
 
         {/* 5 Indicator Dots */}
-        <div className="flex items-center gap-1.5" role="tablist" aria-label="Mentor slides">
-          {Array.from({ length: Math.min(total, 5) }).map((_, idx) => {
-            const isDotActive = idx === activeIndex % Math.min(total, 5);
+        <div className={styles.deckDots} role="tablist" aria-label="Mentor slides">
+          {Array.from({ length: Math.min(total - dotPage, 5) }).map((_, idx) => {
+            const slideIndex = dotPage + idx;
+            const isDotActive = slideIndex === activeIndex;
             return (
               <button
                 key={idx}
                 type="button"
                 role="tab"
                 aria-selected={isDotActive}
-                aria-label={`Go to slide group ${idx + 1}`}
-                onClick={() => handleManualDotClick(idx)}
+                aria-label={`Go to slide group ${slideIndex + 1}`}
+                onClick={() => handleManualDotClick(slideIndex)}
                 onMouseEnter={() => setIsHoveringControl(true)}
                 onMouseLeave={() => setIsHoveringControl(false)}
-                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                  isDotActive ? "w-6 bg-white" : "w-1.5 bg-white/40 hover:bg-white/70"
-                }`}
+                className={styles.deckDot}
               />
             );
           })}
@@ -439,16 +456,13 @@ export function MentorCarousel({
           onMouseEnter={() => setIsHoveringControl(true)}
           onMouseLeave={() => setIsHoveringControl(false)}
           aria-label="Next mentor"
-          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-white/35 text-white/90 hover:text-white hover:border-white hover:bg-white/10 flex items-center justify-center transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+          className={styles.deckArrow}
         >
           <ChevronRight className="h-4 w-4" />
         </button>
 
-        {/* Divider */}
-        <span className="w-px h-4 bg-white/30 mx-1" aria-hidden="true" />
-
         {/* Compact Position Indicator: e.g. 03 / 15 Mentors */}
-        <span className="text-xs sm:text-sm font-semibold tracking-wide text-white">
+        <span className={styles.deckCounter}>
           {String(activeIndex + 1).padStart(2, "0")} / {String(total).padStart(2, "0")} Mentors
         </span>
       </div>
