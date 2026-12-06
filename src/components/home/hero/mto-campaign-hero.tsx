@@ -25,6 +25,7 @@ export function MtoCampaignHero({
   const [settledThumbnails, setSettledThumbnails] = useState<number[]>([]);
   const [loadedLogos, setLoadedLogos] = useState<string[]>([]);
   const [backdropLoaded, setBackdropLoaded] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const { mentors } = campaign;
@@ -34,6 +35,26 @@ export function MtoCampaignHero({
   const firstSettled = loadedPortraits.includes(0) || failedPortraits.includes(0);
   const waitingForPortrait = requestedIndex !== activeIndex;
   const rotating = pageVisible && stageVisible && !keyboardFocused && !reducedMotion;
+
+  useEffect(() => {
+    const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (
+      preference?.matches ||
+      document.documentElement.dataset.lnaOpening === "done" ||
+      !document.getElementById("lna-opening-screen")
+    ) {
+      const frame = window.requestAnimationFrame(() => setRevealed(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    const reveal = () => setRevealed(true);
+    window.addEventListener("lna:opening-done", reveal, { once: true });
+    const fallback = window.setTimeout(reveal, 2200);
+    return () => {
+      window.removeEventListener("lna:opening-done", reveal);
+      window.clearTimeout(fallback);
+    };
+  }, []);
 
   useEffect(() => {
     const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -82,7 +103,7 @@ export function MtoCampaignHero({
   }
 
   return (
-    <section className={styles.hero} aria-label={campaign.program}>
+    <section className={styles.hero} aria-label={campaign.program} data-revealed={revealed}>
       <div className={styles.backdrop} aria-hidden="true">
         <Image
           src={campaign.backdrop}
@@ -230,7 +251,11 @@ export function MtoCampaignHero({
             <p className={styles.role}>{mentor.role}</p>
             <p className={styles.organization}>{mentor.organization}</p>
             {mentor.logo && (
-              <span className={styles.logo} data-loaded={loadedLogos.includes(mentor.logo.src)}>
+              <span
+                className={styles.logo}
+                data-loaded={loadedLogos.includes(mentor.logo.src)}
+                data-framed={mentor.logo.src.includes("/images/brand/") || undefined}
+              >
                 {firstSettled && (
                   <Image
                     src={mentor.logo.src}
