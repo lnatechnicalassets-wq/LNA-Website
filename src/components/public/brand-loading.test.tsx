@@ -17,6 +17,8 @@ describe("BrandLoading", () => {
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    delete document.documentElement.dataset.lnaOpeningReveal;
+    delete document.documentElement.dataset.lnaOpening;
     pathname = "/";
   });
 
@@ -50,6 +52,22 @@ describe("BrandLoading", () => {
     pathname = "/enroll";
     rerender(<BrandLoading {...props} />);
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("starts the hero build while the curtain is opening", () => {
+    vi.useFakeTimers();
+    const reveal = vi.fn();
+    window.addEventListener("lna:opening-reveal", reveal);
+    render(<BrandLoading {...props} />);
+
+    act(() => vi.advanceTimersByTime(1119));
+    expect(reveal).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(reveal).toHaveBeenCalledOnce();
+    expect(screen.getByRole("status")).toBeDefined();
+    act(() => vi.advanceTimersByTime(880));
+    expect(screen.queryByRole("status")).toBeNull();
+    window.removeEventListener("lna:opening-reveal", reveal);
   });
 
   it("dismisses immediately with reduced motion", () => {

@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { LoadingIndicator } from "@/components/ui/loading-state";
 import { usePathname } from "next/navigation";
-import styles from "./brand-loading.module.css";
+import styles from "./brand-loading-reveal.module.css";
 
 const OPENING_DURATION = 2000;
+const HERO_REVEAL_DELAY = 1120;
 
 export function BrandLoading({
   name,
@@ -33,8 +34,15 @@ export function BrandLoading({
       return () => window.clearTimeout(timeout);
     }
 
+    const reveal = window.setTimeout(() => {
+      document.documentElement.dataset.lnaOpeningReveal = "started";
+      window.dispatchEvent(new CustomEvent("lna:opening-reveal"));
+    }, HERO_REVEAL_DELAY);
     const timeout = window.setTimeout(completeOpening, OPENING_DURATION);
-    return () => window.clearTimeout(timeout);
+    return () => {
+      window.clearTimeout(reveal);
+      window.clearTimeout(timeout);
+    };
   }, [publicEntry]);
 
   if (!publicEntry || finished) return null;
