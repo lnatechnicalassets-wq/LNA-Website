@@ -1,5 +1,19 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## Homepage mentor design comparison (checklist item 9)
+
+Four homepage mentor layouts share the published roster, company logos, search, filters, sorting and profile dialog. The carousel is the homepage default. Open `/?mentor-preview=1#mentors` to compare all four layouts.
+
+After owner feedback on the initial preview, the carousel gained a deep teal stage and layered card motion. Industry Spotlight uses a portrait wipe and navigable filmstrip. Editorial Roster uses a warm, alternating portrait and profile spread with scroll-triggered reveals. Spotlight Roster uses a selectable mentor index and directional portrait transitions. The animations respect reduced motion. No schema or mentor records changed.
+
+Local verification: 21 affected tests, changed-file ESLint and Next production build with TypeScript passed. Owner review of the revised layouts and deployed Preview verification remain pending.
+
+## Enrollment poster showcase and paid receipt investigation
+
+The existing four MTO posters now run throughout enrollment, review, payment and confirmation. The cycle takes five seconds per poster and pauses on hover or focus. Reduced motion disables autoplay. Mobile places the panel after the form. LNA QR and AI confirmation artwork remain removed. Paid confirmation keeps the authorized PDF action and shows a short explanation when the current browser cannot download it.
+
+Local verification: 46 focused tests, TypeScript, changed-file lint, production build and Chromium enrollment checks at 390 and 1440 px passed. For the owner-reported production preparation failure, a read-only SQL diagnostic covers M33 receipt RPCs, canonical receipt presence and shape, outbox consistency and provider-attempt evidence. The diagnostic was exercised in isolated PostgreSQL. Production root cause and inbox delivery remain unverified. Keep the existing paid test record and test data.
+
 ## Syed mentor-directory affiliation (checklist item 1)
 
 The file-backed mentor directory identifies Syed Himyanuddin Ahmed as Adam Smith International (ASI) and uses the ASI asset already used by the homepage hero. The shared logo resolver no longer assumes Nagad from Syed’s ID. Other Nagad mentors retain their logos. The Supabase-backed directory uses its saved profile, so the live correction requires a separate, operator-approved content update. A rollback-first SQL preview was prepared for the exact active, non-fixture profile and exercised in isolated PostgreSQL. No hosted database was contacted. Twenty-seven targeted tests, TypeScript and lint passed.
@@ -1105,3 +1119,19 @@ Local checks passed for type checking, lint, formatting, the production build, a
   4. *Quality & Verification:*
      - Production build generated 102/102 static routes cleanly.
      - Visual inspection verified on 1650px desktop (`hero-redesign-mto-1650.png`) and 390px mobile (`hero-redesign-mto-390.png`).
+
+## Experimental homepage preview
+
+Implemented a separate noindex `/newexphome` route for owner comparison under FR-PUB-002. It uses the existing homepage shell and public data sources, with a typography-led hero using real IRGP photography, an image reveal into the mentor chapter, and a drag/keyboard-operated mentor carousel with a selectable profile directory. Partners, courses, reviews, internships, contact, and their existing actions remain available in the preview. The production homepage source was not modified by this patch.
+
+Files: `src/app/newexphome/` and `src/lib/content/new-experience.ts`. Review at `/newexphome` on localhost or an approved preview deployment. Owner visual approval, hosted data checks, and rollout remain pending.
+
+Local verification: targeted ESLint, 21 homepage and mentor regression tests, and a Next production build with TypeScript passed. Chromium exercised the preview at 390, 768, 1440, and 2560 CSS px. Axe reported zero violations in the selected WCAG A/AA scan at 390 and 1440 px. Local checks ran against the available fallback catalog on Node 24.22.3.
+
+## Complete experimental homepage redesign
+
+FR-PUB-002 comparison route `/newexphome` now has its own header, photo-led opening, partner ledger, program spreads, verified-event layout, mentor chapter, learner stories, internship listings, admissions form and footer. All preview sections use the same public data sources as before. The preview uses the existing application and contact endpoints, and unverified event fixtures and testimonials are omitted. Neither adopting the redesign at `/` nor deploying it is part of this patch.
+
+Files: `src/app/newexphome/`, `src/lib/content/new-experience.ts`, and the exact-route header/footer selection in `src/components/public/public-shell.tsx` and `src/components/public/public-chrome-gate.tsx`. Check all sections, hosted data, and owner visual approval in Preview before release.
+
+Local verification: Next production build, targeted ESLint, and 18 homepage/navigation/contact regression tests passed. Chromium exercised the separate chrome, course routes, mentor drag and profiles, directory search, story and internship disclosures, and contact shortcut selection at 390, 768, 1440, and 2560 CSS px. Axe found zero violations in the selected WCAG A/AA scan at 390 and 1440 px. The contact check did not dispatch messages. Hosted data and production mail delivery were not exercised.

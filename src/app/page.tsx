@@ -20,6 +20,7 @@ import { getArchivedCatalogSlugs } from "@/server/catalog/visibility";
 import { getPublicCatalogFromSupabase } from "@/server/enrollment/service";
 import { hasConfiguredSupabaseServerEnv } from "@/server/supabase/clients";
 import { getPublicPartners } from "@/server/catalog/partners";
+import layers from "./homepage-layer.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -136,27 +137,39 @@ export default async function HomePage({
   return (
     <MentorQuickViewProvider>
       <div className="flex flex-col bg-surface-base" data-lna-streaming>
-        <MtoCampaignHero campaign={mtoCampaign} framing={mtoPortraitFraming} />
-        <Suspense fallback={<HomepageSkeleton kind="partners" />}>
-          <div className="homepage-streamed">
-            <HomepagePartners partners={partners} />
-          </div>
-        </Suspense>
-        <Suspense fallback={<HomepageSkeleton kind="courses" />}>
-          <div className="homepage-streamed">
-            <HomepageCourses data={courseSection} />
-          </div>
-        </Suspense>
-        <Suspense fallback={<HomepageSkeleton kind="mentors" />}>
-          <div className="homepage-streamed">
-            <HomepageMentors mentors={mentorSection} />
-          </div>
-        </Suspense>
-        <Suspense fallback={<HomepageSkeleton kind="stories" />}>
-          <div className="homepage-streamed">
-            <HomepageStories data={stories} />
-          </div>
-        </Suspense>
+        <MtoCampaignHero
+          campaign={mtoCampaign}
+          framing={mtoPortraitFraming}
+          className={layers.pinnedHero}
+        />
+        <div className={`${layers.contentLayer} ${layers.firstLayer}`}>
+          <Suspense fallback={<HomepageSkeleton kind="partners" />}>
+            <div className="homepage-streamed">
+              <HomepagePartners partners={partners} />
+            </div>
+          </Suspense>
+        </div>
+        <div className={layers.contentLayer}>
+          <Suspense fallback={<HomepageSkeleton kind="courses" />}>
+            <div className="homepage-streamed">
+              <HomepageCourses data={courseSection} />
+            </div>
+          </Suspense>
+        </div>
+        <div className={layers.contentLayer}>
+          <Suspense fallback={<HomepageSkeleton kind="mentors" />}>
+            <div className="homepage-streamed">
+              <HomepageMentors mentors={mentorSection} />
+            </div>
+          </Suspense>
+        </div>
+        <div className={layers.contentLayer}>
+          <Suspense fallback={<HomepageSkeleton kind="stories" />}>
+            <div className="homepage-streamed">
+              <HomepageStories data={stories} />
+            </div>
+          </Suspense>
+        </div>
       </div>
     </MentorQuickViewProvider>
   );

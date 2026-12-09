@@ -2,7 +2,11 @@ import "server-only";
 import campaign from "../../../content/home/mto-campaign.json";
 
 /** Public campaign copy and approved portraits, versioned with the homepage. */
-export const mtoCampaign = { ...campaign, backdrop: "/images/mto-campaign/backdrop.webp" };
+export const mtoCampaign = {
+  ...campaign,
+  building: "/images/mto-campaign/building-isolated.png",
+  tealBackdrop: "/images/mto-campaign/teal-facets.webp",
+};
 
 export type MtoCampaign = typeof mtoCampaign;
 

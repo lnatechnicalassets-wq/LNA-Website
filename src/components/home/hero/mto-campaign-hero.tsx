@@ -11,9 +11,11 @@ import styles from "./mto-campaign-hero.module.css";
 export function MtoCampaignHero({
   campaign,
   framing,
+  className,
 }: {
   campaign: MtoCampaign;
   framing: Record<string, { width: number; height: number; offset: number; center: number }>;
+  className?: string;
 }) {
   const [selection, setSelection] = useState({ active: 0, requested: 0, previous: -1, turn: 0 });
   const [keyboardFocused, setKeyboardFocused] = useState(false);
@@ -26,6 +28,7 @@ export function MtoCampaignHero({
   const [loadedLogos, setLoadedLogos] = useState<string[]>([]);
   const [backdropLoaded, setBackdropLoaded] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const hero = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const { mentors } = campaign;
@@ -37,9 +40,41 @@ export function MtoCampaignHero({
   const rotating = pageVisible && stageVisible && !keyboardFocused && !reducedMotion;
 
   useEffect(() => {
+    const element = hero.current;
+    if (!element) return;
+
+    let viewportWidth = window.innerWidth;
+    let viewportHeight = window.innerHeight;
+    const updatePin = () => {
+      if (window.innerWidth < 900) {
+        // A tall phone hero scrolls until its last row is visible, then stays behind the next section.
+        const top = Math.min(64, viewportHeight - element.offsetHeight - 16);
+        element.style.setProperty("--mobile-pin-top", `${top}px`);
+      }
+    };
+    const onResize = () => {
+      // Mobile browser chrome can change the viewport height during a scroll. Keep the pin steady.
+      if (window.innerWidth !== viewportWidth) {
+        viewportWidth = window.innerWidth;
+        viewportHeight = window.innerHeight;
+      }
+      updatePin();
+    };
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(updatePin);
+    observer?.observe(element);
+    window.addEventListener("resize", onResize);
+    updatePin();
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  useEffect(() => {
     const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     if (
       preference?.matches ||
+      document.documentElement.dataset.lnaOpeningReveal === "started" ||
       document.documentElement.dataset.lnaOpening === "done" ||
       !document.getElementById("lna-opening-screen")
     ) {
@@ -48,10 +83,10 @@ export function MtoCampaignHero({
     }
 
     const reveal = () => setRevealed(true);
-    window.addEventListener("lna:opening-done", reveal, { once: true });
+    window.addEventListener("lna:opening-reveal", reveal, { once: true });
     const fallback = window.setTimeout(reveal, 2200);
     return () => {
-      window.removeEventListener("lna:opening-done", reveal);
+      window.removeEventListener("lna:opening-reveal", reveal);
       window.clearTimeout(fallback);
     };
   }, []);
@@ -103,16 +138,24 @@ export function MtoCampaignHero({
   }
 
   return (
-    <section className={styles.hero} aria-label={campaign.program} data-revealed={revealed}>
+    <section
+      ref={hero}
+      className={[styles.hero, className].filter(Boolean).join(" ")}
+      aria-label={campaign.program}
+      data-revealed={revealed}
+    >
+      <div className={styles.tealBackdrop} aria-hidden="true">
+        <Image src={campaign.tealBackdrop} alt="" fill unoptimized sizes="100vw" loading="eager" />
+      </div>
       <div className={styles.backdrop} aria-hidden="true">
         <Image
-          src={campaign.backdrop}
+          src={campaign.building}
           alt=""
           fill
           unoptimized
           sizes="100vw"
-          fetchPriority="low"
-          loading="lazy"
+          fetchPriority="high"
+          loading="eager"
           data-loaded={backdropLoaded}
           onLoad={() => setBackdropLoaded(true)}
         />
@@ -164,6 +207,7 @@ export function MtoCampaignHero({
       <div
         ref={stage}
         className={styles.stage}
+        style={{ "--mobile-facets": `url("${campaign.tealBackdrop}")` } as CSSProperties}
         role="group"
         aria-roledescription="carousel"
         aria-label={campaign.carouselLabel}
@@ -188,6 +232,16 @@ export function MtoCampaignHero({
         }}
       >
         <div className={styles.portraits} aria-hidden="true">
+          <div className={styles.mobileArchitecture}>
+            <Image
+              src={campaign.building}
+              alt=""
+              fill
+              unoptimized
+              sizes="(max-width: 899px) 640px, 1px"
+              loading="eager"
+            />
+          </div>
           {mentors.map((profile, index) => {
             if (
               index !== activeIndex &&
