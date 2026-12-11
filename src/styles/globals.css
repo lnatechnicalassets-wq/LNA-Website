@@ -421,7 +421,8 @@
   transition: transform var(--motion-normal) var(--motion-ease);
 }
 
-[aria-current="page"] > .lna-active-underline {
+[aria-current="page"] > .lna-active-underline,
+[aria-current="location"] > .lna-active-underline {
   transform: scaleX(1);
 }
 

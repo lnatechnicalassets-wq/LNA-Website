@@ -17,6 +17,8 @@
   "carouselLabel": "Program mentors",
   "mentorLabel": "Industry mentor",
   "mentorButton": "Show mentor",
+  "nextMentor": "Next mentor",
+  "viewMentors": { "label": "Meet all mentors", "href": "#mentors" },
   "pause": "Pause mentor rotation",
   "play": "Play mentor rotation",
   "mentors": [

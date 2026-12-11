@@ -1,5 +1,21 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## Mobile mentor editorial controls (Dec 11)
+
+The phone/tablet mentor caption uses an unobtrusive index, unboxed Pause/Play control and text-forward Next action, with 44 px touch targets and visible keyboard focus. The active portrait and mentor details now enter together in a 420 ms transition after a selection; the first arrival retains its staged reveal. Reduced motion removes the new arrow movement. Desktop carousel styling and timing are unchanged. Changed the hero component/styles, focused homepage test and documentation. Ten focused homepage tests, targeted lint, typecheck and production build passed locally. Next: visually review the five portraits for consistent crop and lighting on the owner's 320 and 390 px Preview; any asset grading remains a separate art-direction decision.
+
+## Mobile mentor scroll and panel refinement (Dec 10)
+
+The mobile mentor carousel now treats touch as temporary engagement: a finger held on the card suspends its timer, and a vertical scroll releases it without switching to Play. Next and horizontal swipe select a mentor and restart the seven-second interval after the new portrait settles. Only the explicit Pause control leaves autoplay off. The light information panel reserves less empty height while remaining able to grow for long profiles. Wide employer marks receive a wider logo column; square and tall marks preserve their own proportions. Desktop rotation and layout are unchanged. Changed the hero component/styles, focused homepage tests and documentation. Ten focused homepage tests, targeted lint, typecheck and production build passed locally. Phone Preview visual acceptance remains pending. Next: inspect all five mentor profiles at 320 and 390 px and confirm the Play icon appears only after Pause.
+
+## Mobile MTO mentor flow and light identity panel (Dec 10)
+
+The phone/tablet hero below 900 px now presents the mentor identity on a light elevated surface beneath the separate teal portrait stage. A visible Next mentor button and 01/05 counter replace the hidden mobile controls; a small Pause/Play control stops or resumes automatic changes. Rotation waits seven seconds after the active portrait settles and the stage is substantially visible, pauses offscreen or when the page is hidden, and stops on interaction. Reduced motion disables automatic changes while keeping manual Next available. The mentor-directory link is outside the portrait card. Long names and roles use the same reserved identity area; the logo is larger and the company text remains visible. Desktop retains its three-second thumbnail carousel. Changed campaign copy, hero component/styles, and homepage tests. Ten focused homepage tests, targeted lint, typecheck and production build passed locally; phone/tablet Preview visual acceptance remains pending. Next: review all five mentors at 320 and 390 px, including the longest role and the card-to-rounds spacing.
+
+## Mobile MTO hero editorial layout (Dec 10)
+
+On phones and tablets below 900 px, the hero now scrolls in a readable sequence: full-width headline, the approved two-industry-visits highlight, enrollment actions, a centered mentor portrait on the separate building/teal image stage, compact mentor identity and directory link, then the three selection rounds and session duration. The portrait no longer competes with the message or overlays the mentor details. The tall phone hero scrolls naturally into Partners rather than pinning behind it. Desktop layout, mentor selection and automatic rotation remain as before. Changed `mto-campaign-hero.tsx`, its CSS, homepage layer CSS and focused homepage test. The eight focused homepage tests, changed-file lint, typecheck and production build passed locally. Phone/tablet browser visual acceptance remains pending because the local Chromium installation lacks its executable. Next: review at 320, 390 and 768–899 px, then confirm the desktop remains as approved.
+
 ## Homepage mentor design comparison (checklist item 9)
 
 Four homepage mentor layouts share the published roster, company logos, search, filters, sorting and profile dialog. The carousel is the homepage default. Open `/?mentor-preview=1#mentors` to compare all four layouts.
@@ -94,6 +110,10 @@ The opening screen uses the original LNA logo, fills its artwork, and reveals th
 ---
 
 ## Homepage MTO campaign hero
+
+**Industry visit message (Dec 10):** The approved `2 industry visits` claim now sits between the homepage hero headline and program details as a prominent proof point, before Enroll Now. The session count and duration remain beside the three selection rounds without repeating the visit claim. The mobile layout reserves space for the callout and keeps the mentor card below it. Focused homepage tests, lint, TypeScript and build verify the change locally; phone/tablet visual acceptance remains pending. Next: review the first screen at 320, 390 and 768 px in the owner's Preview.
+
+**Mobile mentor and homepage navigation refinement (Dec 10):** The phone/tablet hero presents the first featured mentor as a stable portrait, hides the five-thumbnail selector and automatic rotation below 900 px, and links to the full mentor section. The desktop mentor carousel remains unchanged. The header now marks the homepage section at the reading line (Courses, Mentors, Internship or Contact); the hero, partners and reviews have no highlighted navigation item. The mobile menu uses the same active section. Focused homepage/header/drawer tests, changed-file lint, typecheck and build verify this branch; live phone/browser visual acceptance remains pending. Changed `content/home/mto-campaign.json`, the campaign hero, header, mobile menu, global underline style and focused tests. Next: check a 320–440 px phone and 768–899 px tablet, including direct mentor links and section transitions.
 
 The approved MTO campaign renders its headline, first mentor portrait and Enroll Now link from `content/home/mto-campaign.json` in the initial homepage HTML. Catalog, partners and the public mentor directory can stream in afterward. The Mentors destination can render before the course catalog settles. The enrollment page still checks the current batch, fee and availability.
 

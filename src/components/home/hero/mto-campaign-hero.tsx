@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { LoadingIndicator } from "@/components/ui/loading-state";
 import type { MtoCampaign } from "@/lib/content/mto-campaign";
 import styles from "./mto-campaign-hero.module.css";
@@ -28,7 +28,9 @@ export function MtoCampaignHero({
   const [loadedLogos, setLoadedLogos] = useState<string[]>([]);
   const [backdropLoaded, setBackdropLoaded] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const hero = useRef<HTMLElement>(null);
+  const [compactMentor, setCompactMentor] = useState(false);
+  const [mobilePaused, setMobilePaused] = useState(false);
+  const [touchActive, setTouchActive] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const { mentors } = campaign;
@@ -37,37 +39,16 @@ export function MtoCampaignHero({
   const nextIndex = (activeIndex + 1) % mentors.length;
   const firstSettled = loadedPortraits.includes(0) || failedPortraits.includes(0);
   const waitingForPortrait = requestedIndex !== activeIndex;
-  const rotating = pageVisible && stageVisible && !keyboardFocused && !reducedMotion;
+  const rotating =
+    pageVisible && stageVisible && !keyboardFocused && !reducedMotion && !compactMentor;
 
   useEffect(() => {
-    const element = hero.current;
-    if (!element) return;
-
-    let viewportWidth = window.innerWidth;
-    let viewportHeight = window.innerHeight;
-    const updatePin = () => {
-      if (window.innerWidth < 900) {
-        // A tall phone hero scrolls until its last row is visible, then stays behind the next section.
-        const top = Math.min(64, viewportHeight - element.offsetHeight - 16);
-        element.style.setProperty("--mobile-pin-top", `${top}px`);
-      }
-    };
-    const onResize = () => {
-      // Mobile browser chrome can change the viewport height during a scroll. Keep the pin steady.
-      if (window.innerWidth !== viewportWidth) {
-        viewportWidth = window.innerWidth;
-        viewportHeight = window.innerHeight;
-      }
-      updatePin();
-    };
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(updatePin);
-    observer?.observe(element);
-    window.addEventListener("resize", onResize);
-    updatePin();
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", onResize);
-    };
+    const query = window.matchMedia?.("(max-width: 899px)");
+    if (!query) return;
+    const sync = () => setCompactMentor(query.matches);
+    sync();
+    query.addEventListener?.("change", sync);
+    return () => query.removeEventListener?.("change", sync);
   }, []);
 
   useEffect(() => {
@@ -103,7 +84,15 @@ export function MtoCampaignHero({
     const observer =
       typeof IntersectionObserver === "undefined"
         ? undefined
-        : new IntersectionObserver(([entry]) => setStageVisible(entry.isIntersecting));
+        : new IntersectionObserver(
+            ([entry]) =>
+              setStageVisible(
+                entry.isIntersecting &&
+                  (!window.matchMedia?.("(max-width: 899px)").matches ||
+                    entry.intersectionRatio >= 0.65)
+              ),
+            { threshold: [0, 0.65] }
+          );
     if (stage.current && observer) observer.observe(stage.current);
     if (!observer) setStageVisible(true);
 
@@ -114,14 +103,49 @@ export function MtoCampaignHero({
     };
   }, []);
 
-  function selectMentor(index: number) {
-    const ready = loadedPortraits.includes(index) || failedPortraits.includes(index);
-    setSelection((current) =>
-      ready && index !== current.active
-        ? { active: index, requested: index, previous: current.active, turn: current.turn + 1 }
-        : { ...current, requested: index, turn: current.turn + 1 }
-    );
-  }
+  const selectMentor = useCallback(
+    (index: number) => {
+      const ready = loadedPortraits.includes(index) || failedPortraits.includes(index);
+      setSelection((current) =>
+        ready && index !== current.active
+          ? { active: index, requested: index, previous: current.active, turn: current.turn + 1 }
+          : { ...current, requested: index, turn: current.turn + 1 }
+      );
+    },
+    [loadedPortraits, failedPortraits]
+  );
+
+  useEffect(() => {
+    if (
+      !compactMentor ||
+      !pageVisible ||
+      !stageVisible ||
+      !revealed ||
+      reducedMotion ||
+      mobilePaused ||
+      touchActive ||
+      keyboardFocused ||
+      !firstSettled ||
+      waitingForPortrait
+    )
+      return;
+
+    const timer = window.setTimeout(() => selectMentor(nextIndex), 7000);
+    return () => window.clearTimeout(timer);
+  }, [
+    compactMentor,
+    pageVisible,
+    stageVisible,
+    revealed,
+    reducedMotion,
+    mobilePaused,
+    touchActive,
+    keyboardFocused,
+    firstSettled,
+    waitingForPortrait,
+    nextIndex,
+    selectMentor,
+  ]);
 
   function settlePortrait(index: number, loaded: boolean) {
     const setSettled = loaded ? setLoadedPortraits : setFailedPortraits;
@@ -139,7 +163,6 @@ export function MtoCampaignHero({
 
   return (
     <section
-      ref={hero}
       className={[styles.hero, className].filter(Boolean).join(" ")}
       aria-label={campaign.program}
       data-revealed={revealed}
@@ -182,6 +205,9 @@ export function MtoCampaignHero({
             </Fragment>
           ))}
         </h1>
+        <p className={styles.visitHighlight}>
+          <strong>{campaign.visits}</strong>
+        </p>
         <ol className={styles.stages}>
           {campaign.stages.map((stage, index) => (
             <li key={stage}>
@@ -191,8 +217,7 @@ export function MtoCampaignHero({
           ))}
         </ol>
         <p className={styles.facts}>
-          <strong>{campaign.sessionCount}</strong> {campaign.sessionDuration} ·{" "}
-          <strong>{campaign.visits}</strong>
+          <strong>{campaign.sessionCount}</strong> {campaign.sessionDuration}
         </p>
         <div className={styles.actions}>
           <Link className={styles.enroll} href={campaign.enroll.href} prefetch={false}>
@@ -211,15 +236,19 @@ export function MtoCampaignHero({
         role="group"
         aria-roledescription="carousel"
         aria-label={campaign.carouselLabel}
-        onFocus={(event) => setKeyboardFocused(event.target.matches(":focus-visible"))}
+        onFocus={(event) => {
+          setKeyboardFocused(event.target.matches(":focus-visible"));
+        }}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocused(false);
         }}
         onTouchStart={(event) => {
+          if (compactMentor) setTouchActive(true);
           const touch = event.touches[0];
           if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
         }}
         onTouchEnd={(event) => {
+          if (compactMentor) setTouchActive(false);
           const start = touchStart.current;
           touchStart.current = null;
           const touch = event.changedTouches[0];
@@ -229,6 +258,10 @@ export function MtoCampaignHero({
           if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
             selectMentor((activeIndex + (dx < 0 ? 1 : -1) + mentors.length) % mentors.length);
           }
+        }}
+        onTouchCancel={() => {
+          touchStart.current = null;
+          setTouchActive(false);
         }}
       >
         <div className={styles.portraits} aria-hidden="true">
@@ -259,6 +292,7 @@ export function MtoCampaignHero({
                 className={styles.portrait}
                 data-active={index === activeIndex}
                 data-loaded={loadedPortraits.includes(index)}
+                data-entered={previousIndex !== -1}
                 style={
                   frame &&
                   ({
@@ -298,7 +332,12 @@ export function MtoCampaignHero({
           })}
         </div>
 
-        <div className={styles.profile} aria-live={rotating ? "off" : "polite"}>
+        <div
+          className={styles.profile}
+          aria-live={
+            rotating || (compactMentor && !mobilePaused && !reducedMotion) ? "off" : "polite"
+          }
+        >
           <p className={styles.mentorLabel}>{campaign.mentorLabel}</p>
           <div className={styles.details} key={mentor.id} data-entered={previousIndex !== -1}>
             <h2>{mentor.name}</h2>
@@ -309,6 +348,7 @@ export function MtoCampaignHero({
                 className={styles.logo}
                 data-loaded={loadedLogos.includes(mentor.logo.src)}
                 data-framed={mentor.logo.src.includes("/images/brand/") || undefined}
+                data-wide={mentor.logo.width / mentor.logo.height >= 2 || undefined}
               >
                 {firstSettled && (
                   <Image
@@ -329,6 +369,36 @@ export function MtoCampaignHero({
                 )}
               </span>
             )}
+          </div>
+          <div className={styles.mobileFlow}>
+            <span className={styles.mobileCounter} aria-hidden="true">
+              {String(activeIndex + 1).padStart(2, "0")} / {String(mentors.length).padStart(2, "0")}
+            </span>
+            <div className={styles.mobileButtons}>
+              {!reducedMotion && (
+                <button
+                  type="button"
+                  className={styles.mobilePause}
+                  data-mobile-pause
+                  aria-label={mobilePaused ? campaign.play : campaign.pause}
+                  onClick={() => setMobilePaused((paused) => !paused)}
+                >
+                  {mobilePaused ? (
+                    <Play size={16} aria-hidden="true" />
+                  ) : (
+                    <Pause size={16} aria-hidden="true" />
+                  )}
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.mobileNext}
+                disabled={waitingForPortrait || !firstSettled}
+                onClick={() => selectMentor(nextIndex)}
+              >
+                {campaign.nextMentor} <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -397,6 +467,9 @@ export function MtoCampaignHero({
           </div>
         </div>
       </div>
+      <Link className={styles.mobileMentorsLink} href={campaign.viewMentors.href}>
+        {campaign.viewMentors.label} <ArrowRight size={16} aria-hidden="true" />
+      </Link>
     </section>
   );
 }

@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from "vitest";
 import { MobileNav } from "./mobile-nav";
 import type { NavItem, Organization } from "@/lib/content";
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+
 const mockNavItems: NavItem[] = [
   { label: "Courses", href: "/courses" },
   { label: "About", href: "/about" },
@@ -69,6 +71,21 @@ describe("MobileNav Component", () => {
     const phoneLink = screen.getByRole("link", { name: "+880 1700-000000" });
     expect(phoneLink.getAttribute("href")).toBe("tel:+8801700000000");
     expect(screen.getByText("Road 27, Dhaka 1209")).toBeDefined();
+  });
+
+  it("marks the visible homepage section in the open drawer", () => {
+    render(
+      <MobileNav
+        open={true}
+        onOpenChange={vi.fn()}
+        navItems={[{ label: "Mentors", href: "/#mentors" }]}
+        activeSection="mentors"
+        cta={mockCta}
+      />
+    );
+    expect(screen.getByRole("link", { name: "Mentors" }).getAttribute("aria-current")).toBe(
+      "location"
+    );
   });
 
   it("calls onOpenChange(false) when close button is clicked", () => {
