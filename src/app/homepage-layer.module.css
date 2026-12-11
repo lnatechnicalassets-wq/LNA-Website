@@ -4,23 +4,7 @@
   background: var(--surface-base);
 }
 
-@media (width < 900px) {
-  .pinnedHero {
-    position: sticky;
-    top: var(--mobile-pin-top, 4rem);
-    z-index: 0;
-    margin-bottom: 0;
-  }
-
-  .firstLayer {
-    margin-top: -1rem;
-    padding-top: 1rem;
-    border-radius: 1.25rem 1.25rem 0 0;
-    box-shadow: 0 -14px 32px rgb(3 42 49 / 12%);
-  }
-}
-
-@media (width >= 768px) {
+@media (width >= 900px) {
   .firstLayer {
     margin-top: -1.25rem;
     padding-top: 1.25rem;

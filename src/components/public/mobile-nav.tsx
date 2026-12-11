@@ -15,6 +15,7 @@ export interface MobileNavProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   navItems: NavItem[];
+  activeSection?: string;
   cta: NavItem;
   organization?: Organization;
 }
@@ -23,7 +24,14 @@ export interface MobileNavProps {
  * Accessible responsive mobile navigation drawer (WCAG 2.2 AA).
  * Features focus trapping, Escape key dismissal, and generous touch targets.
  */
-export function MobileNav({ open, onOpenChange, navItems, cta, organization }: MobileNavProps) {
+export function MobileNav({
+  open,
+  onOpenChange,
+  navItems,
+  activeSection = "",
+  cta,
+  organization,
+}: MobileNavProps) {
   const pathname = usePathname();
 
   const handleNavClick = (href: string) => (e: React.MouseEvent) => {
@@ -96,7 +104,8 @@ export function MobileNav({ open, onOpenChange, navItems, cta, organization }: M
                   const isAbout =
                     item.href === "/about" &&
                     (pathname === "/about" || Boolean(pathname?.startsWith("/about/")));
-                  const isActive = isNews || isAbout;
+                  const isSection = pathname === "/" && item.href === `/#${activeSection}`;
+                  const isActive = isNews || isAbout || isSection;
 
                   return (
                     <li key={item.href}>
@@ -104,7 +113,7 @@ export function MobileNav({ open, onOpenChange, navItems, cta, organization }: M
                         prefetch={false}
                         href={homepageNavigationHref(item.href)}
                         onClick={handleNavClick(item.href)}
-                        aria-current={isActive ? "page" : undefined}
+                        aria-current={isSection ? "location" : isActive ? "page" : undefined}
                         className={cn(
                           "flex items-center min-h-[44px] px-3 py-2.5 rounded-lg text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600",
                           isActive

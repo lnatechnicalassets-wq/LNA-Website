@@ -1,7 +1,9 @@
-import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
 import { SiteHeader } from "./site-header";
 import type { NavigationConfig, Organization } from "@/lib/content";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 const mockNav: NavigationConfig = {
   provenance: {
@@ -74,5 +76,59 @@ describe("SiteHeader Component (WCAG 2.2 AA)", () => {
 
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("tracks the section in view and clears a stale hash over the hero and reviews", async () => {
+    const sections = ["courses", "mentors", "reviews", "internships", "contact"];
+    const positions = new Map(sections.map((id) => [id, 500]));
+    const elements = sections.map((id) => {
+      const element = document.createElement("section");
+      element.id = id;
+      vi.spyOn(element, "getBoundingClientRect").mockImplementation(
+        () => ({ top: positions.get(id)!, bottom: positions.get(id)! + 200 }) as DOMRect
+      );
+      document.body.append(element);
+      return element;
+    });
+    window.history.replaceState(null, "", "/#courses");
+
+    try {
+      render(
+        <SiteHeader
+          navigation={{
+            ...mockNav,
+            header: {
+              ...mockNav.header,
+              navItems: sections
+                .filter((id) => id !== "reviews")
+                .map((id) => ({ label: id, href: `/#${id}` })),
+            },
+          }}
+          organization={mockOrg}
+        />
+      );
+      const nav = screen.getByRole("navigation", { name: "Main Navigation" });
+      const courses = within(nav).getByRole("link", { name: "courses" });
+      const mentors = within(nav).getByRole("link", { name: "mentors" });
+      expect(courses.getAttribute("aria-current")).toBeNull();
+
+      positions.set("courses", 0);
+      fireEvent.scroll(window);
+      await waitFor(() => expect(courses.getAttribute("aria-current")).toBe("location"));
+
+      positions.set("courses", -300);
+      positions.set("mentors", 0);
+      fireEvent.scroll(window);
+      await waitFor(() => expect(mentors.getAttribute("aria-current")).toBe("location"));
+
+      positions.set("mentors", -300);
+      positions.set("reviews", 0);
+      fireEvent.scroll(window);
+      await waitFor(() => expect(mentors.getAttribute("aria-current")).toBeNull());
+      expect(courses.getAttribute("aria-current")).toBeNull();
+    } finally {
+      elements.forEach((element) => element.remove());
+      window.history.replaceState(null, "", "/");
+    }
   });
 });

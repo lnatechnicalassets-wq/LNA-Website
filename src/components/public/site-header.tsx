@@ -23,7 +23,7 @@ export interface SiteHeaderProps {
  */
 export function SiteHeader({ navigation, organization, className = "" }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  const [activeHash, setActiveHash] = React.useState("");
+  const [activeSection, setActiveSection] = React.useState("");
   const headerRef = React.useRef<HTMLElement>(null);
   const progress = React.useRef<HTMLSpanElement>(null);
   const pathname = usePathname();
@@ -37,23 +37,36 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
       const ratio = range > 0 ? Math.min(1, Math.max(0, window.scrollY / range)) : 0;
       if (headerRef.current) headerRef.current.dataset.condensed = String(window.scrollY > 48);
       if (progress.current) progress.current.style.transform = `scaleX(${ratio})`;
+      const readingLine = (headerRef.current?.getBoundingClientRect().height ?? 80) + 24;
+      const visibleSection =
+        pathname === "/"
+          ? ["courses", "mentors", "reviews", "internships", "contact"].find((id) => {
+              const bounds = document.getElementById(id)?.getBoundingClientRect();
+              return bounds && bounds.top <= readingLine && bounds.bottom > readingLine;
+            })
+          : undefined;
+      setActiveSection((current) =>
+        current === visibleSection ? current : (visibleSection ?? "")
+      );
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(updateScroll);
     };
-    const syncHash = () => setActiveHash(window.location.hash);
     updateScroll();
-    syncHash();
+    const observer =
+      typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(onScroll);
+    if (observer) observer.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
-    window.addEventListener("hashchange", syncHash);
-    window.addEventListener("popstate", syncHash);
+    window.addEventListener("hashchange", onScroll);
+    window.addEventListener("popstate", onScroll);
     return () => {
+      observer?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      window.removeEventListener("hashchange", syncHash);
-      window.removeEventListener("popstate", syncHash);
+      window.removeEventListener("hashchange", onScroll);
+      window.removeEventListener("popstate", onScroll);
     };
   }, [pathname]);
 
@@ -70,7 +83,6 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
         const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
         el.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
         window.history.pushState(null, "", href);
-        setActiveHash(window.location.hash);
       }
     }
   };
@@ -113,8 +125,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
             const isAbout =
               item.href === "/about" &&
               (pathname === "/about" || Boolean(pathname?.startsWith("/about/")));
-            const isSection =
-              pathname === "/" && item.href.startsWith("/#") && item.href.slice(1) === activeHash;
+            const isSection = pathname === "/" && item.href === `/#${activeSection}`;
             const isActive = isNews || isAbout || isSection;
 
             return (
@@ -123,7 +134,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
                 key={item.href}
                 href={homepageNavigationHref(item.href)}
                 onClick={handleNavClick(item.href)}
-                aria-current={isActive ? "page" : undefined}
+                aria-current={isSection ? "location" : isActive ? "page" : undefined}
                 className={cn(
                   "relative px-4 py-2 rounded-full text-[13.5px] font-semibold tracking-[-0.01em] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 cursor-pointer",
                   isActive
@@ -173,6 +184,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
         open={mobileOpen}
         onOpenChange={setMobileOpen}
         navItems={header.navItems}
+        activeSection={pathname === "/" ? activeSection : ""}
         cta={header.cta}
         organization={organization}
       />
