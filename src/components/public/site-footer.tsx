@@ -3,7 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { homepageNavigationHref } from "@/components/home/homepage-section-scroll";
+import {
+  beginHomepageSectionNavigation,
+  homepageNavigationHref,
+} from "@/components/home/homepage-section-scroll";
 import { ArrowRight, ArrowUp, Mail, MapPin, Phone } from "lucide-react";
 import type { NavigationConfig, Organization } from "@/lib/content";
 
@@ -32,6 +35,8 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
     : null;
 
   const handleNavClick = (href: string) => (e: React.MouseEvent) => {
+    beginHomepageSectionNavigation(href, e);
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (
       href.startsWith("/#") &&
       typeof window !== "undefined" &&

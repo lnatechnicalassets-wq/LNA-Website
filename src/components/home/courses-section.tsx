@@ -6,6 +6,8 @@ import { Compass } from "lucide-react";
 import type { Course, Batch, Mentor } from "@/lib/content";
 import { getCourseMentorRoster } from "@/lib/mentors";
 import { CourseCard } from "./course-card";
+import { CourseFolio } from "./course-folio";
+import folioStyles from "./course-folio.module.css";
 
 export interface CoursesSectionProps {
   courses: Course[];
@@ -39,55 +41,84 @@ export function CoursesSection({ courses, batches, mentors = [] }: CoursesSectio
     eligibleCourses.length >= 3
       ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
       : "grid-cols-1 md:grid-cols-2";
+  const useFolio =
+    eligibleCourses.length >= 2 &&
+    eligibleCourses[0].id === "mto-readiness" &&
+    eligibleCourses[1].id === "irgp";
 
   return (
     <section
       id="courses"
       aria-labelledby="courses-heading"
-      className="pt-9 pb-14 sm:pt-10 sm:pb-16 lg:pt-12 lg:pb-20 bg-surface-base border-b border-border-subtle font-sans"
+      className={`${useFolio ? folioStyles.section : "bg-surface-base"} pt-14 pb-20 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28 border-b border-border-subtle font-sans`}
     >
-      <Reveal
-        className="lna-home-rail 2xl:grid 2xl:grid-cols-[minmax(18rem,0.9fr)_minmax(0,2.1fr)] 2xl:items-start 2xl:gap-8"
-        variant="courses"
-      >
-        {/* On wide screens, the introduction occupies its own column beside readable cards. */}
-        <div
-          data-reveal-item
-          className="flex flex-col md:flex-row md:items-end 2xl:items-start 2xl:flex-col justify-between gap-6 mb-10 sm:mb-12 2xl:mb-0 pb-6 2xl:pb-0 2xl:pr-8 border-b 2xl:border-b-0 2xl:border-r border-[#D6E6E9]"
-        >
-          <div>
-            <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#086477]">
-              <span className="inline-block w-6 h-px bg-current" aria-hidden="true" />
-              <span>LEARN WITH LNA</span>
-            </p>
-            <h2
-              id="courses-heading"
-              className="mt-2.5 text-4xl sm:text-5xl lg:text-[54px] font-sans font-bold tracking-[-0.045em] leading-[0.99] text-[#172E35]"
-            >
-              Courses &amp; Programs
-            </h2>
-            <p className="mt-3 text-sm sm:text-base font-medium text-[#3D5A62] max-w-xl leading-relaxed">
-              Practical batches guided by corporate directors, founders, and industry practitioners.
-            </p>
-          </div>
-
-          {eligibleCourses.length > 0 && openBatchCount > 0 && (
-            <div className="shrink-0">
-              <span className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#086477]/20 px-3.5 py-2 text-xs font-bold tracking-[0.02em] text-[#086477] shadow-sm">
-                <Compass className="h-3.5 w-3.5 shrink-0 text-[#086477]" aria-hidden="true" />
-                <span>
-                  {openBatchCount} {openBatchCount === 1 ? "Batch" : "Batches"} · Upcoming
-                </span>
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Header-Aligned Editorial Split Grid */}
-        {eligibleCourses.length > 0 ? (
+      <Reveal className="lna-home-rail" variant="courses">
+        {!useFolio && (
           <div
             data-reveal-item
-            className={`grid ${gridColumnsClass} gap-6 lg:gap-8 items-stretch min-w-0`}
+            className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-14 lg:mb-16 pb-8 border-b border-[#D6E6E9]"
+          >
+            <div>
+              <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#086477]">
+                <span className="inline-block w-6 h-px bg-current" aria-hidden="true" />
+                <span>LEARN WITH LNA</span>
+              </p>
+              <h2
+                id="courses-heading"
+                className="mt-3 text-4xl sm:text-5xl lg:text-[54px] font-sans font-bold tracking-[-0.045em] leading-[1.03] text-[#172E35]"
+              >
+                Courses &amp; Programs
+              </h2>
+              <p className="mt-5 text-base font-medium text-[#3D5A62] max-w-xl leading-relaxed">
+                Practical batches guided by corporate directors, founders, and industry
+                practitioners.
+              </p>
+            </div>
+
+            {eligibleCourses.length > 0 && openBatchCount > 0 && (
+              <div className="shrink-0">
+                <span className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#086477]/20 px-3.5 py-2 text-xs font-bold tracking-[0.02em] text-[#086477] shadow-sm">
+                  <Compass className="h-3.5 w-3.5 shrink-0 text-[#086477]" aria-hidden="true" />
+                  <span>
+                    {openBatchCount} {openBatchCount === 1 ? "Batch" : "Batches"} · Upcoming
+                  </span>
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {useFolio ? (
+          <>
+            <CourseFolio
+              entries={
+                eligibleCourses.slice(0, 2).map((course) => ({
+                  course,
+                  batch: batchLookup.get(course.id),
+                  mentors: getCourseMentorRoster(mentors, course),
+                })) as [
+                  { course: Course; batch?: Batch; mentors: Mentor[] },
+                  { course: Course; batch?: Batch; mentors: Mentor[] },
+                ]
+              }
+            />
+            {eligibleCourses.length > 2 && (
+              <div className={`grid ${gridColumnsClass} gap-7 lg:gap-10 mt-9`}>
+                {eligibleCourses.slice(2).map((course) => (
+                  <CourseCard
+                    key={course.id}
+                    course={course}
+                    batch={batchLookup.get(course.id)}
+                    mentors={getCourseMentorRoster(mentors, course)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        ) : eligibleCourses.length > 0 ? (
+          <div
+            data-reveal-item
+            className={`grid ${gridColumnsClass} gap-7 lg:gap-10 items-stretch min-w-0`}
           >
             {eligibleCourses.map((course, idx) => {
               const batch = batchLookup.get(course.id);

@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { homepageNavigationHref } from "@/components/home/homepage-section-scroll";
+import {
+  beginHomepageSectionNavigation,
+  homepageNavigationHref,
+} from "@/components/home/homepage-section-scroll";
 import { usePathname } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X, Phone, Mail, MapPin } from "lucide-react";
@@ -35,7 +38,9 @@ export function MobileNav({
   const pathname = usePathname();
 
   const handleNavClick = (href: string) => (e: React.MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     onOpenChange(false);
+    beginHomepageSectionNavigation(href, e);
     if (
       href.startsWith("/#") &&
       typeof window !== "undefined" &&

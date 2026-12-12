@@ -1,6 +1,6 @@
 import React from "react";
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { CourseCard } from "./course-card";
 import { CoursesSection } from "./courses-section";
 import { MentorQuickViewProvider } from "./mentor-quick-view-context";
@@ -8,6 +8,8 @@ import type { Course, Batch, Mentor } from "@/lib/content";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 const mockCourse: Course = {
@@ -223,6 +225,91 @@ describe("CourseCard - Editorial Split Architecture", () => {
 });
 
 describe("CoursesSection", () => {
+  it("shows real photo placeholders and rotates the editorial pair with the arrow control", () => {
+    vi.useFakeTimers();
+    const mto = { ...mockCourse, id: "mto-readiness", title: "MTO Readiness Program" };
+    const irgp = { ...mockCourse, id: "irgp", title: "Industry Readiness Graduate Program" };
+    const { container } = render(
+      <CoursesSection
+        courses={[mto, irgp]}
+        batches={[{ ...mockBatch, courseId: mto.id }]}
+        mentors={makeMockMentors(5)}
+      />
+    );
+    expect(container.querySelectorAll("[data-course-id] img[src]")).toHaveLength(2);
+    const folio = container.querySelector('[data-lead="0"]') as HTMLElement;
+    fireEvent.click(screen.getByRole("button", { name: "Next program" }));
+    expect(folio.dataset.phase).toBe("close");
+    act(() => vi.advanceTimersByTime(520));
+    expect(folio.dataset.lead).toBe("1");
+    expect(screen.getByRole("link", { name: /explore program/i }).getAttribute("href")).toBe(
+      "/courses/mto-readiness"
+    );
+  });
+
+  it("builds the flagship folios only on arrival, holds four seconds, and pauses on hover", () => {
+    const observers: Observer[] = [];
+    class Observer {
+      target: Element | null = null;
+      constructor(private callback: IntersectionObserverCallback) {
+        observers.push(this);
+      }
+      observe(target: Element) {
+        this.target = target;
+      }
+      disconnect() {}
+      show(ratio: number) {
+        this.callback(
+          [{ isIntersecting: ratio > 0, intersectionRatio: ratio } as IntersectionObserverEntry],
+          this as unknown as IntersectionObserver
+        );
+      }
+    }
+    vi.stubGlobal("IntersectionObserver", Observer);
+    vi.useFakeTimers();
+    const mto = { ...mockCourse, id: "mto-readiness", title: "MTO Readiness Program" };
+    const irgp = { ...mockCourse, id: "irgp", title: "Industry Readiness Graduate Program" };
+    const { container } = render(
+      <CoursesSection
+        courses={[mto, irgp]}
+        batches={[{ ...mockBatch, courseId: mto.id }]}
+        mentors={makeMockMentors(5)}
+      />
+    );
+    const folio = container.querySelector('[data-lead="0"]') as HTMLElement;
+    expect(folio.dataset.phase).toBe("waiting");
+    act(() => observers.find((observer) => observer.target === folio)?.show(0.5));
+    expect(folio.dataset.phase).toBe("build");
+    act(() => vi.advanceTimersByTime(1750));
+    expect(folio.dataset.phase).toBe("hold");
+    fireEvent.mouseEnter(folio);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(folio.dataset.phase).toBe("hold");
+    fireEvent.mouseLeave(folio);
+    act(() => vi.advanceTimersByTime(4000));
+    expect(folio.dataset.phase).toBe("close");
+    act(() => vi.advanceTimersByTime(520 + 680));
+    expect(folio.dataset.lead).toBe("1");
+  });
+
+  it("keeps both flagship programs available on a reduced-motion phone", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const width = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    try {
+      const mto = { ...mockCourse, id: "mto-readiness", title: "MTO Readiness Program" };
+      const irgp = { ...mockCourse, id: "irgp", title: "Industry Readiness Graduate Program" };
+      const { container } = render(
+        <CoursesSection courses={[mto, irgp]} batches={[{ ...mockBatch, courseId: mto.id }]} />
+      );
+      const cards = container.querySelectorAll("[data-course-id]");
+      expect(cards).toHaveLength(2);
+      expect(cards[0].hasAttribute("inert")).toBe(false);
+      expect(cards[1].hasAttribute("inert")).toBe(false);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
+    }
+  });
   it("renders aligned section header, open batch summary badge, and course grid", () => {
     const mentors = makeMockMentors(3);
     const { rerender } = render(

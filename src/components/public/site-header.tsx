@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { homepageNavigationHref } from "@/components/home/homepage-section-scroll";
+import {
+  beginHomepageSectionNavigation,
+  homepageNavigationHref,
+} from "@/components/home/homepage-section-scroll";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { DemoLogo } from "@/components/ui/demo-logo";
@@ -82,6 +85,8 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
   }, [pathname]);
 
   const handleNavClick = (href: string) => (e: React.MouseEvent) => {
+    beginHomepageSectionNavigation(href, e);
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (
       href.startsWith("/#") &&
       typeof window !== "undefined" &&

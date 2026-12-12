@@ -77,4 +77,17 @@ describe("BrandLoading", () => {
     act(() => vi.advanceTimersByTime(0));
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it("holds the branded curtain until a streamed destination reports its position", () => {
+    vi.useFakeTimers();
+    render(<BrandLoading {...props} />);
+    act(() => vi.advanceTimersByTime(2000));
+    act(() => window.dispatchEvent(new Event("lna:section-navigation-start")));
+    expect(screen.getByRole("status")).toBeDefined();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.getByRole("status")).toBeDefined();
+    act(() => window.dispatchEvent(new Event("lna:section-ready")));
+    act(() => vi.advanceTimersByTime(700));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 });

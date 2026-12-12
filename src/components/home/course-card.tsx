@@ -138,7 +138,7 @@ export function CourseCard({
 
       {/* Top Editorial Header Stage with Geometric Shape Illustration */}
       <div
-        className={`relative z-10 overflow-hidden p-6 sm:p-7 pointer-events-none border-b border-[#A7F9EC]/25 text-white ${
+        className={`relative z-10 overflow-hidden p-7 sm:p-8 2xl:p-10 pointer-events-none border-b border-[#A7F9EC]/25 text-white ${
           isOpenForEnrollment
             ? "bg-gradient-to-br from-[#032931] via-[#064A57] to-[#04333C]"
             : "bg-gradient-to-br from-[#0A4954] via-[#0E5E6C] to-[#073B44]"
@@ -229,29 +229,29 @@ export function CourseCard({
 
         {/* Title & Subtitle */}
         <h3
-          className={`relative z-10 mt-4 text-2xl sm:text-[28px] font-sans font-bold tracking-[-0.038em] leading-[1.1] text-white transition-colors duration-200 ${
+          className={`relative z-10 mt-6 text-2xl sm:text-[28px] 2xl:text-[32px] font-sans font-bold tracking-[-0.038em] leading-[1.12] text-white transition-colors duration-200 ${
             isOpenForEnrollment ? "group-hover:text-[#FFC34A]" : "group-hover:text-[#A7F9EC]"
           }`}
         >
           {course.title}
         </h3>
-        <p className="relative z-10 mt-2 text-sm font-medium leading-relaxed text-[#C5E2E5]">
+        <p className="relative z-10 mt-3 text-sm sm:text-base font-medium leading-relaxed text-[#C5E2E5]">
           {course.subtitle || course.summary}
         </p>
       </div>
 
       {/* Structured Architectural Spec Grid (Neumorphic recessed cells) */}
-      <dl className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-2.5 px-6 pt-5 pb-1 text-xs pointer-events-none">
-        <div className="rounded-xl bg-white px-3.5 py-2.5 border border-[#D7E6E5]">
-          <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#526E77]">
+      <dl className="relative z-10 grid grid-cols-2 xl:grid-cols-3 gap-3 px-7 sm:px-8 2xl:px-10 pt-7 pb-1 text-sm pointer-events-none">
+        <div className="rounded-xl bg-white px-4 py-3.5 border border-[#D7E6E5]">
+          <dt className="text-xs font-bold uppercase tracking-[0.1em] text-[#526E77]">
             Schedule
           </dt>
           <dd className="mt-1 font-bold text-[#172E35] leading-snug">{scheduleText}</dd>
         </div>
 
         {!isCompleted && (startDateComingSoon || formattedStartDate) && (
-          <div className="rounded-xl bg-white px-3.5 py-2.5 border border-[#D7E6E5]">
-            <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#526E77]">
+          <div className="rounded-xl bg-white px-4 py-3.5 border border-[#D7E6E5]">
+            <dt className="text-xs font-bold uppercase tracking-[0.1em] text-[#526E77]">
               Intake
             </dt>
             <dd className="mt-1 font-bold text-[#086477] leading-snug">
@@ -261,14 +261,14 @@ export function CourseCard({
         )}
 
         <div
-          className={`rounded-xl bg-white px-3.5 py-2.5 border border-[#D7E6E5] ${
+          className={`rounded-xl bg-white px-4 py-3.5 border border-[#D7E6E5] ${
             !isCompleted && (startDateComingSoon || formattedStartDate)
-              ? "col-span-2 sm:col-span-1"
+              ? "col-span-2 xl:col-span-1"
               : "col-span-1"
           }`}
           title={batch?.venue || course.venue}
         >
-          <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#526E77]">
+          <dt className="text-xs font-bold uppercase tracking-[0.1em] text-[#526E77]">
             Format
           </dt>
           <dd className="mt-1 font-bold text-[#172E35] break-words leading-snug">{compactVenue}</dd>
@@ -276,10 +276,10 @@ export function CourseCard({
       </dl>
 
       {/* Card Body */}
-      <div className="relative z-10 flex-1 flex flex-col p-6 pointer-events-none">
+      <div className="relative z-10 flex-1 flex flex-col p-7 sm:p-8 2xl:p-10 pointer-events-none">
         {/* Curriculum Outcomes */}
         {outcomes.length > 0 && (
-          <ul className="space-y-2.5 text-xs sm:text-sm text-[#3D5A62] font-medium">
+          <ul className="space-y-4 text-sm sm:text-base text-[#3D5A62] font-medium">
             {outcomes.map((outcome, idx) => (
               <li key={idx} className="flex items-start gap-2.5 leading-snug">
                 <span
@@ -296,13 +296,13 @@ export function CourseCard({
 
         {/* Labeled Mentor Strip (Always visible, 44px mobile touch targets) */}
         {mentors.length > 0 && (
-          <div className="mt-auto pt-6">
-            <div className="pt-4 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 pointer-events-auto">
+          <div className="mt-auto pt-8">
+            <div className="pt-5 border-t border-border-subtle flex flex-wrap items-center justify-between gap-4 pointer-events-auto">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-text-primary">
+                <p className="text-sm font-semibold text-text-primary">
                   {mentors.length} {mentors.length === 1 ? "Industry Mentor" : "Industry Mentors"}
                 </p>
-                <p className="text-xs text-text-secondary leading-snug break-words max-w-[220px]">
+                <p className="text-sm text-text-secondary leading-snug break-words max-w-[280px]">
                   {formatMentorOrganizations(mentors)}
                 </p>
               </div>
@@ -353,7 +353,7 @@ export function CourseCard({
       </div>
 
       {/* Bottom Action Footer */}
-      <div className="relative z-10 px-6 py-4 bg-surface-base border-t border-[#D8EFEA] flex items-center justify-between gap-4 pointer-events-none">
+      <div className="relative z-10 px-7 sm:px-8 2xl:px-10 py-5 bg-surface-base border-t border-[#D8EFEA] flex items-center justify-between gap-4 pointer-events-none">
         <div>
           {isCompleted ? (
             <>

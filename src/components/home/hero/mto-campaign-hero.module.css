@@ -1124,6 +1124,13 @@
 .hero[data-revealed="false"] .facts,
 .hero[data-revealed="false"] .actions {
   opacity: 0;
+  animation: hero-failsafe 1ms 2800ms forwards;
+}
+
+@keyframes hero-failsafe {
+  to {
+    opacity: 1;
+  }
 }
 
 .hero[data-revealed="true"] {

@@ -30,7 +30,11 @@ export function Reveal({
         setEntered(true);
         observer.disconnect();
       },
-      variant === "contact" ? { rootMargin: "0px 0px -12% 0px", threshold: 0.08 } : undefined
+      variant === "internships" || variant === "courses"
+        ? { rootMargin: "0px 0px -24% 0px", threshold: 0.08 }
+        : variant === "contact"
+          ? { rootMargin: "0px 0px -12% 0px", threshold: 0.08 }
+          : undefined
     );
     observer.observe(element.current);
     return () => observer.disconnect();

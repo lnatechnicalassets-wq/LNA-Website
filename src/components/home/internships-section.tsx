@@ -39,6 +39,9 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
   const [initialReveal, setInitialReveal] = useState(false);
   const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(false);
+  const [arrivalReady, setArrivalReady] = useState(
+    () => typeof document === "undefined" || !document.documentElement.dataset.lnaSectionArrival
+  );
   const [pageVisible, setPageVisible] = useState(true);
   const [cycle, setCycle] = useState(0);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -46,6 +49,7 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
   const slotRef = useRef(1);
   const visibleRef = useRef(1);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const revealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reducedMotion = useRef(false);
   const revealedOnce = useRef(false);
   const touchStart = useRef<number | null>(null);
@@ -55,7 +59,13 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
     timers.current.push(timer);
   };
 
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(
+    () => () => {
+      timers.current.forEach(clearTimeout);
+      if (revealTimer.current) clearTimeout(revealTimer.current);
+    },
+    []
+  );
 
   useEffect(() => {
     reducedMotion.current =
@@ -97,30 +107,61 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
+    const beginReveal = () => {
+      if (
+        revealedOnce.current ||
+        reducedMotion.current ||
+        document.documentElement.dataset.lnaSectionArrival
+      )
+        return;
+      revealedOnce.current = true;
+      setInitialReveal(true);
+      revealTimer.current = setTimeout(
+        () => setInitialReveal(false),
+        REVEAL + (visibleRef.current - 1) * 150 + 180
+      );
+    };
+    const arrivalVisible = () => {
+      const bounds = viewport.getBoundingClientRect();
+      if (
+        bounds.height > 0 &&
+        Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0) >=
+          bounds.height * 0.45
+      )
+        beginReveal();
+    };
+    window.addEventListener("lna:section-arrival-visible", arrivalVisible);
     if (typeof IntersectionObserver === "undefined") {
       setInView(true);
-      return;
+      beginReveal();
+      return () => window.removeEventListener("lna:section-arrival-visible", arrivalVisible);
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
         const cardsVisible = entry.isIntersecting && entry.intersectionRatio >= 0.45;
         setInView(cardsVisible);
-        if (cardsVisible && !revealedOnce.current && !reducedMotion.current) {
-          revealedOnce.current = true;
-          setInitialReveal(true);
-          later(() => setInitialReveal(false), REVEAL + (visibleRef.current - 1) * 150 + 180);
-        }
+        if (cardsVisible) beginReveal();
       },
       { threshold: [0, 0.45] }
     );
     observer.observe(viewport);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("lna:section-arrival-visible", arrivalVisible);
+    };
   }, []);
 
   useEffect(() => {
     const update = () => setPageVisible(!document.hidden);
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+
+  useEffect(() => {
+    const ready = () => setArrivalReady(true);
+    window.addEventListener("lna:section-arrival-visible", ready);
+    if (!document.documentElement.dataset.lnaSectionArrival) ready();
+    return () => window.removeEventListener("lna:section-arrival-visible", ready);
   }, []);
 
   const move = useCallback(
@@ -175,6 +216,7 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
   useEffect(() => {
     if (
       !inView ||
+      !arrivalReady ||
       paused ||
       !pageVisible ||
       isModalOpen ||
@@ -185,7 +227,17 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
       return;
     const timer = setInterval(() => move(1), INTERVAL);
     return () => clearInterval(timer);
-  }, [cycle, inView, paused, pageVisible, isModalOpen, internships.length, width, move]);
+  }, [
+    cycle,
+    inView,
+    arrivalReady,
+    paused,
+    pageVisible,
+    isModalOpen,
+    internships.length,
+    width,
+    move,
+  ]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!isModalOpen && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {

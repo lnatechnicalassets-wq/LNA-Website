@@ -8,6 +8,7 @@ import { IrgpGalleryLightbox } from "./irgp-gallery-lightbox";
 import { ReviewsCarousel } from "./reviews-carousel";
 import { IrgpOutcomesStrip } from "./irgp-outcomes-strip";
 import { IrgpStoryModal } from "./irgp-story-modal";
+import styles from "./reviews-section.module.css";
 
 export interface ReviewsSectionProps {
   reviews: Review[];
@@ -108,9 +109,8 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
       <div className="relative lna-content lna-home-rail">
         {/* Section Header: Swiss Editorial Eyebrow + Serif Heading with Curved Underline + Description */}
         <div
-          className={`mb-8 sm:mb-12 transition-all duration-700 ease-out ${
-            hasEntered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
-          }`}
+          className={`mb-8 sm:mb-12 ${hasEntered ? styles.entered : ""}`}
+          data-irgp-reveal="heading"
         >
           {/* Editorial Eyebrow */}
           <p className="inline-flex items-center gap-2.5 text-xs font-bold tracking-[0.16em] uppercase text-[#086477] font-sans mb-3">
@@ -138,26 +138,23 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
           className={`grid grid-cols-1 md:grid-cols-2 ${verifiedReviews.length ? "xl:grid-cols-12" : "xl:grid-cols-2 2xl:grid-cols-3"} gap-5 xl:gap-6 items-stretch mb-6 sm:mb-8`}
         >
           <div
-            className={`w-full ${verifiedReviews.length ? "xl:col-span-4" : ""} flex flex-col min-w-0 min-h-[360px] sm:min-h-[400px] transition-[opacity,transform] duration-700 ease-out ${
-              hasEntered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5"
-            }`}
+            className={`w-full ${verifiedReviews.length ? "xl:col-span-4" : ""} flex flex-col min-w-0 min-h-[360px] sm:min-h-[400px] ${hasEntered ? styles.entered : ""}`}
+            data-irgp-reveal="story"
           >
             <IrgpOverviewCard story={data.story} onExploreClick={() => setIsStoryModalOpen(true)} />
           </div>
 
           <div
-            className={`w-full ${verifiedReviews.length ? "xl:col-span-4" : "2xl:col-span-2"} flex flex-col min-w-0 min-h-[360px] sm:min-h-[400px] transition-[opacity,transform] duration-700 delay-100 ease-out ${
-              hasEntered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5"
-            }`}
+            className={`w-full ${verifiedReviews.length ? "xl:col-span-4" : "2xl:col-span-2"} flex flex-col min-w-0 min-h-[360px] sm:min-h-[400px] ${hasEntered ? `${styles.entered} ${styles.later}` : ""}`}
+            data-irgp-reveal="gallery"
           >
             <IrgpGallery items={data.gallery} onPhotoClick={handleOpenPhoto} />
           </div>
 
           {verifiedReviews.length > 0 && (
             <div
-              className={`w-full md:col-span-2 xl:col-span-4 flex flex-col min-h-[360px] sm:min-h-[400px] transition-[opacity,transform] duration-700 delay-200 ease-out ${
-                hasEntered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5"
-              }`}
+              className={`w-full md:col-span-2 xl:col-span-4 flex flex-col min-h-[360px] sm:min-h-[400px] ${hasEntered ? `${styles.entered} ${styles.latest}` : ""}`}
+              data-irgp-reveal="voices"
             >
               <ReviewsCarousel
                 reviews={verifiedReviews}
@@ -172,9 +169,8 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
         {/* IRGP Program Outcomes Strip */}
         {hasVerifiedOutcomes && (
           <div
-            className={`mb-6 sm:mb-8 transition-all duration-700 delay-300 ease-out ${
-              hasEntered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
-            }`}
+            className={`mb-6 sm:mb-8 ${hasEntered ? `${styles.entered} ${styles.latest}` : ""}`}
+            data-irgp-reveal="outcomes"
           >
             <IrgpOutcomesStrip outcomes={data.outcomes} />
           </div>
