@@ -526,11 +526,13 @@
   .identity,
   .card[data-position="1"] .identity {
     top: 34%;
-    left: 0;
-    width: 100%;
-    padding: 0.8rem 4%;
-    padding-block: 0.8rem;
+    left: 4%;
+    width: 92%;
+    padding: 0.85rem 0.9rem;
     background: var(--paper);
+    box-shadow:
+      0 16px 25px -19px rgb(33 35 30 / 34%),
+      0 3px 7px -5px rgb(33 35 30 / 22%);
   }
   .kicker {
     margin-bottom: 0.35rem;
@@ -550,6 +552,9 @@
   .card[data-position="1"] .lower {
     inset: 57% 0 0;
     padding-inline: 4%;
+  }
+  .card[data-course-id="irgp"] .lower {
+    inset: 60% 0 0;
   }
   .proof {
     min-height: 27%;
@@ -606,6 +611,12 @@
   }
 }
 @media (max-width: 380px) {
+  .card[data-course-id="mto-readiness"] .lower {
+    inset: 59% 0 0;
+  }
+  .card[data-course-id="irgp"] .lower {
+    inset: 62% 0 0;
+  }
   .avatar:nth-child(n + 4) {
     display: none;
   }
