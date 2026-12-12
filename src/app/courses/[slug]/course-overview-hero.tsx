@@ -16,6 +16,7 @@ interface Props {
   fee: string;
   originalFee?: string;
   status: ReactNode;
+  enrollmentOpen?: boolean;
   enrollment: ReactNode;
   schedule: string;
   venue: string;
@@ -70,7 +71,7 @@ function Portrait({ mentor, secondary = false }: { mentor: Mentor; secondary?: b
           <h2>{mentor.name}</h2>
           <p>{mentor.role}</p>
           <div className={styles.employer}>
-            {logo && <OfficialCompanyLogo src={logo.src} alt={logo.alt} size="card" />}
+            {logo && <OfficialCompanyLogo src={logo.src} alt="" size="card" />}
             <span>{mentor.organization}</span>
           </div>
         </div>
@@ -86,15 +87,22 @@ export function CourseOverviewHero({
   fee,
   originalFee,
   status,
+  enrollmentOpen = false,
   enrollment,
-  schedule,
-  venue,
-  dates,
   onMeetMentors,
 }: Props) {
-  const roster = mentors.filter(
+  const distinctMentors = mentors.filter(
     (mentor, index) => mentors.findIndex((other) => other.id === mentor.id) === index
   );
+  const preferred: readonly string[] = copy.featuredMentorIds;
+  const roster = [...distinctMentors].sort((a, b) => {
+    const aIndex = preferred.indexOf(a.id);
+    const bIndex = preferred.indexOf(b.id);
+    if (aIndex === -1 && bIndex === -1) return 0;
+    if (aIndex === -1) return 1;
+    if (bIndex === -1) return -1;
+    return aIndex - bIndex;
+  });
   const rosterKey = roster.map((mentor) => mentor.id).join("|");
   const titleWords = course.title.trim().split(/\s+/);
   const finalWord = titleWords.pop();
@@ -106,61 +114,47 @@ export function CourseOverviewHero({
       data-testid="course-overview-hero"
     >
       <div className={styles.copy}>
-        <div className={styles.kicker}>{course.category}</div>
-        <h1 id="course-hero-title" className={styles.title}>
-          {titleWords.join(" ")}
-          {titleWords.length > 0 && " "}
-          <span>{finalWord}</span>
-        </h1>
-        <p className={styles.subtitle}>{course.subtitle || course.summary}</p>
+        <div className={styles.cover}>
+          <div className={styles.kicker}>{course.category}</div>
+          <h1 id="course-hero-title" className={styles.title}>
+            {titleWords.join(" ")}
+            {titleWords.length > 0 && " "}
+            <span>{finalWord}</span>
+          </h1>
+          <p className={styles.subtitle}>{course.subtitle || course.summary}</p>
+          <dl className={styles.facts} aria-label={copy.facts} data-testid="course-hero-stats">
+            <div>
+              <dt>{copy.sessions.label}</dt>
+              <dd>{copy.sessions.value}</dd>
+            </div>
+            <div>
+              <dt>{copy.visits.label}</dt>
+              <dd>{copy.visits.value}</dd>
+            </div>
+            {roster.length > 0 && (
+              <div>
+                <dt>{copy.mentors}</dt>
+                <dd>{roster.length}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
         <div className={styles.actionRow}>
-          <div className={styles.enrollment}>{enrollment}</div>
           <div className={styles.fee}>
-            <span>{originalFee ? copy.discountedFee : copy.fee}</span>
+            <span>{copy.fee}</span>
             <div className={styles.feeValues}>
               {originalFee && <s aria-label={copy.originalFee}>{originalFee}</s>}
               <strong data-testid="course-payable-fee">{fee}</strong>
             </div>
           </div>
+          <div className={styles.enrollmentArea}>
+            <div className={styles.status} data-open={enrollmentOpen || undefined}>
+              {enrollmentOpen && <span className={styles.bookTab}>{copy.openNow}</span>}
+              <span className={styles.statusText}>{status}</span>
+            </div>
+            <div className={styles.enrollment}>{enrollment}</div>
+          </div>
         </div>
-        <div className={styles.status}>{status}</div>
-        <dl className={styles.stats} aria-label={copy.facts} data-testid="course-hero-stats">
-          <div className={styles.session}>
-            <dt>{copy.sessions.label}</dt>
-            <dd>{copy.sessions.value}</dd>
-            <dd className={styles.sessionDetail}>{copy.sessions.detail}</dd>
-          </div>
-          <div className={styles.visits}>
-            <dt>{copy.visits.label}</dt>
-            <dd>{copy.visits.value.padStart(2, "0")}</dd>
-          </div>
-          <div className={styles.skills}>
-            <dt>{copy.skills}</dt>
-            <dd>{String(course.learningOutcomes.length).padStart(2, "0")}</dd>
-          </div>
-          <div className={styles.mentors}>
-            <dt>{copy.mentors}</dt>
-            <dd>{String(roster.length).padStart(2, "0")}</dd>
-          </div>
-        </dl>
-        <dl className={styles.logistics}>
-          <div>
-            <dt>{copy.schedule}</dt>
-            <dd>{schedule}</dd>
-          </div>
-          {dates && (
-            <div>
-              <dt>{copy.dates}</dt>
-              <dd>{dates}</dd>
-            </div>
-          )}
-          {venue && (
-            <div>
-              <dt>{copy.venue}</dt>
-              <dd>{venue}</dd>
-            </div>
-          )}
-        </dl>
       </div>
       {roster.length > 0 && (
         <Faculty key={rosterKey} mentors={roster} onMeetMentors={onMeetMentors} />
@@ -173,6 +167,7 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
   const [order, setOrder] = useState(() => mentors.map((mentor) => mentor.id));
   const [slot, setSlot] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [mobile, setMobile] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -180,24 +175,28 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
   const [documentVisible, setDocumentVisible] = useState(true);
   const section = useRef<HTMLDivElement>(null);
   const byId = new Map(mentors.map((mentor) => [mentor.id, mentor]));
-  const canRotate = order.length > 2;
+  const canRotate = order.length > (mobile ? 1 : 2);
   const rotate = (nextId: string) => {
     setOrder((current) => {
       const inactiveIndex = current.indexOf(nextId);
-      if (inactiveIndex < 2) return current;
+      if (inactiveIndex < (mobile ? 1 : 2)) return current;
       const next = [...current];
-      [next[slot], next[inactiveIndex]] = [next[inactiveIndex], next[slot]];
+      const target = mobile ? 0 : slot;
+      [next[target], next[inactiveIndex]] = [next[inactiveIndex], next[target]];
       return next;
     });
-    setSlot((current) => 1 - current);
+    if (!mobile) setSlot((current) => 1 - current);
   };
 
   useEffect(() => {
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const syncMotion = () => setReducedMotion(Boolean(motion?.matches));
     const syncVisibility = () => setDocumentVisible(document.visibilityState !== "hidden");
+    const syncLayout = () => setMobile(window.innerWidth <= 520);
     syncMotion();
     syncVisibility();
+    syncLayout();
+    window.addEventListener("resize", syncLayout);
     motion?.addEventListener?.("change", syncMotion);
     document.addEventListener("visibilitychange", syncVisibility);
     const observer =
@@ -210,6 +209,7 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
     return () => {
       motion?.removeEventListener?.("change", syncMotion);
       document.removeEventListener("visibilitychange", syncVisibility);
+      window.removeEventListener("resize", syncLayout);
       observer?.disconnect();
     };
   }, []);
@@ -222,22 +222,35 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
       // joins the back of the queue, making every mentor visible in turn.
       setOrder((current) => {
         const next = [...current];
-        const incoming = next.splice(2, 1)[0];
-        const outgoing = next[slot];
-        next[slot] = incoming;
+        const incoming = next.splice(mobile ? 1 : 2, 1)[0];
+        const target = mobile ? 0 : slot;
+        const outgoing = next[target];
+        next[target] = incoming;
         next.push(outgoing);
         return next;
       });
-      setSlot((current) => 1 - current);
+      if (!mobile) setSlot((current) => 1 - current);
     }, ROTATION_MS);
     return () => window.clearTimeout(timer);
-  }, [canRotate, paused, hovered, focused, reducedMotion, visible, documentVisible, order, slot]);
+  }, [
+    canRotate,
+    paused,
+    hovered,
+    focused,
+    reducedMotion,
+    visible,
+    documentVisible,
+    order,
+    slot,
+    mobile,
+  ]);
 
   return (
     <div
       ref={section}
       className={styles.faculty}
       data-single={order.length === 1 || undefined}
+      data-mobile={mobile || undefined}
       role="group"
       aria-label={copy.faculty}
       onPointerEnter={(event) => {
@@ -257,11 +270,11 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
       )}
       {order.length > 1 && (
         <div className={styles.secondColumn}>
-          <Portrait mentor={byId.get(order[1])!} secondary />
+          {!mobile && <Portrait mentor={byId.get(order[1])!} secondary />}
           <div className={styles.roster}>
             {canRotate && (
               <div className={styles.avatars} role="group" aria-label={copy.showMentor}>
-                {order.slice(2).map((id, index) => {
+                {order.slice(mobile ? 1 : 2).map((id, index) => {
                   const mentor = byId.get(id)!;
                   return (
                     <button
@@ -272,7 +285,7 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
                       title={mentor.name}
                       onClick={() => rotate(id)}
                     >
-                      <MentorImage key={id} mentor={mentor} avatar />
+                      <MentorImage mentor={mentor} avatar />
                     </button>
                   );
                 })}

@@ -113,7 +113,7 @@ export function CourseDetailView({
   const enrollmentLabel = multipleBatches
     ? "Choose a batch"
     : isMto
-      ? "Confirm your seat before course launch"
+      ? courseDetailHeroCopy.confirmToday
       : `Enroll in ${course.title}`;
 
   const scheduleSummary = multipleBatches
@@ -439,7 +439,7 @@ export function CourseDetailView({
 
   return (
     <div
-      className={`w-full bg-[#F6FAFA] text-[#172E35] min-h-screen ${isMto ? "pb-8 sm:pb-10 lg:pb-12" : "py-8 sm:py-10 lg:py-12"}`}
+      className={`w-full text-[#172E35] min-h-screen ${isMto ? "bg-[#F7F6F1] pb-8 sm:pb-10 lg:pb-12" : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
     >
       <div
         className={isMto ? "lna-home-rail" : "max-w-7xl xl:max-w-340 mx-auto px-4 sm:px-6 lg:px-8"}
@@ -453,28 +453,23 @@ export function CourseDetailView({
             mentors={mentors}
             fee={formattedPayableFee}
             originalFee={hasDiscount ? formattedBaseFee : undefined}
+            enrollmentOpen={canEnroll}
             status={
               canEnroll ? (
-                <span
-                  className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${availabilityBadge.className}`}
-                >
-                  {availabilityBadge.label}
-                  {!multipleBatches && batch?.batchNumber ? ` · Batch ${batch.batchNumber}` : ""}
+                <span>
+                  {!multipleBatches && batch?.batchNumber
+                    ? courseDetailHeroCopy.batchEnrollment(batch.batchNumber)
+                    : courseDetailHeroCopy.enrollmentOpen}
                 </span>
               ) : (
-                <span
-                  data-testid="course-enrollment-status-pill"
-                  className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${availabilityBadge.className}`}
-                >
-                  {availabilityBadge.label}
-                </span>
+                <span data-testid="course-enrollment-status-pill">{availabilityBadge.label}</span>
               )
             }
             enrollment={
               canEnroll ? (
                 <Link
                   href={enrollmentHref}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#087AA9] px-5 py-3 text-sm font-bold text-white hover:bg-[#046783] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087AA9]"
                 >
                   <span>{enrollmentLabel}</span>
                   <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />

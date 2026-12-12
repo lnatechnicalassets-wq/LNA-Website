@@ -5,7 +5,7 @@ import * as visibility from "@/server/catalog/visibility";
 import * as runtimeConfig from "@/server/enrollment/config";
 import { getHomeRepository, type Course, type Batch } from "@/lib/content";
 import { CourseOverviewHero } from "./course-overview-hero";
-import { getCourseMentorRoster } from "@/lib/mentors";
+import { getCourseMentorRoster, getMentorCompanyLogo } from "@/lib/mentors";
 import CourseDetailPage, { generateMetadata, generateStaticParams } from "./page";
 
 // Mock next/navigation notFound
@@ -137,9 +137,7 @@ describe("CourseDetailPage", () => {
       /Online enrollment is coming soon/i
     );
     expect(screen.getByTestId("course-payable-fee").textContent).toBe("BDT 7,500");
-    expect(
-      screen.queryByRole("link", { name: /Confirm your seat before course launch/i })
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: /Confirm your seat today/i })).toBeNull();
   });
 
   it("offers only eligible live free batches when paid checkout is closed", async () => {
@@ -153,7 +151,7 @@ describe("CourseDetailPage", () => {
     render(await CourseDetailPage({ params: Promise.resolve({ slug: "mto-readiness" }) }));
     expect(screen.getByTestId("course-payable-fee").textContent).toBe("Free");
     for (const link of screen.getAllByRole("link", {
-      name: /Confirm your seat before course launch/i,
+      name: /Confirm your seat today/i,
     })) {
       expect(link.getAttribute("href")).toBe("/enroll?course=mto-readiness&batch=free-batch");
     }
@@ -179,20 +177,22 @@ describe("CourseDetailPage", () => {
 
     expect(screen.queryByTestId("course-enrollment-status-pill")).toBeNull();
     expect(
-      within(screen.getByTestId("course-overview-hero")).getByText(/Open for Enrollment/i)
+      within(screen.getByTestId("course-overview-hero")).getByText(/Batch 1 enrollment/i)
     ).toBeDefined();
+    expect(within(screen.getByTestId("course-overview-hero")).getByText("Open now")).toBeDefined();
+    expect(within(screen.getByTestId("course-overview-hero")).queryByText("Online")).toBeNull();
     expect(screen.getByTestId("course-payable-fee").textContent).toBe("BDT 5,500");
     expect(screen.getAllByText(/BDT 7,500/).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/seats left/i)).toBeNull();
     expect(screen.getAllByText(/Batch 1/i).length).toBeGreaterThanOrEqual(1);
 
     const enrollLinks = screen.getAllByRole("link", {
-      name: /Confirm your seat before course launch/i,
+      name: /Confirm your seat today/i,
     });
     expect(enrollLinks.length).toBeGreaterThanOrEqual(2);
     const stats = within(screen.getByTestId("course-hero-stats"));
     expect(stats.getByText("Live sessions").parentElement?.textContent).toContain("16");
-    expect(stats.getByText("Industry visits").parentElement?.textContent).toContain("02");
+    expect(stats.getByText("Industry visits").parentElement?.textContent).toContain("2");
     enrollLinks.forEach((link) => {
       expect(link.getAttribute("href")).toBe(
         "/enroll?course=mto-readiness&batch=batch-mto-2026-01"
@@ -231,9 +231,7 @@ describe("CourseDetailPage", () => {
     for (const link of screen.getAllByRole("link", { name: "Choose a batch" })) {
       expect(link.getAttribute("href")).toBe("#available-batches");
     }
-    expect(
-      screen.queryByRole("link", { name: /Confirm your seat before course launch/i })
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: /Confirm your seat today/i })).toBeNull();
   });
 
   it("disables Enroll CTA when live batch is full or upcoming even if checkout is enabled", async () => {
@@ -255,9 +253,7 @@ describe("CourseDetailPage", () => {
     render(fullPage);
 
     expect(screen.getByTestId("course-enrollment-status-pill").textContent).toMatch(/Batch Full/i);
-    expect(
-      screen.queryByRole("link", { name: /Confirm your seat before course launch/i })
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: /Confirm your seat today/i })).toBeNull();
     cleanup();
 
     vi.spyOn(catalogService, "getPublicCatalogFromSupabase").mockResolvedValue({
@@ -273,9 +269,7 @@ describe("CourseDetailPage", () => {
     expect(screen.getByTestId("course-enrollment-status-pill").textContent).toMatch(
       /Upcoming Batch/i
     );
-    expect(
-      screen.queryByRole("link", { name: /Confirm your seat before course launch/i })
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: /Confirm your seat today/i })).toBeNull();
   });
 
   it("supports accessible tab keyboard navigation and curriculum accordion toggles", async () => {
@@ -346,9 +340,26 @@ describe("CourseDetailPage", () => {
 });
 
 describe("CourseOverviewHero", () => {
+  it("resolves Syed's official ASI logo even when a published record omits the image path", () => {
+    expect(
+      getMentorCompanyLogo({
+        id: "mentor-syed-himyanuddin-ahmed",
+        organization: "Adam Smith International (ASI)",
+      })?.src
+    ).toBe("/images/mto-campaign/adam-smith-international.webp");
+  });
+
   it("keeps two active portraits and three distinct real mentor avatars, then swaps only one slot per tick", async () => {
     const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
     expect(mentors).toHaveLength(5);
+    const ordered = [
+      mentors.find((mentor) => mentor.id === "mentor-syed-himyanuddin-ahmed")!,
+      mentors.find((mentor) => mentor.id === "mentor-mir-hasib")!,
+      ...mentors.filter(
+        (mentor) =>
+          mentor.id !== "mentor-syed-himyanuddin-ahmed" && mentor.id !== "mentor-mir-hasib"
+      ),
+    ];
     vi.useFakeTimers();
     try {
       render(
@@ -360,6 +371,7 @@ describe("CourseOverviewHero", () => {
           enrollment={null}
           schedule="16 Sessions"
           venue="Dhaka"
+          dates="Dates to be announced"
           onMeetMentors={vi.fn()}
         />
       );
@@ -367,18 +379,27 @@ describe("CourseOverviewHero", () => {
         screen
           .getAllByTestId("course-hero-portrait")
           .map((item) => item.getAttribute("aria-label"));
-      expect(activeNames()).toEqual([mentors[0].name, mentors[1].name]);
+      expect(activeNames()).toEqual([ordered[0].name, ordered[1].name]);
+      expect(within(screen.getByTestId("course-overview-hero")).queryByText("Dhaka")).toBeNull();
+      expect(
+        within(screen.getByTestId("course-overview-hero")).queryByText("Dates to be announced")
+      ).toBeNull();
       expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(3);
       expect(screen.getByText("Adam Smith International (ASI)")).toBeDefined();
+      expect(
+        screen
+          .getAllByTestId("course-hero-portrait")[0]
+          .querySelector('img[src="/images/mto-campaign/adam-smith-international.webp"]')
+      ).not.toBeNull();
       act(() => vi.advanceTimersByTime(3000));
-      expect(activeNames()).toEqual([mentors[2].name, mentors[1].name]);
+      expect(activeNames()).toEqual([ordered[2].name, ordered[1].name]);
       act(() => vi.advanceTimersByTime(3000));
-      expect(activeNames()).toEqual([mentors[2].name, mentors[3].name]);
+      expect(activeNames()).toEqual([ordered[2].name, ordered[3].name]);
       fireEvent.click(screen.getByRole("button", { name: "Pause mentor rotation" }));
       act(() => vi.advanceTimersByTime(6000));
-      expect(activeNames()).toEqual([mentors[2].name, mentors[3].name]);
-      fireEvent.click(screen.getByRole("button", { name: `Show mentor: ${mentors[4].name}` }));
-      expect(activeNames()).toEqual([mentors[4].name, mentors[3].name]);
+      expect(activeNames()).toEqual([ordered[2].name, ordered[3].name]);
+      fireEvent.click(screen.getByRole("button", { name: `Show mentor: ${ordered[4].name}` }));
+      expect(activeNames()).toEqual([ordered[4].name, ordered[3].name]);
       expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(3);
     } finally {
       cleanup();
@@ -388,6 +409,7 @@ describe("CourseOverviewHero", () => {
 
   it("never auto-rotates with reduced motion, but allows manual mentor selection", async () => {
     const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
+    const firstMentor = mentors.find((mentor) => mentor.id === "mentor-syed-himyanuddin-ahmed")!;
     const matchMedia = vi.stubGlobal(
       "matchMedia",
       vi.fn().mockReturnValue({
@@ -412,7 +434,7 @@ describe("CourseOverviewHero", () => {
       );
       const first = screen.getAllByTestId("course-hero-portrait")[0];
       act(() => vi.advanceTimersByTime(9000));
-      expect(first.getAttribute("aria-label")).toBe(mentors[0].name);
+      expect(first.getAttribute("aria-label")).toBe(firstMentor.name);
       expect(screen.queryByRole("button", { name: "Pause mentor rotation" })).toBeNull();
       const avatar = screen.getByRole("button", { name: `Show mentor: ${mentors[3].name}` });
       act(() => avatar.focus());
@@ -425,6 +447,36 @@ describe("CourseOverviewHero", () => {
       cleanup();
       vi.useRealTimers();
       matchMedia.unstubAllGlobals();
+    }
+  });
+
+  it("shows one feature and four selectable mentors at phone width", async () => {
+    const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    try {
+      render(
+        <CourseOverviewHero
+          course={mtoCourseFixture}
+          mentors={mentors}
+          fee="BDT 7,500"
+          status={null}
+          enrollment={null}
+          schedule="16 Sessions"
+          venue="Dhaka"
+          onMeetMentors={vi.fn()}
+        />
+      );
+      expect(screen.getAllByTestId("course-hero-portrait")).toHaveLength(1);
+      expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(4);
+      fireEvent.click(screen.getByRole("button", { name: `Show mentor: ${mentors[0].name}` }));
+      expect(screen.getByTestId("course-hero-portrait").getAttribute("aria-label")).toBe(
+        mentors[0].name
+      );
+      expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(4);
+    } finally {
+      cleanup();
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
     }
   });
 

@@ -378,6 +378,14 @@ export function getMentorCompanyLogo(mentor: {
     };
   }
 
+  // Adam Smith International (Syed Himyanuddin Ahmed)
+  if (id === "mentor-syed-himyanuddin-ahmed" || org.includes("adam smith international")) {
+    return {
+      src: "/images/mto-campaign/adam-smith-international.webp",
+      alt: mentor.organization || "Adam Smith International (ASI)",
+    };
+  }
+
   // 4. Modhumoti Bank PLC (Shahnawaj Chowdhury)
   if (id === "mentor-shahnawaj-chowdhury" || org.includes("modhumoti")) {
     return {
