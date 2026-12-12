@@ -128,8 +128,8 @@ function FolioCard({
           </div>
         </div>
         <div className={styles.footer}>
-          <div>
-            <span className={styles.feeLabel}>{completed ? copy.completed : copy.fee}</span>
+          <div className={styles.feeBlock}>
+            <span className={styles.feeLabel}>{completed ? copy.batchStatus : copy.fee}</span>
             <strong className={styles.price}>
               {completed
                 ? copy.completed

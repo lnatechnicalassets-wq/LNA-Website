@@ -12,6 +12,7 @@ export const courseShowcase = {
   next: "Next program",
   mentors: "Industry mentors",
   fee: "Program fee",
+  batchStatus: "Batch status",
   modules: "modules",
   completed: "Completed",
   open: "Applications Open",

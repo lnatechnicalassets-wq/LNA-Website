@@ -237,6 +237,8 @@ describe("CoursesSection", () => {
       />
     );
     expect(container.querySelectorAll("[data-course-id] img[src]")).toHaveLength(2);
+    expect(screen.getByText("Batch status")).toBeDefined();
+    expect(screen.getByText("Program fee")).toBeDefined();
     const folio = container.querySelector('[data-lead="0"]') as HTMLElement;
     fireEvent.click(screen.getByRole("button", { name: "Next program" }));
     expect(folio.dataset.phase).toBe("close");

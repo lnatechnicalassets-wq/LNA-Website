@@ -526,16 +526,11 @@
   .identity,
   .card[data-position="1"] .identity {
     top: 34%;
-    left: 4%;
-    width: 92%;
-    padding: 0.8rem 0.6rem 0.8rem 0;
+    left: 0;
+    width: 100%;
+    padding: 0.8rem 4%;
     padding-block: 0.8rem;
-    background: linear-gradient(
-      90deg,
-      var(--paper) 0%,
-      var(--paper) 85%,
-      rgb(248 245 240 / 85%) 100%
-    );
+    background: var(--paper);
   }
   .kicker {
     margin-bottom: 0.35rem;
@@ -579,6 +574,12 @@
     max-width: 48%;
     font-size: 0.79rem;
   }
+  .mentorCopy span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
   .avatar,
   .extra,
   .card[data-position="1"] .avatar,
@@ -591,6 +592,7 @@
   }
   .price {
     font-size: 0.98rem;
+    white-space: nowrap;
   }
   .action,
   .card[data-position="1"] .action {
