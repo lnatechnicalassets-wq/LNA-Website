@@ -122,6 +122,36 @@
 .card[data-course-id="irgp"] .artImage {
   object-position: center 42%;
 }
+.card[data-course-id="mto-readiness"] .art::before,
+.card[data-course-id="mto-readiness"] .art::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  background: var(--paper);
+  pointer-events: none;
+}
+.card[data-course-id="mto-readiness"] .art::before {
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 24.5%;
+}
+.card[data-course-id="mto-readiness"] .art::after {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 11%;
+}
+.card[data-position="1"][data-course-id="mto-readiness"] .art {
+  background: var(--paper);
+}
+.card[data-position="1"][data-course-id="mto-readiness"] .artImage {
+  object-fit: contain;
+  object-position: center;
+}
+.card[data-position="1"][data-course-id="mto-readiness"] .art::after {
+  height: 26%;
+}
 .identity {
   position: absolute;
   top: 17%;
