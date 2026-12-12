@@ -13,11 +13,26 @@ import { useMentorQuickView } from "./mentor-quick-view-context";
 import styles from "./course-folio.module.css";
 
 type Entry = { course: Course; batch?: Batch; mentors: Mentor[] };
-type Phase = "waiting" | "build" | "hold" | "close" | "shift";
+type Phase =
+  | "waiting"
+  | "blank"
+  | "intro"
+  | "compose"
+  | "mentor"
+  | "avatars"
+  | "finish"
+  | "hold"
+  | "collapse"
+  | "shift";
 const DURATION: Record<Exclude<Phase, "waiting">, number> = {
-  build: 1750,
+  blank: 240,
+  intro: 600,
+  compose: 780,
+  mentor: 650,
+  avatars: 620,
+  finish: 600,
   hold: 4000,
-  close: 520,
+  collapse: 680,
   shift: 680,
 };
 
@@ -152,10 +167,12 @@ function FolioCard({
 
 export function CourseFolio({ entries }: { entries: [Entry, Entry] }) {
   const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("waiting");
   const [lead, setLead] = useState(0);
   const [mobile, setMobile] = useState(false);
   const [engaged, setEngaged] = useState(false);
+  const [manualOverride, setManualOverride] = useState(false);
   const [visible, setVisible] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
@@ -163,7 +180,7 @@ export function CourseFolio({ entries }: { entries: [Entry, Entry] }) {
   const [arrivalReady, setArrivalReady] = useState(
     () => typeof document === "undefined" || !document.documentElement.dataset.lnaSectionArrival
   );
-  const remaining = useRef(DURATION.build);
+  const remaining = useRef(DURATION.blank);
   const lastPhase = useRef<Phase>("waiting");
 
   useEffect(() => {
@@ -206,8 +223,12 @@ export function CourseFolio({ entries }: { entries: [Entry, Entry] }) {
   }, []);
 
   useEffect(() => {
-    if (phase === "waiting" && visible && arrivalReady && !reduced) setPhase("build");
+    if (phase === "waiting" && visible && arrivalReady && !reduced) setPhase("blank");
   }, [phase, visible, arrivalReady, reduced]);
+
+  useEffect(() => {
+    if (phase === "hold") setManualOverride(false);
+  }, [phase]);
 
   useEffect(() => {
     if (phase === "waiting" || reduced) return;
@@ -215,28 +236,40 @@ export function CourseFolio({ entries }: { entries: [Entry, Entry] }) {
       lastPhase.current = phase;
       remaining.current = DURATION[phase];
     }
-    if ((engaged && phase === "hold") || !visible || !pageVisible) return;
+    if ((engaged && !manualOverride) || !visible || !pageVisible) return;
     const started = Date.now();
     const timer = setTimeout(() => {
       remaining.current = 0;
-      if (phase === "build") setPhase("hold");
-      if (phase === "hold") setPhase("close");
-      if (phase === "close") {
+      if (phase === "blank") setPhase("intro");
+      if (phase === "intro") setPhase("compose");
+      if (phase === "compose") setPhase("mentor");
+      if (phase === "mentor") setPhase("avatars");
+      if (phase === "avatars") setPhase("finish");
+      if (phase === "finish") setPhase("hold");
+      if (phase === "hold") setPhase("collapse");
+      if (phase === "collapse") {
         setLead((current) => 1 - current);
         setPhase("shift");
       }
-      if (phase === "shift") setPhase("build");
+      if (phase === "shift") setPhase("intro");
     }, remaining.current);
     return () => {
       clearTimeout(timer);
       remaining.current = Math.max(0, remaining.current - (Date.now() - started));
     };
-  }, [phase, engaged, visible, pageVisible, reduced]);
+  }, [phase, engaged, manualOverride, visible, pageVisible, reduced]);
 
   const advance = () => {
-    if (phase === "close" || phase === "shift") return;
+    if (phase === "collapse" || phase === "shift") return;
     if (reduced) setLead((current) => 1 - current);
-    else setPhase("close");
+    else {
+      setManualOverride(true);
+      if (phase === "waiting" || phase === "blank") {
+        setVisible(true);
+        setArrivalReady(true);
+        setPhase("intro");
+      } else setPhase("collapse");
+    }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -245,21 +278,23 @@ export function CourseFolio({ entries }: { entries: [Entry, Entry] }) {
     event.preventDefault();
     advance();
   };
-  const frozen = (engaged && phase === "hold") || !visible || !pageVisible;
+  const frozen = (engaged && !manualOverride) || !visible || !pageVisible;
+  useEffect(() => {
+    const animations = stage.current?.getAnimations?.({ subtree: true }) ?? [];
+    for (const animation of animations) {
+      if (frozen && animation.playState === "running") animation.pause();
+      if (!frozen && animation.playState === "paused") animation.play();
+    }
+  }, [frozen, phase, lead]);
   return (
     <div
       ref={root}
       className={styles.folio}
       data-lead={lead}
       data-phase={phase}
+      data-motion={reduced ? "off" : "on"}
       data-hydrated={hydrated}
       data-frozen={frozen}
-      onMouseEnter={() => setEngaged(true)}
-      onMouseLeave={() => setEngaged(false)}
-      onFocusCapture={() => setEngaged(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setEngaged(false);
-      }}
       onKeyDown={onKeyDown}
     >
       <div className={styles.heading}>
@@ -276,7 +311,16 @@ export function CourseFolio({ entries }: { entries: [Entry, Entry] }) {
           </button>
         </div>
       </div>
-      <div className={styles.stage}>
+      <div
+        ref={stage}
+        className={styles.stage}
+        onMouseEnter={() => setEngaged(true)}
+        onMouseLeave={() => setEngaged(false)}
+        onFocusCapture={() => setEngaged(true)}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setEngaged(false);
+        }}
+      >
         {entries.map((entry, index) => (
           <FolioCard
             key={entry.course.id}

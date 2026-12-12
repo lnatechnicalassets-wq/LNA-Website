@@ -130,6 +130,11 @@
   width: 45%;
   padding: 1.15rem 1.1rem 1.25rem 0;
   background: linear-gradient(90deg, var(--paper) 0%, var(--paper) 92%, rgb(248 245 240 / 0%) 100%);
+  transition:
+    top 680ms cubic-bezier(0.22, 0.7, 0.25, 1),
+    left 680ms cubic-bezier(0.22, 0.7, 0.25, 1),
+    width 680ms cubic-bezier(0.22, 0.7, 0.25, 1),
+    transform 680ms cubic-bezier(0.22, 0.7, 0.25, 1);
 }
 .kicker {
   display: block;
@@ -308,6 +313,12 @@
   transform: translateY(-2px);
   box-shadow: 0 12px 18px -9px rgb(0 75 65 / 45%);
 }
+.action svg {
+  transition: transform 220ms ease;
+}
+.action:hover svg {
+  transform: translateX(4px);
+}
 .card[data-position="1"] .art {
   width: 43%;
   height: 47%;
@@ -358,66 +369,180 @@
   background: transparent;
   color: var(--teal);
 }
-.card[data-phase="build"] .art {
-  animation: pictureIn 950ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
+/* Motion is enabled only after hydration. The server and no-JS frame stay readable. */
+.folio[data-motion="on"][data-hydrated="true"] .card::after {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  content: "";
+  background: var(--paper);
+  pointer-events: none;
+  clip-path: inset(0 100% 0 0);
 }
-.card[data-phase="build"] .identity {
-  animation: lineIn 650ms 180ms both;
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="waiting"]::after,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="blank"]::after,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="intro"]::after,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="shift"]::after {
+  clip-path: inset(0);
 }
-.card[data-phase="build"] .proof {
-  animation: lineIn 600ms 430ms both;
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="compose"]::after {
+  animation: paperOpen 780ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
 }
-.card[data-phase="build"] .mentorRow {
-  animation: lineIn 600ms 600ms both;
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="collapse"]::after {
+  animation: paperClose 680ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
 }
-.card[data-phase="build"] .footer {
-  animation: lineIn 600ms 750ms both;
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="waiting"] .identity,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="blank"] .identity {
+  visibility: hidden;
 }
-.card[data-phase="build"] .avatar {
-  animation: avatarIn 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(720ms + var(--index, 0) * 70ms);
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="intro"] .identity,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="collapse"] .identity,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="shift"] .identity {
+  top: 50%;
+  left: 50%;
+  width: 82%;
+  z-index: 4;
+  padding: 1rem;
+  text-align: center;
+  background: var(--paper);
+  box-shadow: none;
+  transform: translate(-50%, -50%);
 }
-.card[data-phase="close"] .art,
-.card[data-phase="close"] .identity,
-.card[data-phase="close"] .lower {
-  animation: softenOut 520ms ease both;
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="intro"] .identity {
+  animation: identityReveal 600ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
 }
-@keyframes pictureIn {
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="waiting"] .art,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="blank"] .art,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="intro"] .art,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="shift"] .art {
+  visibility: hidden;
+}
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="compose"] .art {
+  animation: pictureEnter 780ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
+}
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="waiting"] .proof,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="blank"] .proof,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="intro"] .proof,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="shift"] .proof {
+  visibility: hidden;
+}
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="compose"] .proof {
+  animation: detailDraw 600ms 130ms both;
+}
+.folio[data-motion="on"][data-hydrated="true"]
+  .card:is(
+    [data-phase="waiting"],
+    [data-phase="blank"],
+    [data-phase="intro"],
+    [data-phase="compose"],
+    [data-phase="shift"]
+  )
+  .mentorRow,
+.folio[data-motion="on"][data-hydrated="true"]
+  .card:is(
+    [data-phase="waiting"],
+    [data-phase="blank"],
+    [data-phase="intro"],
+    [data-phase="compose"],
+    [data-phase="shift"]
+  )
+  .footer {
+  visibility: hidden;
+}
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="mentor"] .avatars {
+  visibility: hidden;
+}
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="mentor"] .mentorCopy strong {
+  animation: typeLine 460ms steps(18, end) both;
+}
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="mentor"] .mentorCopy span {
+  animation: typeLine 440ms 190ms steps(20, end) both;
+}
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="avatars"] .avatar,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="avatars"] .extra {
+  animation: avatarArc 480ms cubic-bezier(0.16, 0.78, 0.26, 1.18) both;
+  animation-delay: calc(var(--index, 0) * 55ms);
+}
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="finish"] .feeBlock,
+.folio[data-motion="on"][data-hydrated="true"] .card[data-phase="finish"] .action {
+  animation: footerRise 550ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
+}
+.folio[data-frozen="true"] .card *,
+.folio[data-frozen="true"] .card::after {
+  animation-play-state: paused !important;
+}
+@keyframes paperOpen {
   from {
-    opacity: 0.65;
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes paperClose {
+  from {
     clip-path: inset(0 100% 0 0);
   }
   to {
-    opacity: 1;
     clip-path: inset(0);
   }
 }
-@keyframes lineIn {
+@keyframes identityReveal {
   from {
-    opacity: 0.45;
-    transform: translateY(9px);
+    clip-path: inset(0 49% 0 49%);
   }
   to {
-    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+@keyframes pictureEnter {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(14px);
+  }
+  to {
+    clip-path: inset(0);
     transform: none;
   }
 }
-@keyframes avatarIn {
+@keyframes detailDraw {
   from {
-    opacity: 0.3;
-    transform: translateY(12px) rotate(-8deg);
+    clip-path: inset(0 100% 0 0);
   }
   to {
-    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+@keyframes typeLine {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes avatarArc {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(18px) rotate(-12deg);
+  }
+  65% {
+    clip-path: inset(0);
+    transform: translateY(-5px) rotate(3deg);
+  }
+  to {
+    clip-path: inset(0);
     transform: none;
   }
 }
-@keyframes softenOut {
+@keyframes footerRise {
   from {
-    opacity: 1;
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(12px);
   }
   to {
-    opacity: 0.75;
+    clip-path: inset(0);
+    transform: none;
   }
 }
 @media (max-width: 1300px) and (min-width: 901px) {
