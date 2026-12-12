@@ -140,6 +140,19 @@ describe("CourseDetailPage", () => {
     expect(screen.queryByRole("link", { name: /Confirm your seat today/i })).toBeNull();
   });
 
+  it("places the four MTO program cards after the hero with real mentor count", async () => {
+    render(await CourseDetailPage({ params: Promise.resolve({ slug: "mto-readiness" }) }));
+
+    const hero = screen.getByTestId("course-overview-hero");
+    const glance = screen.getByRole("region", { name: "Practice for the work ahead." });
+    expect(hero.compareDocumentPosition(glance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(glance).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(glance).getByText("16")).toBeDefined();
+    expect(within(glance).getByText("5")).toBeDefined();
+    expect(within(glance).getByText("Casework")).toBeDefined();
+    expect(within(glance).getByText("Ready")).toBeDefined();
+  });
+
   it("offers only eligible live free batches when paid checkout is closed", async () => {
     vi.spyOn(catalogService, "getPublicCatalogFromSupabase").mockResolvedValue({
       courses: [mtoCourseFixture],

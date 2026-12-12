@@ -33,6 +33,7 @@ import { formatPoishaToBDT } from "@/lib/money";
 import { getMentorAvatar, getMentorCompanyLogo } from "@/lib/mentors";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
 import { CourseOverviewHero } from "./course-overview-hero";
+import { CourseProgramGlance } from "./course-program-glance";
 import { courseDetailHeroCopy } from "@/lib/content/course-detail-hero";
 
 export interface CourseDetailViewProps {
@@ -524,6 +525,18 @@ export function CourseDetailView({
               )}
             </div>
           </div>
+        )}
+
++        {isMto && (
+          <CourseProgramGlance
+            mentorCount={mentors.length}
+            fee={formattedPayableFee}
+            canEnroll={canEnroll}
+            enrollmentHref={enrollmentHref}
+            enrollmentLabel={multipleBatches ? "Choose batch" : "Enroll now"}
+            activeTab={activeTab}
+            onNavigateTab={(tab) => switchTabAndFocus(tab, true)}
+          />
         )}
 
         {canEnroll && multipleBatches && (
