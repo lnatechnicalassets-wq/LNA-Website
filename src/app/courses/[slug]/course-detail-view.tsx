@@ -39,6 +39,7 @@ export interface CourseDetailViewProps {
   eligibleBatches?: Batch[];
   mentors: Mentor[];
   submissionEnabled?: boolean;
+  initialTab?: "overview" | "curriculum";
 }
 
 type TabType = "overview" | "curriculum" | "mentors";
@@ -55,8 +56,9 @@ export function CourseDetailView({
   eligibleBatches = [],
   mentors,
   submissionEnabled = false,
+  initialTab = "overview",
 }: CourseDetailViewProps) {
-  const [activeTab, setActiveTab] = useState<TabType>("overview");
+  const [activeTab, setActiveTab] = useState<TabType>(initialTab);
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({
     "0": true, // first module open by default
   });
@@ -498,7 +500,7 @@ export function CourseDetailView({
                       <dt className="font-medium">Dates</dt>
                       <dd>
                         {isBatchStartDateComingSoon(item)
-                          ? "Coming Soon"
+                          ? "Dates to be announced"
                           : `${item.startDate} to ${item.endDate}`}
                       </dd>
                     </div>
@@ -619,7 +621,10 @@ export function CourseDetailView({
                       </span>
                     </div>
                     <div className="flex items-center gap-3 lg:px-6">
-                      <CheckCircle2 className="h-5 w-5 text-[#086477] shrink-0" aria-hidden="true" />
+                      <CheckCircle2
+                        className="h-5 w-5 text-[#086477] shrink-0"
+                        aria-hidden="true"
+                      />
                       <span className="text-xs sm:text-sm font-bold text-[#172E35]">
                         100% completed batch
                       </span>
@@ -664,6 +669,7 @@ export function CourseDetailView({
             {/* Accessible Tab List */}
             <div
               ref={tabListRef}
+              id="course-tabs"
               role="tablist"
               aria-label="Course details navigation"
               className="flex items-center gap-2 overflow-x-auto border-b border-[#E5ECEE] pb-3 pt-1 px-1 mb-6 scroll-mt-24"

@@ -23,6 +23,7 @@ const getCourseDetailCatalog = cache(() =>
 
 interface CoursePageProps {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ tab?: string | string[] }>;
 }
 
 export async function generateStaticParams() {
@@ -58,8 +59,9 @@ export async function generateMetadata({ params }: CoursePageProps): Promise<Met
   };
 }
 
-export default async function CourseDetailPage({ params }: CoursePageProps) {
+export default async function CourseDetailPage({ params, searchParams }: CoursePageProps) {
   const { slug } = await params;
+  const { tab } = (await searchParams) ?? {};
   const courseRepo = getCourseRepository();
   const batchRepo = getBatchRepository();
   const live = hasConfiguredSupabaseServerEnv();
@@ -106,6 +108,7 @@ export default async function CourseDetailPage({ params }: CoursePageProps) {
       batch={activeBatch}
       eligibleBatches={eligibleBatches}
       mentors={courseMentors}
+      initialTab={tab === "curriculum" ? "curriculum" : "overview"}
       submissionEnabled={
         (runtime.submissionEnabled && serverCatalogReadyForCourse) || freeEligibleBatches.length > 0
       }

@@ -45,8 +45,10 @@ export function MobileNav({
       const el = document.getElementById(id);
       if (el) {
         e.preventDefault();
-        el.scrollIntoView({ behavior: "smooth" });
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
         window.history.pushState(null, "", href);
+        window.dispatchEvent(new Event("lna:section-ready"));
       }
     }
   };

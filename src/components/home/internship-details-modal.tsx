@@ -54,7 +54,7 @@ export function InternshipDetailsModal({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent
         onCloseAutoFocus={onCloseAutoFocus}
-        className="max-w-[680px] sm:max-w-[720px] p-6 sm:p-8 bg-white rounded-2xl border border-[#E5ECEE] shadow-2xl overflow-hidden focus:outline-hidden"
+        className="max-w-[680px] sm:max-w-[720px] p-6 sm:p-8 bg-white rounded-2xl border border-[#E5ECEE] shadow-[0_14px_36px_rgba(8,75,90,0.16)] overflow-hidden focus:outline-hidden"
       >
         {/* Top Header: Company Logo + Previous/Next Navigation Controls */}
         <div className="flex items-center justify-between pr-8">
@@ -85,7 +85,7 @@ export function InternshipDetailsModal({
         </div>
 
         {/* Title */}
-        <DialogTitle className="mt-3 text-2xl sm:text-[28px] font-serif font-bold text-[#172E35] tracking-tight">
+        <DialogTitle className="mt-3 text-2xl sm:text-[28px] font-sans font-bold text-[#172E35] tracking-tight">
           {title}
         </DialogTitle>
         <DialogDescription className="sr-only">

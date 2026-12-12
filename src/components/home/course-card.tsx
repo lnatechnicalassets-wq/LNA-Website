@@ -47,7 +47,7 @@ function formatBatchStartDate(isoDate?: string): string | null {
 }
 
 function formatCompactVenue(rawVenue?: string): string {
-  if (!rawVenue) return "Offline Campus";
+  if (!rawVenue) return "Venue to be confirmed";
   const parts = rawVenue
     .split(",")
     .map((p) => p.trim())
@@ -92,7 +92,7 @@ export function CourseCard({
     batch && batch.capacity !== null ? Math.max(0, batch.capacity - batch.enrolledCount) : null;
   const startDateComingSoon = isBatchStartDateComingSoon(batch);
   const formattedStartDate = startDateComingSoon ? null : formatBatchStartDate(batch?.startDate);
-  const compactVenue = formatCompactVenue(course.venue || batch?.venue);
+  const compactVenue = formatCompactVenue(batch?.venue || course.venue);
   const scheduleText = batch?.scheduleDescription || `${course.modules.length} Modules`;
   const outcomes = course.learningOutcomes.slice(0, 3);
   const courseHref = `/courses/${course.id}`;
@@ -124,8 +124,8 @@ export function CourseCard({
       data-mentor-count={mentors.length}
       className={`group relative flex flex-col justify-between h-full w-full rounded-[22px] bg-surface-base border overflow-hidden transition-[border-color,box-shadow] duration-200 ${
         isOpenForEnrollment
-          ? "border-[#A7F9EC]/90 shadow-[0_0_16px_rgba(134,248,228,0.2),-8px_-8px_20px_rgba(255,255,255,0.96),8px_10px_24px_rgba(8,75,90,0.12)] hover:border-[#78F5E1] hover:shadow-[0_0_24px_rgba(120,245,225,0.34),-8px_-8px_20px_rgba(255,255,255,0.98),10px_12px_26px_rgba(8,75,90,0.16)]"
-          : "border-[#CBECE7]/85 shadow-[0_0_12px_rgba(134,248,228,0.14),-8px_-8px_20px_rgba(255,255,255,0.94),8px_10px_22px_rgba(8,75,90,0.09)] hover:border-[#78F5E1]/90 hover:shadow-[0_0_20px_rgba(120,245,225,0.26),-8px_-8px_20px_rgba(255,255,255,0.96),10px_12px_24px_rgba(8,75,90,0.13)]"
+          ? "border-[#B7D8D8] shadow-[0_8px_24px_rgba(8,75,90,0.10)] hover:border-[#78BDB9] hover:shadow-[0_12px_28px_rgba(8,75,90,0.14)]"
+          : "border-[#D0E4E3] shadow-[0_6px_20px_rgba(8,75,90,0.07)] hover:border-[#A7CBC9] hover:shadow-[0_10px_26px_rgba(8,75,90,0.11)]"
       }`}
     >
       {/* Primary Accessible Card Link */}
@@ -151,34 +151,17 @@ export function CourseCard({
         >
           {isOpenForEnrollment ? (
             <svg viewBox="0 0 140 140" fill="none" className="h-full w-full">
-              <circle cx="88" cy="52" r="44" stroke="#A7F9EC" strokeWidth="1.5" strokeDasharray="4 4" />
-              <rect
-                x="52"
-                y="62"
-                width="16"
-                height="44"
-                rx="4"
-                fill="#A7F9EC"
-                fillOpacity="0.35"
+              <circle
+                cx="88"
+                cy="52"
+                r="44"
+                stroke="#A7F9EC"
+                strokeWidth="1.5"
+                strokeDasharray="4 4"
               />
-              <rect
-                x="76"
-                y="44"
-                width="16"
-                height="62"
-                rx="4"
-                fill="#FFC34A"
-                fillOpacity="0.65"
-              />
-              <rect
-                x="100"
-                y="26"
-                width="16"
-                height="80"
-                rx="4"
-                fill="#FFC34A"
-                fillOpacity="0.9"
-              />
+              <rect x="52" y="62" width="16" height="44" rx="4" fill="#A7F9EC" fillOpacity="0.35" />
+              <rect x="76" y="44" width="16" height="62" rx="4" fill="#FFC34A" fillOpacity="0.65" />
+              <rect x="100" y="26" width="16" height="80" rx="4" fill="#FFC34A" fillOpacity="0.9" />
               <path
                 d="M44 58L78 34L114 18"
                 stroke="#FFC34A"
@@ -189,7 +172,14 @@ export function CourseCard({
           ) : (
             <svg viewBox="0 0 140 140" fill="none" className="h-full w-full">
               <circle cx="84" cy="56" r="42" stroke="#6EE7B7" strokeWidth="1.5" />
-              <circle cx="84" cy="56" r="28" stroke="#A7F9EC" strokeWidth="1.5" strokeDasharray="3 4" />
+              <circle
+                cx="84"
+                cy="56"
+                r="28"
+                stroke="#A7F9EC"
+                strokeWidth="1.5"
+                strokeDasharray="3 4"
+              />
               <path
                 d="M64 56L84 44L104 56L84 68L64 56Z"
                 fill="#6EE7B7"
@@ -220,7 +210,11 @@ export function CourseCard({
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-md bg-[#042930]/85 border border-[#6EE7B7]/50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#A7F9EC] shadow-[inset_0_1px_0_rgba(167,249,236,0.15)]">
-                <Award className="h-3.5 w-3.5 shrink-0 text-[#6EE7B7]" strokeWidth={2} aria-hidden="true" />
+                <Award
+                  className="h-3.5 w-3.5 shrink-0 text-[#6EE7B7]"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
                 <span>{statusText}</span>
               </span>
             )}
@@ -248,7 +242,7 @@ export function CourseCard({
 
       {/* Structured Architectural Spec Grid (Neumorphic recessed cells) */}
       <dl className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-2.5 px-6 pt-5 pb-1 text-xs pointer-events-none">
-        <div className="rounded-xl bg-surface-base px-3.5 py-2.5 border border-[#A7F9EC]/60 shadow-[inset_2px_2px_5px_rgba(8,75,90,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+        <div className="rounded-xl bg-white px-3.5 py-2.5 border border-[#D7E6E5]">
           <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#526E77]">
             Schedule
           </dt>
@@ -256,28 +250,28 @@ export function CourseCard({
         </div>
 
         {!isCompleted && (startDateComingSoon || formattedStartDate) && (
-          <div className="rounded-xl bg-surface-base px-3.5 py-2.5 border border-[#A7F9EC]/60 shadow-[inset_2px_2px_5px_rgba(8,75,90,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+          <div className="rounded-xl bg-white px-3.5 py-2.5 border border-[#D7E6E5]">
             <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#526E77]">
               Intake
             </dt>
             <dd className="mt-1 font-bold text-[#086477] leading-snug">
-              {startDateComingSoon ? "Coming Soon" : `Starts ${formattedStartDate}`}
+              {startDateComingSoon ? "Dates to be announced" : `Starts ${formattedStartDate}`}
             </dd>
           </div>
         )}
 
         <div
-          className={`rounded-xl bg-surface-base px-3.5 py-2.5 border border-[#A7F9EC]/60 shadow-[inset_2px_2px_5px_rgba(8,75,90,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.9)] ${
+          className={`rounded-xl bg-white px-3.5 py-2.5 border border-[#D7E6E5] ${
             !isCompleted && (startDateComingSoon || formattedStartDate)
               ? "col-span-2 sm:col-span-1"
               : "col-span-1"
           }`}
-          title={course.venue || batch?.venue}
+          title={batch?.venue || course.venue}
         >
           <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#526E77]">
             Format
           </dt>
-          <dd className="mt-1 font-bold text-[#172E35] truncate leading-snug">{compactVenue}</dd>
+          <dd className="mt-1 font-bold text-[#172E35] break-words leading-snug">{compactVenue}</dd>
         </div>
       </dl>
 
@@ -308,7 +302,7 @@ export function CourseCard({
                 <p className="text-xs font-semibold text-text-primary">
                   {mentors.length} {mentors.length === 1 ? "Industry Mentor" : "Industry Mentors"}
                 </p>
-                <p className="text-xs text-text-secondary truncate max-w-[220px]">
+                <p className="text-xs text-text-secondary leading-snug break-words max-w-[220px]">
                   {formatMentorOrganizations(mentors)}
                 </p>
               </div>

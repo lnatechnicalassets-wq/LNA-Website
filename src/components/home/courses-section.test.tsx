@@ -136,7 +136,7 @@ describe("CourseCard - Editorial Split Architecture", () => {
     expect(screen.getByText("Free")).toBeDefined();
   });
 
-  it("renders Coming Soon instead of a start date for MTO Batch 1", () => {
+  it("renders a date announcement instead of an unconfirmed start date for MTO Batch 1", () => {
     const mtoCourse: Course = {
       ...mockCourse,
       id: "mto-readiness",
@@ -152,7 +152,7 @@ describe("CourseCard - Editorial Split Architecture", () => {
 
     render(<CourseCard course={mtoCourse} batch={mtoBatch} mentors={makeMockMentors(2)} />);
 
-    expect(screen.getByText("Coming Soon")).toBeDefined();
+    expect(screen.getByText("Dates to be announced")).toBeDefined();
     expect(screen.queryByText(/Starts Dec 1, 2026/i)).toBeNull();
   });
 
@@ -230,7 +230,7 @@ describe("CoursesSection", () => {
     );
 
     expect(screen.getByRole("heading", { level: 2, name: /courses & programs/i })).toBeDefined();
-    expect(screen.getByText("1 Offline Batch · Upcoming")).toBeDefined();
+    expect(screen.getByText("1 Batch · Upcoming")).toBeDefined();
     expect(screen.getByText("Data Analytics & Business Intelligence")).toBeDefined();
 
     rerender(
@@ -240,7 +240,7 @@ describe("CoursesSection", () => {
         mentors={mentors}
       />
     );
-    expect(screen.getByText("1 Online Batch · Upcoming")).toBeDefined();
+    expect(screen.getByText("1 Batch · Upcoming")).toBeDefined();
   });
 
   it("renders clean empty state when no courses qualify", () => {

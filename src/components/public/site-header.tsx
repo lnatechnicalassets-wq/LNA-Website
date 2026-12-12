@@ -56,17 +56,28 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
     const observer =
       typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(onScroll);
     if (observer) observer.observe(document.body);
+    const streamedContent = document.querySelector("[data-lna-streaming]");
+    const streamObserver =
+      streamedContent && typeof MutationObserver !== "undefined"
+        ? new MutationObserver(onScroll)
+        : undefined;
+    if (streamObserver && streamedContent) {
+      streamObserver.observe(streamedContent, { childList: true, subtree: true });
+    }
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     window.addEventListener("hashchange", onScroll);
     window.addEventListener("popstate", onScroll);
+    window.addEventListener("lna:section-ready", onScroll);
     return () => {
       observer?.disconnect();
+      streamObserver?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       window.removeEventListener("hashchange", onScroll);
       window.removeEventListener("popstate", onScroll);
+      window.removeEventListener("lna:section-ready", onScroll);
     };
   }, [pathname]);
 
@@ -83,6 +94,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
         const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
         el.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
         window.history.pushState(null, "", href);
+        setActiveSection(id);
       }
     }
   };
@@ -96,7 +108,12 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
       )}
       role="banner"
     >
-      <div className="w-full max-w-[86rem] mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4 lg:gap-8">
+      <div
+        className={cn(
+          "h-16 sm:h-20 flex items-center justify-between gap-4 lg:gap-8",
+          pathname === "/" ? "lna-home-rail" : "w-full max-w-[86rem] mx-auto px-4 sm:px-6"
+        )}
+      >
         {/* Logo Brand Lockup */}
         <Link
           prefetch={false}

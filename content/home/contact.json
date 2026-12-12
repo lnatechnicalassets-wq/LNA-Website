@@ -65,7 +65,7 @@
     "showPhone": true,
     "showAddress": true,
     "showHours": true,
-    "showOfficeVisual": true
+    "showOfficeVisual": false
   },
   "provenance": {
     "class": "A",

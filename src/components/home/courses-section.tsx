@@ -34,14 +34,6 @@ export function CoursesSection({ courses, batches, mentors = [] }: CoursesSectio
     (course) => batchLookup.get(course.id)?.status === "open_for_enrollment"
   );
   const openBatchCount = openCourses.length;
-  const isOnlineBatch = (course: Course) => {
-    const batch = batchLookup.get(course.id);
-    const venue = (batch?.venue || course.venue || "").toLowerCase();
-    return venue.includes("online");
-  };
-  const allOpenOnline = openBatchCount > 0 && openCourses.every(isOnlineBatch);
-  const allOpenOffline = openBatchCount > 0 && openCourses.every((c) => !isOnlineBatch(c));
-  const openModeLabel = allOpenOnline ? "Online" : allOpenOffline ? "Offline" : "";
 
   const gridColumnsClass =
     eligibleCourses.length >= 3
@@ -52,11 +44,17 @@ export function CoursesSection({ courses, batches, mentors = [] }: CoursesSectio
     <section
       id="courses"
       aria-labelledby="courses-heading"
-      className="py-14 sm:py-16 lg:py-20 bg-surface-base border-b border-border-subtle font-sans"
+      className="pt-9 pb-14 sm:pt-10 sm:pb-16 lg:pt-12 lg:pb-20 bg-surface-base border-b border-border-subtle font-sans"
     >
-      <Reveal className="w-full max-w-[86rem] mx-auto px-6">
-        {/* Section Header aligned cleanly with card grid edges */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12 pb-6 border-b border-[#D6E6E9]">
+      <Reveal
+        className="lna-home-rail 2xl:grid 2xl:grid-cols-[minmax(18rem,0.9fr)_minmax(0,2.1fr)] 2xl:items-start 2xl:gap-8"
+        variant="courses"
+      >
+        {/* On wide screens, the introduction occupies its own column beside readable cards. */}
+        <div
+          data-reveal-item
+          className="flex flex-col md:flex-row md:items-end 2xl:items-start 2xl:flex-col justify-between gap-6 mb-10 sm:mb-12 2xl:mb-0 pb-6 2xl:pb-0 2xl:pr-8 border-b 2xl:border-b-0 2xl:border-r border-[#D6E6E9]"
+        >
           <div>
             <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#086477]">
               <span className="inline-block w-6 h-px bg-current" aria-hidden="true" />
@@ -69,19 +67,16 @@ export function CoursesSection({ courses, batches, mentors = [] }: CoursesSectio
               Courses &amp; Programs
             </h2>
             <p className="mt-3 text-sm sm:text-base font-medium text-[#3D5A62] max-w-xl leading-relaxed">
-              Practical batches guided by corporate directors, founders, and industry
-              practitioners.
+              Practical batches guided by corporate directors, founders, and industry practitioners.
             </p>
           </div>
 
           {eligibleCourses.length > 0 && openBatchCount > 0 && (
             <div className="shrink-0">
-              <span className="inline-flex items-center gap-2 rounded-lg bg-surface-base border border-[#086477]/25 px-3.5 py-2 text-xs font-bold tracking-[0.02em] text-[#086477] shadow-[-4px_-4px_10px_rgba(255,255,255,0.92),4px_4px_10px_rgba(8,75,90,0.09)]">
+              <span className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#086477]/20 px-3.5 py-2 text-xs font-bold tracking-[0.02em] text-[#086477] shadow-sm">
                 <Compass className="h-3.5 w-3.5 shrink-0 text-[#086477]" aria-hidden="true" />
                 <span>
-                  {openBatchCount}
-                  {openModeLabel ? ` ${openModeLabel}` : ""}{" "}
-                  {openBatchCount === 1 ? "Batch" : "Batches"} · Upcoming
+                  {openBatchCount} {openBatchCount === 1 ? "Batch" : "Batches"} · Upcoming
                 </span>
               </span>
             </div>
@@ -90,7 +85,10 @@ export function CoursesSection({ courses, batches, mentors = [] }: CoursesSectio
 
         {/* Header-Aligned Editorial Split Grid */}
         {eligibleCourses.length > 0 ? (
-          <div className={`grid ${gridColumnsClass} gap-6 lg:gap-8 items-stretch`}>
+          <div
+            data-reveal-item
+            className={`grid ${gridColumnsClass} gap-6 lg:gap-8 items-stretch min-w-0`}
+          >
             {eligibleCourses.map((course, idx) => {
               const batch = batchLookup.get(course.id);
               const courseMentors = getCourseMentorRoster(mentors, course);

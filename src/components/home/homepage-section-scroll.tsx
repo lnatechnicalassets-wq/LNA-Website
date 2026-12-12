@@ -10,6 +10,7 @@ export function HomepageSectionScroll({ id }: { id: string }) {
   useEffect(() => {
     if (window.location.hash === `#${id}`) {
       document.getElementById(id)?.scrollIntoView?.({ behavior: "instant", block: "start" });
+      window.dispatchEvent(new Event("lna:section-ready"));
     }
   }, [id]);
 

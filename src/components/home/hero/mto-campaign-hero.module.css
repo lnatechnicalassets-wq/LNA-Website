@@ -3,7 +3,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 42% 58%;
-  width: min(148rem, calc(100% - clamp(1.5rem, 5vw, 8rem)));
+  width: min(var(--lna-home-rail-max), calc(100% - var(--lna-home-rail-gutter)));
   min-height: clamp(37rem, 46vw, 54rem);
   margin: 1.75rem auto;
   overflow: hidden;
@@ -673,7 +673,7 @@
   .hero {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(8, auto);
-    width: min(40rem, calc(100% - 1.5rem));
+    width: min(var(--lna-home-rail-max), calc(100% - var(--lna-home-rail-gutter)));
     min-height: 0;
     margin-block: 1rem;
     background: var(--surface-base);

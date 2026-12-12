@@ -57,7 +57,7 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     expect(screen.getByRole("region", { name: /MTO Readiness/i })).toBeDefined();
 
     // 2. Partners Strip
-    const partnersSection = await screen.findByLabelText(/Corporate Sector Alignments/i);
+    const partnersSection = await screen.findByLabelText(/Our Partners/i);
     expect(partnersSection).toBeDefined();
 
     // 3. Courses Section
@@ -125,7 +125,7 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(hero.getByRole("link", { name: "See curriculum" }).getAttribute("href")).toBe(
-      "/courses/mto-readiness"
+      "/courses/mto-readiness?tab=curriculum#course-tabs"
     );
     expect(hero.getByRole("link", { name: "Enroll Now" }).getAttribute("href")).toBe(
       "/enroll?course=mto-readiness"
@@ -312,26 +312,14 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     ).toBeDefined();
   });
 
-  it("renders learner testimonials with accessible navigation controls", async () => {
+  it("keeps the IRGP case study while withholding unverified learner testimonials", async () => {
     const Component = await HomePage();
     await act(async () => {
       render(Component);
     });
 
-    // Manual navigation buttons present
-    const prevTestimonial = screen.getByRole("button", {
-      name: /^Previous testimonial$/i,
-    });
-    const nextTestimonial = screen.getByRole("button", {
-      name: /^Next testimonial$/i,
-    });
-    expect(prevTestimonial).toBeDefined();
-    expect(nextTestimonial).toBeDefined();
-
-    // Check attribution of active review
-    expect(screen.getAllByText(/Farzana Yasmin/i).length).toBeGreaterThanOrEqual(1);
-    expect(
-      screen.getAllByText(/Industry Readiness Graduate Program/i).length
-    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getByLabelText(/IRGP Program Photo Gallery/i)).toBeDefined();
+    expect(screen.queryByText(/Farzana Yasmin/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Next testimonial$/i })).toBeNull();
   });
 });

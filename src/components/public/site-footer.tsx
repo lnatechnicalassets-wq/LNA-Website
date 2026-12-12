@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { homepageNavigationHref } from "@/components/home/homepage-section-scroll";
 import { ArrowRight, ArrowUp, Mail, MapPin, Phone } from "lucide-react";
 import type { NavigationConfig, Organization } from "@/lib/content";
@@ -19,6 +20,7 @@ export interface SiteFooterProps {
  * and bottom utility row with smooth Back to top scrolling.
  */
 export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
+  const pathname = usePathname();
   const currentYear = new Date().getFullYear();
   const orgEmail = organization?.email || "info@lnabd.org";
   const orgPhone = organization?.phone;
@@ -108,7 +110,9 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
         </svg>
       </div>
 
-      <div className="relative z-10 lna-content pt-16 sm:pt-20 lg:pt-24 pb-8 sm:pb-12">
+      <div
+        className={`relative z-10 ${pathname === "/" ? "lna-home-rail" : "lna-content"} pt-16 sm:pt-20 lg:pt-24 pb-8 sm:pb-12`}
+      >
         {/* Main Content Layout: Headline & CTA on Left, Navigation Columns on Right */}
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-12 lg:gap-14 xl:gap-16">
           {/* Left Column: Brand Lockup, Serif Headline, Soft-Teal Enroll Now Button */}
@@ -124,12 +128,12 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
                 alt="Lead Nation Academy Emblem"
                 className="h-10 sm:h-12 w-auto object-contain select-none transition-transform duration-200 group-hover:scale-105"
               />
-              <span className="font-serif text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <span className="font-sans text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 Lead Nation Academy
               </span>
             </Link>
 
-            <h2 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold text-white tracking-tight leading-[1.08] mt-6 sm:mt-8 mb-8 sm:mb-10">
+            <h2 className="font-sans text-4xl sm:text-5xl lg:text-[54px] font-bold text-white tracking-tight leading-[1.08] mt-6 sm:mt-8 mb-8 sm:mb-10">
               Ready for your
               <br />
               next step?
@@ -151,7 +155,7 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
           <div className="flex flex-col sm:flex-row items-start gap-8 sm:gap-6 md:gap-8 lg:gap-8 xl:gap-12 flex-1 justify-end">
             {/* Explore Column */}
             <div className="min-w-[130px] sm:min-w-[135px]">
-              <h3 className="font-serif text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6 tracking-tight">
+              <h3 className="font-sans text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6 tracking-tight">
                 Explore
               </h3>
               <ul className="space-y-3 sm:space-y-3.5 text-sm sm:text-base text-[#D4E8EB]">
@@ -214,7 +218,7 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
 
             {/* Policies Column */}
             <div className="min-w-[150px] sm:min-w-[160px]">
-              <h3 className="font-serif text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6 tracking-tight">
+              <h3 className="font-sans text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6 tracking-tight">
                 Policies
               </h3>
               <ul className="space-y-3 sm:space-y-3.5 text-sm sm:text-base text-[#D4E8EB]">
@@ -247,7 +251,7 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
 
             {/* Get in touch Column */}
             <div className="min-w-[190px] sm:min-w-[210px] max-w-[260px]">
-              <h3 className="font-serif text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6 tracking-tight">
+              <h3 className="font-sans text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6 tracking-tight">
                 Get in touch
               </h3>
               <ul className="space-y-3.5 sm:space-y-4 text-sm sm:text-base text-[#D4E8EB]">

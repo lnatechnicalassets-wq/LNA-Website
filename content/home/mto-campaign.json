@@ -12,7 +12,7 @@
   },
   "curriculum": {
     "label": "See curriculum",
-    "href": "/courses/mto-readiness"
+    "href": "/courses/mto-readiness?tab=curriculum#course-tabs"
   },
   "carouselLabel": "Program mentors",
   "mentorLabel": "Industry mentor",

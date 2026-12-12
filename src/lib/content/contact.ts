@@ -44,3 +44,32 @@ export const ContactConfigSchema = z.object({
 export type ContactShortcut = z.infer<typeof ContactShortcutSchema>;
 export type ContactCategoryOption = z.infer<typeof ContactCategoryOptionSchema>;
 export type ContactConfig = z.infer<typeof ContactConfigSchema>;
+
+const contactMessages = {
+  spine: "Lead Nation Academy / Contact",
+  admissions: "Admissions",
+  email: "Email",
+  office: "Office",
+  hours: "Hours",
+  formTitle: "Tell Us How We Can Help",
+  fullName: "Full Name",
+  emailAddress: "Email Address",
+  phoneNumber: "Phone Number",
+  optional: "(optional)",
+  subject: "Subject / Inquiry Category",
+  message: "Message",
+  namePlaceholder: "Enter your full name",
+  emailPlaceholder: "Enter your email address",
+  phonePlaceholder: "Enter your phone number (e.g. +880 1700 000000)",
+  categoryPlaceholder: "Select a subject or inquiry category",
+  messagePlaceholder: "Write your message here...",
+  send: "Send Message",
+  sending: "Sending Message...",
+  sent: "Message Sent Successfully",
+  error: "Notice",
+  unavailable: "Unable to send your message. Please try again later.",
+} as const;
+
+export function contactMessage(key: keyof typeof contactMessages) {
+  return contactMessages[key];
+}

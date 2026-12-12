@@ -23,7 +23,9 @@ function getOutcomeIcon(iconName: string) {
 
 export function IrgpOutcomesStrip({ outcomes }: IrgpOutcomesStripProps) {
   const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
-  const publishedMetrics = outcomes.metrics.filter((m) => m.published !== false);
+  const publishedMetrics = outcomes.metrics.filter(
+    (m) => m.published !== false && m.isVerified && m.provenance.verified
+  );
 
   if (publishedMetrics.length === 0) {
     return null;
@@ -68,7 +70,7 @@ export function IrgpOutcomesStrip({ outcomes }: IrgpOutcomesStripProps) {
                 <div>
                   <div className="flex items-center gap-1.5">
                     {metric.isVerified && metric.metric ? (
-                      <span className="text-xl sm:text-2xl font-bold font-serif text-[#172E35]">
+                      <span className="text-xl sm:text-2xl font-bold font-sans text-[#172E35]">
                         {metric.metric}
                       </span>
                     ) : (

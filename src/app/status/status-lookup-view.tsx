@@ -19,7 +19,13 @@ const fieldClass =
   "w-full min-h-11 rounded-lg border border-[#73939C] bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]";
 const buttonClass =
   "min-h-11 rounded-lg bg-[#086477] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]";
-export function StatusLookupView({ enabled = false, receiptBranding }: { enabled?: boolean; receiptBranding?: ReceiptBranding }) {
+export function StatusLookupView({
+  enabled = false,
+  receiptBranding,
+}: {
+  enabled?: boolean;
+  receiptBranding?: ReceiptBranding;
+}) {
   const params = useSearchParams();
   const { start } = usePublicLoading();
   const submitting = useRef(false);
@@ -52,7 +58,9 @@ export function StatusLookupView({ enabled = false, receiptBranding }: { enabled
       return;
     }
     submitting.current = true;
-    const finish = start(action === "request" ? "Sending your secure link" : "Checking your application");
+    const finish = start(
+      action === "request" ? "Sending your secure link" : "Checking your application"
+    );
     setPending(true);
     setError("");
     setMessage("");
@@ -139,8 +147,15 @@ export function StatusLookupView({ enabled = false, receiptBranding }: { enabled
                       {recoveryStatusLabels[item.status]}
                     </p>
                     <p>{recoveryPaymentLabels[item.paymentStatus]}</p>
-                    {item.receiptToken && receiptBranding && <LivePaymentReceipt token={item.receiptToken} branding={receiptBranding} />}
-                    {item.status === "moved" && <p>Previous admission. Check your latest linked application; request a fresh secure link if needed.</p>}
+                    {item.receiptToken && receiptBranding && (
+                      <LivePaymentReceipt token={item.receiptToken} branding={receiptBranding} />
+                    )}
+                    {item.status === "moved" && (
+                      <p>
+                        Previous admission. Check your latest linked application; request a fresh
+                        secure link if needed.
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -213,7 +228,7 @@ export function StatusLookupView({ enabled = false, receiptBranding }: { enabled
             Contact Lead Nation Academy.
           </Link>
         </p>
-        <Link href="/courses" className="text-sm font-medium text-[#086477] underline">
+        <Link href="/#courses" className="text-sm font-medium text-[#086477] underline">
           Browse courses
         </Link>
       </div>
