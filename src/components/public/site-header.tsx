@@ -116,7 +116,9 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
       <div
         className={cn(
           "h-16 sm:h-20 flex items-center justify-between gap-4 lg:gap-8",
-          pathname === "/" ? "lna-home-rail" : "w-full max-w-[86rem] mx-auto px-4 sm:px-6"
+          pathname === "/" || pathname === "/courses/mto-readiness" || pathname === "/courses/mto"
+            ? "lna-home-rail"
+            : "w-full max-w-[86rem] mx-auto px-4 sm:px-6"
         )}
       >
         {/* Logo Brand Lockup */}

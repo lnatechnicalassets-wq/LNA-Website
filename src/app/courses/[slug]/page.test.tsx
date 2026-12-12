@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, within, act } from "@testing-library/react";
 import * as catalogService from "@/server/enrollment/service";
 import * as visibility from "@/server/catalog/visibility";
 import * as runtimeConfig from "@/server/enrollment/config";
-import type { Course, Batch } from "@/lib/content";
+import { getHomeRepository, type Course, type Batch } from "@/lib/content";
+import { CourseOverviewHero } from "./course-overview-hero";
+import { getCourseMentorRoster } from "@/lib/mentors";
 import CourseDetailPage, { generateMetadata, generateStaticParams } from "./page";
 
 // Mock next/navigation notFound
@@ -176,7 +178,9 @@ describe("CourseDetailPage", () => {
     render(Component);
 
     expect(screen.queryByTestId("course-enrollment-status-pill")).toBeNull();
-    expect(screen.getByText(/Open for Enrollment/i)).toBeDefined();
+    expect(
+      within(screen.getByTestId("course-overview-hero")).getByText(/Open for Enrollment/i)
+    ).toBeDefined();
     expect(screen.getByTestId("course-payable-fee").textContent).toBe("BDT 5,500");
     expect(screen.getAllByText(/BDT 7,500/).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/seats left/i)).toBeNull();
@@ -186,8 +190,9 @@ describe("CourseDetailPage", () => {
       name: /Confirm your seat before course launch/i,
     });
     expect(enrollLinks.length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("16 Live Sessions")).toBeDefined();
-    expect(screen.getByText("2 Industry Visits")).toBeDefined();
+    const stats = within(screen.getByTestId("course-hero-stats"));
+    expect(stats.getByText("Live sessions").parentElement?.textContent).toContain("16");
+    expect(stats.getByText("Industry visits").parentElement?.textContent).toContain("02");
     enrollLinks.forEach((link) => {
       expect(link.getAttribute("href")).toBe(
         "/enroll?course=mto-readiness&batch=batch-mto-2026-01"
@@ -337,5 +342,107 @@ describe("CourseDetailPage", () => {
     expect(params.length).toBe(2);
     expect(params.map((p) => p.slug)).toContain("mto-readiness");
     expect(params.map((p) => p.slug)).toContain("irgp");
+  });
+});
+
+describe("CourseOverviewHero", () => {
+  it("keeps two active portraits and three distinct real mentor avatars, then swaps only one slot per tick", async () => {
+    const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
+    expect(mentors).toHaveLength(5);
+    vi.useFakeTimers();
+    try {
+      render(
+        <CourseOverviewHero
+          course={mtoCourseFixture}
+          mentors={mentors}
+          fee="BDT 7,500"
+          status={null}
+          enrollment={null}
+          schedule="16 Sessions"
+          venue="Dhaka"
+          onMeetMentors={vi.fn()}
+        />
+      );
+      const activeNames = () =>
+        screen
+          .getAllByTestId("course-hero-portrait")
+          .map((item) => item.getAttribute("aria-label"));
+      expect(activeNames()).toEqual([mentors[0].name, mentors[1].name]);
+      expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(3);
+      expect(screen.getByText("Adam Smith International (ASI)")).toBeDefined();
+      act(() => vi.advanceTimersByTime(3000));
+      expect(activeNames()).toEqual([mentors[2].name, mentors[1].name]);
+      act(() => vi.advanceTimersByTime(3000));
+      expect(activeNames()).toEqual([mentors[2].name, mentors[3].name]);
+      fireEvent.click(screen.getByRole("button", { name: "Pause mentor rotation" }));
+      act(() => vi.advanceTimersByTime(6000));
+      expect(activeNames()).toEqual([mentors[2].name, mentors[3].name]);
+      fireEvent.click(screen.getByRole("button", { name: `Show mentor: ${mentors[4].name}` }));
+      expect(activeNames()).toEqual([mentors[4].name, mentors[3].name]);
+      expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(3);
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it("never auto-rotates with reduced motion, but allows manual mentor selection", async () => {
+    const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
+    const matchMedia = vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockReturnValue({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })
+    );
+    vi.useFakeTimers();
+    try {
+      render(
+        <CourseOverviewHero
+          course={mtoCourseFixture}
+          mentors={mentors}
+          fee="BDT 7,500"
+          status={null}
+          enrollment={null}
+          schedule="16 Sessions"
+          venue="Dhaka"
+          onMeetMentors={vi.fn()}
+        />
+      );
+      const first = screen.getAllByTestId("course-hero-portrait")[0];
+      act(() => vi.advanceTimersByTime(9000));
+      expect(first.getAttribute("aria-label")).toBe(mentors[0].name);
+      expect(screen.queryByRole("button", { name: "Pause mentor rotation" })).toBeNull();
+      const avatar = screen.getByRole("button", { name: `Show mentor: ${mentors[3].name}` });
+      act(() => avatar.focus());
+      fireEvent.click(avatar);
+      expect(screen.getAllByTestId("course-hero-portrait")[0].getAttribute("aria-label")).toBe(
+        mentors[3].name
+      );
+      expect(document.activeElement).toBe(avatar);
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+      matchMedia.unstubAllGlobals();
+    }
+  });
+
+  it("does not manufacture faculty when the published roster is empty", () => {
+    render(
+      <CourseOverviewHero
+        course={mtoCourseFixture}
+        mentors={[]}
+        fee="Fee announced soon"
+        status={null}
+        enrollment={null}
+        schedule="Schedule announced soon"
+        venue=""
+        onMeetMentors={vi.fn()}
+      />
+    );
+    expect(screen.queryAllByTestId("course-hero-portrait")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /^Show mentor:/ })).toBeNull();
+    cleanup();
   });
 });
