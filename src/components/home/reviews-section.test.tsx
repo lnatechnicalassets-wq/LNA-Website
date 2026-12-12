@@ -17,10 +17,10 @@ const mockReviews: Review[] = [
     batch: "Batch 1",
     rating: 4.8,
     order: 1,
-    isPlaceholder: true,
+    isPlaceholder: false,
     provenance: {
-      class: "B",
-      verified: false,
+      class: "A",
+      verified: true,
       source: "Test fixture",
       verifiedBy: null,
       verifiedOn: null,
@@ -37,10 +37,10 @@ const mockReviews: Review[] = [
     batch: "MTO Batch 04",
     rating: 5,
     order: 2,
-    isPlaceholder: true,
+    isPlaceholder: false,
     provenance: {
-      class: "B",
-      verified: false,
+      class: "A",
+      verified: true,
       source: "Test fixture",
       verifiedBy: null,
       verifiedOn: null,
@@ -57,10 +57,10 @@ const mockReviews: Review[] = [
     batch: "Product Batch 02",
     rating: 4.9,
     order: 3,
-    isPlaceholder: true,
+    isPlaceholder: false,
     provenance: {
-      class: "B",
-      verified: false,
+      class: "A",
+      verified: true,
       source: "Test fixture",
       verifiedBy: null,
       verifiedOn: null,
@@ -77,7 +77,7 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders heading, IRGP overview card, 2x2 gallery, testimonial card, outcomes strip, and community banner", () => {
+  it("renders the documented story, photo gallery, and verified testimonial", () => {
     render(<ReviewsSection reviews={mockReviews} irgpData={DEFAULT_IRGP_DATA} />);
 
     // Header & Eyebrow
@@ -86,7 +86,7 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     expect(screen.getByText(/Real Impact\./i)).toBeDefined();
     expect(
       screen.getByText(
-        /Explore the Industry Readiness Graduate Program \(IRGP\) and hear directly/i
+        /Explore the Industry Readiness Graduate Program \(IRGP\) through its documented/i
       )
     ).toBeDefined();
 
@@ -114,21 +114,8 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     expect(screen.getByText("Farzana Yasmin")).toBeDefined();
     expect(screen.getByText(/IRGP Participant/i)).toBeDefined();
 
-    // Outcomes Strip with honest informational states (no unverified numbers)
-    expect(screen.getByLabelText("IRGP Program Outcomes")).toBeDefined();
-    expect(screen.getByText("IRGP PROGRAM OUTCOMES")).toBeDefined();
-    expect(screen.getByText("Batch Status")).toBeDefined();
-    expect(screen.getByText("Inaugural Batch")).toBeDefined();
-    expect(screen.getByText("Career Tracking")).toBeDefined();
-    expect(screen.getByText("Audit in Progress")).toBeDefined();
-    expect(screen.getByText("Program Evaluation")).toBeDefined();
-    expect(screen.getByText("Evaluation Pending")).toBeDefined();
-
-    // Community Banner
-    expect(screen.getByText(/Join a growing community of/i)).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: /Join the Lead Nation Academy community/i })
-    ).toBeDefined();
+    expect(screen.queryByText("5,000+ learners.")).toBeNull();
+    expect(screen.queryByLabelText("IRGP Program Outcomes")).toBeNull();
   });
 
   it("opens IRGP story modal when clicking 'Explore the IRGP Story' CTA", () => {
@@ -296,17 +283,24 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     expect(screen.getByText(/Product & Growth Masterclass/i)).toBeDefined();
   });
 
-  it("renders metric tooltips on outcomes strip", () => {
-    render(<ReviewsSection reviews={mockReviews} irgpData={DEFAULT_IRGP_DATA} />);
+  it("keeps documented IRGP photography while withholding unverified endorsements and metrics", () => {
+    render(
+      <ReviewsSection
+        reviews={[
+          {
+            ...mockReviews[0],
+            isPlaceholder: true,
+            provenance: { ...mockReviews[0].provenance, class: "B", verified: false },
+          },
+        ]}
+        irgpData={DEFAULT_IRGP_DATA}
+      />
+    );
 
-    const careerProgressInfoBtn = screen.getByRole("button", {
-      name: /About Career Tracking/i,
-    });
-    expect(careerProgressInfoBtn).toBeDefined();
-
-    // Click opens tooltip
-    fireEvent.click(careerProgressInfoBtn);
-    expect(screen.getByRole("tooltip")).toBeDefined();
-    expect(screen.getByText(/Post-program graduate employment transitions/i)).toBeDefined();
+    expect(screen.getByRole("heading", { name: /Real Learning/i })).toBeDefined();
+    expect(screen.getByLabelText(/IRGP Program Photo Gallery/i)).toBeDefined();
+    expect(screen.queryByText("Farzana Yasmin")).toBeNull();
+    expect(screen.queryByText("5,000+ learners.")).toBeNull();
+    expect(screen.queryByText("Audit in Progress")).toBeNull();
   });
 });

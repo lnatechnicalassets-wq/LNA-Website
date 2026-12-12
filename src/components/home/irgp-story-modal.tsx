@@ -67,7 +67,7 @@ export function IrgpStoryModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl lg:max-w-4xl max-h-[90vh] overflow-y-auto bg-white p-6 sm:p-8 rounded-3xl border border-teal-100 shadow-2xl">
+      <DialogContent className="max-w-3xl lg:max-w-4xl max-h-[90vh] overflow-y-auto bg-white p-6 sm:p-8 rounded-3xl border border-teal-100 shadow-[0_14px_36px_rgba(8,75,90,0.16)]">
         <DialogHeader className="mb-6">
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="text-xs font-bold tracking-widest text-[#086477] uppercase font-sans">
@@ -79,7 +79,7 @@ export function IrgpStoryModal({
             </span>
           </div>
 
-          <DialogTitle className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-[#172E35]">
+          <DialogTitle className="text-2xl sm:text-3xl lg:text-4xl font-sans font-bold tracking-tight text-[#172E35]">
             {story.title}
           </DialogTitle>
 
@@ -94,7 +94,7 @@ export function IrgpStoryModal({
         <div className="space-y-8">
           {/* Section A: Overview & Objectives */}
           <div>
-            <h4 className="text-base sm:text-lg font-serif font-bold text-[#172E35] mb-2">
+            <h4 className="text-base sm:text-lg font-sans font-bold text-[#172E35] mb-2">
               Program Overview
             </h4>
             <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
@@ -118,7 +118,7 @@ export function IrgpStoryModal({
 
           {/* Section B: Training Experience Modules */}
           <div>
-            <h4 className="text-base sm:text-lg font-serif font-bold text-[#172E35] mb-3">
+            <h4 className="text-base sm:text-lg font-sans font-bold text-[#172E35] mb-3">
               Training Experience & Key Activities
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -141,7 +141,7 @@ export function IrgpStoryModal({
 
           {/* Section C: Program Photo Highlights */}
           <div>
-            <h4 className="text-base sm:text-lg font-serif font-bold text-[#172E35] mb-3">
+            <h4 className="text-base sm:text-lg font-sans font-bold text-[#172E35] mb-3">
               Program Photo Gallery
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
@@ -167,86 +167,90 @@ export function IrgpStoryModal({
             </div>
           </div>
 
-          {/* Section D: Learner Feedback */}
-          <div>
-            <h4 className="text-base sm:text-lg font-serif font-bold text-[#172E35] mb-3">
-              Alumni Perspectives
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              {reviews.slice(0, 2).map((rev) => (
-                <div
-                  key={rev.id}
-                  className="p-4 rounded-2xl border border-teal-100/70 bg-teal-50/20 flex flex-col justify-between"
-                >
-                  <div>
-                    {rev.rating && (
-                      <div className="flex items-center gap-1 mb-2">
-                        {Array.from({ length: Math.round(rev.rating) }).map((_, i) => (
-                          <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        ))}
-                      </div>
-                    )}
-                    <blockquote className="text-xs sm:text-sm font-serif italic text-[#172E35] leading-relaxed mb-3">
-                      &ldquo;{rev.quote}&rdquo;
-                    </blockquote>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 pt-2 border-t border-teal-100/50">
-                    {rev.portraitSrc && (
-                      <div className="relative w-8 h-8 rounded-full overflow-hidden border border-teal-200 shrink-0">
-                        <Image
-                          src={rev.portraitSrc}
-                          alt={rev.author}
-                          fill
-                          sizes="32px"
-                          className="object-cover object-top"
-                        />
-                      </div>
-                    )}
+          {/* Show learner feedback only when it has passed publication review. */}
+          {reviews.length > 0 && (
+            <div>
+              <h4 className="text-base sm:text-lg font-sans font-bold text-[#172E35] mb-3">
+                Alumni Perspectives
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                {reviews.slice(0, 2).map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="p-4 rounded-2xl border border-teal-100/70 bg-teal-50/20 flex flex-col justify-between"
+                  >
                     <div>
-                      <span className="text-xs font-bold text-[#172E35] block">{rev.author}</span>
-                      <span className="text-[11px] text-text-secondary flex items-center gap-1">
-                        <Briefcase className="w-3 h-3 text-[#086477]" />
-                        {rev.designation}
-                      </span>
+                      {rev.rating && (
+                        <div className="flex items-center gap-1 mb-2">
+                          {Array.from({ length: Math.round(rev.rating) }).map((_, i) => (
+                            <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          ))}
+                        </div>
+                      )}
+                      <blockquote className="text-xs sm:text-sm font-sans text-[#172E35] leading-relaxed mb-3">
+                        &ldquo;{rev.quote}&rdquo;
+                      </blockquote>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 pt-2 border-t border-teal-100/50">
+                      {rev.portraitSrc && (
+                        <div className="relative w-8 h-8 rounded-full overflow-hidden border border-teal-200 shrink-0">
+                          <Image
+                            src={rev.portraitSrc}
+                            alt={rev.author}
+                            fill
+                            sizes="32px"
+                            className="object-cover object-top"
+                          />
+                        </div>
+                      )}
+                      <div>
+                        <span className="text-xs font-bold text-[#172E35] block">{rev.author}</span>
+                        <span className="text-[11px] text-text-secondary flex items-center gap-1">
+                          <Briefcase className="w-3 h-3 text-[#086477]" />
+                          {rev.designation}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Section E: Program Outcomes */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-teal-100/90 shadow-xs">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#086477] mb-3">
-              Documented Program Outcomes
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-center">
-              {outcomes.metrics
-                .filter((m) => m.published !== false)
-                .map((m) => (
-                  <div key={m.id} className="p-2 sm:p-3 rounded-xl bg-teal-50/40">
-                    {m.isVerified && m.metric ? (
-                      <span className="text-xl sm:text-2xl font-bold font-serif text-[#172E35] block">
-                        {m.metric}
+          {outcomes.metrics.some((m) => m.published && m.isVerified && m.provenance.verified) && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-teal-100/90 shadow-xs">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#086477] mb-3">
+                Documented Program Outcomes
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-center">
+                {outcomes.metrics
+                  .filter((m) => m.published !== false && m.isVerified && m.provenance.verified)
+                  .map((m) => (
+                    <div key={m.id} className="p-2 sm:p-3 rounded-xl bg-teal-50/40">
+                      {m.isVerified && m.metric ? (
+                        <span className="text-xl sm:text-2xl font-bold font-sans text-[#172E35] block">
+                          {m.metric}
+                        </span>
+                      ) : (
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100/70 text-[#086477] mb-1">
+                          {m.statusText || "Pending Audit"}
+                        </span>
+                      )}
+                      <span className="text-[11px] sm:text-xs text-text-secondary font-medium block">
+                        {m.label}
                       </span>
-                    ) : (
-                      <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100/70 text-[#086477] mb-1">
-                        {m.statusText || "Pending Audit"}
-                      </span>
-                    )}
-                    <span className="text-[11px] sm:text-xs text-text-secondary font-medium block">
-                      {m.label}
-                    </span>
-                  </div>
-                ))}
+                    </div>
+                  ))}
+              </div>
+              {outcomes.disclaimer && (
+                <p className="mt-3 text-[10px] text-text-muted text-center italic">
+                  {outcomes.disclaimer}
+                </p>
+              )}
             </div>
-            {outcomes.disclaimer && (
-              <p className="mt-3 text-[10px] text-text-muted text-center italic">
-                {outcomes.disclaimer}
-              </p>
-            )}
-          </div>
+          )}
 
           {/* Section F: Closing CTA to Active Courses */}
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-teal-100">

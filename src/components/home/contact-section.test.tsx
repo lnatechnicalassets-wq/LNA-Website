@@ -9,11 +9,13 @@ import { ContactConfig } from "@/lib/content";
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/server/actions/contact", () => ({ submitContactInquiry: vi.fn() }));
 function render(ui: React.ReactElement) {
-  return testingRender(ui, { wrapper: ({ children }) => (
-    <PublicLoadingProvider message="Loading" slowMessage="Still processing">
-      {children}
-    </PublicLoadingProvider>
-  ) });
+  return testingRender(ui, {
+    wrapper: ({ children }) => (
+      <PublicLoadingProvider message="Loading" slowMessage="Still processing">
+        {children}
+      </PublicLoadingProvider>
+    ),
+  });
 }
 
 const mockContactConfig: ContactConfig = {
@@ -73,14 +75,20 @@ const mockContactConfig: ContactConfig = {
 describe("ContactSection (Section 7: Contact Us)", () => {
   it("shows the branded overlay for slow contact submissions and recovers from rejection", async () => {
     let reject!: (reason: Error) => void;
-    vi.mocked(submitContactInquiry).mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+    vi.mocked(submitContactInquiry).mockReturnValueOnce(
+      new Promise((_, fail) => {
+        reject = fail;
+      })
+    );
     render(<ContactSection config={mockContactConfig} />);
     const button = screen.getByRole("button", { name: /send message/i });
     fireEvent.submit(button.closest("form")!);
-    await screen.findByText(/Sending your message/);
-    await act(async () => { reject(new Error("Network unavailable")); });
+    await screen.findByText(/Sending Message/);
+    await act(async () => {
+      reject(new Error("Network unavailable"));
+    });
     expect(screen.getByRole("alert").textContent).toContain("Unable to send your message");
-    expect(screen.queryByText(/Sending your message/)).toBeNull();
+    expect(screen.queryByText(/Sending Message/)).toBeNull();
   });
 
   it("renders 2-column contact layout with clickable email, maps link, and enquiry form (without shortcut pills)", () => {
@@ -98,7 +106,10 @@ describe("ContactSection (Section 7: Contact Us)", () => {
     expect(screen.queryByRole("button", { name: /class schedule/i })).toBeNull();
 
     // Contact Form
-    expect(screen.getByRole("heading", { name: /send us a message/i, level: 3 })).toBeDefined();
+    expect(
+      screen.getByRole("heading", { name: /tell us how we can help/i, level: 3 })
+    ).toBeDefined();
+    expect(section.querySelector('[data-home-reveal="contact"]')).not.toBeNull();
     expect(screen.getByPlaceholderText(/enter your full name/i)).toBeDefined();
     expect(screen.getByPlaceholderText(/enter your email address/i)).toBeDefined();
     expect(screen.getByPlaceholderText(/enter your phone number/i)).toBeDefined();
@@ -110,15 +121,14 @@ describe("ContactSection (Section 7: Contact Us)", () => {
     const emailLink = screen.getByRole("link", { name: /info@lnabd\.org/i });
     expect(emailLink.getAttribute("href")).toBe("mailto:info@lnabd.org");
     const mapsLink = screen.getByRole("link", { name: /road 27, dhanmondi/i });
-    expect(mapsLink.getAttribute("href")).toContain("https://www.google.com/maps/search/?api=1&query=");
+    expect(mapsLink.getAttribute("href")).toContain(
+      "https://www.google.com/maps/search/?api=1&query="
+    );
     expect(mapsLink.getAttribute("target")).toBe("_blank");
     expect(screen.getByText("Saturday – Thursday: 9:00 AM – 6:00 PM")).toBeDefined();
     // Unverified phone should not be rendered when showPhone is false
     expect(screen.queryByText("+880 1700-000000")).toBeNull();
-    // Representative image with disclosure alt
-    expect(
-      screen.getByAltText(/representative executive learning facility \(illustration\)/i)
-    ).toBeDefined();
+    expect(screen.queryByAltText(/representative executive learning facility/i)).toBeNull();
   });
 
   it("does not render forbidden features (Book a Call, appointment picker, or duplicate FAQ links)", () => {

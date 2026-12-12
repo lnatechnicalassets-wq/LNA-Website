@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { homepageNavigationHref } from "@/components/home/homepage-section-scroll";
+import {
+  beginHomepageSectionNavigation,
+  homepageNavigationHref,
+} from "@/components/home/homepage-section-scroll";
 import { usePathname } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X, Phone, Mail, MapPin } from "lucide-react";
@@ -15,6 +18,7 @@ export interface MobileNavProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   navItems: NavItem[];
+  activeSection?: string;
   cta: NavItem;
   organization?: Organization;
 }
@@ -23,11 +27,20 @@ export interface MobileNavProps {
  * Accessible responsive mobile navigation drawer (WCAG 2.2 AA).
  * Features focus trapping, Escape key dismissal, and generous touch targets.
  */
-export function MobileNav({ open, onOpenChange, navItems, cta, organization }: MobileNavProps) {
+export function MobileNav({
+  open,
+  onOpenChange,
+  navItems,
+  activeSection = "",
+  cta,
+  organization,
+}: MobileNavProps) {
   const pathname = usePathname();
 
   const handleNavClick = (href: string) => (e: React.MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     onOpenChange(false);
+    beginHomepageSectionNavigation(href, e);
     if (
       href.startsWith("/#") &&
       typeof window !== "undefined" &&
@@ -37,8 +50,10 @@ export function MobileNav({ open, onOpenChange, navItems, cta, organization }: M
       const el = document.getElementById(id);
       if (el) {
         e.preventDefault();
-        el.scrollIntoView({ behavior: "smooth" });
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
         window.history.pushState(null, "", href);
+        window.dispatchEvent(new Event("lna:section-ready"));
       }
     }
   };
@@ -96,7 +111,8 @@ export function MobileNav({ open, onOpenChange, navItems, cta, organization }: M
                   const isAbout =
                     item.href === "/about" &&
                     (pathname === "/about" || Boolean(pathname?.startsWith("/about/")));
-                  const isActive = isNews || isAbout;
+                  const isSection = pathname === "/" && item.href === `/#${activeSection}`;
+                  const isActive = isNews || isAbout || isSection;
 
                   return (
                     <li key={item.href}>
@@ -104,7 +120,7 @@ export function MobileNav({ open, onOpenChange, navItems, cta, organization }: M
                         prefetch={false}
                         href={homepageNavigationHref(item.href)}
                         onClick={handleNavClick(item.href)}
-                        aria-current={isActive ? "page" : undefined}
+                        aria-current={isSection ? "location" : isActive ? "page" : undefined}
                         className={cn(
                           "flex items-center min-h-[44px] px-3 py-2.5 rounded-lg text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600",
                           isActive

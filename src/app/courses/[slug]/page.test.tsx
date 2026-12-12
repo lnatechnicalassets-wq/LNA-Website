@@ -92,6 +92,20 @@ describe("CourseDetailPage", () => {
     vi.restoreAllMocks();
   });
 
+  it("opens the curriculum tab directly from the homepage campaign link", async () => {
+    const page = await CourseDetailPage({
+      params: Promise.resolve({ slug: "mto-readiness" }),
+      searchParams: Promise.resolve({ tab: "curriculum" }),
+    });
+    render(page);
+    expect(screen.getByRole("tab", { name: "Curriculum" }).getAttribute("aria-selected")).toBe(
+      "true"
+    );
+    expect(screen.getByRole("tablist", { name: "Course details navigation" }).id).toBe(
+      "course-tabs"
+    );
+  });
+
   it("suppresses an archived course even when the static catalog contains it", async () => {
     vi.spyOn(visibility, "getArchivedCatalogSlugs").mockResolvedValue({
       courses: new Set(["mto-readiness"]),
@@ -121,7 +135,9 @@ describe("CourseDetailPage", () => {
       /Online enrollment is coming soon/i
     );
     expect(screen.getByTestId("course-payable-fee").textContent).toBe("BDT 7,500");
-    expect(screen.queryByRole("link", { name: /Confirm your seat before course launch/i })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /Confirm your seat before course launch/i })
+    ).toBeNull();
   });
 
   it("offers only eligible live free batches when paid checkout is closed", async () => {
@@ -134,7 +150,9 @@ describe("CourseDetailPage", () => {
     });
     render(await CourseDetailPage({ params: Promise.resolve({ slug: "mto-readiness" }) }));
     expect(screen.getByTestId("course-payable-fee").textContent).toBe("Free");
-    for (const link of screen.getAllByRole("link", { name: /Confirm your seat before course launch/i })) {
+    for (const link of screen.getAllByRole("link", {
+      name: /Confirm your seat before course launch/i,
+    })) {
       expect(link.getAttribute("href")).toBe("/enroll?course=mto-readiness&batch=free-batch");
     }
   });
@@ -208,7 +226,9 @@ describe("CourseDetailPage", () => {
     for (const link of screen.getAllByRole("link", { name: "Choose a batch" })) {
       expect(link.getAttribute("href")).toBe("#available-batches");
     }
-    expect(screen.queryByRole("link", { name: /Confirm your seat before course launch/i })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /Confirm your seat before course launch/i })
+    ).toBeNull();
   });
 
   it("disables Enroll CTA when live batch is full or upcoming even if checkout is enabled", async () => {
@@ -230,7 +250,9 @@ describe("CourseDetailPage", () => {
     render(fullPage);
 
     expect(screen.getByTestId("course-enrollment-status-pill").textContent).toMatch(/Batch Full/i);
-    expect(screen.queryByRole("link", { name: /Confirm your seat before course launch/i })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /Confirm your seat before course launch/i })
+    ).toBeNull();
     cleanup();
 
     vi.spyOn(catalogService, "getPublicCatalogFromSupabase").mockResolvedValue({
@@ -246,7 +268,9 @@ describe("CourseDetailPage", () => {
     expect(screen.getByTestId("course-enrollment-status-pill").textContent).toMatch(
       /Upcoming Batch/i
     );
-    expect(screen.queryByRole("link", { name: /Confirm your seat before course launch/i })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /Confirm your seat before course launch/i })
+    ).toBeNull();
   });
 
   it("supports accessible tab keyboard navigation and curriculum accordion toggles", async () => {
