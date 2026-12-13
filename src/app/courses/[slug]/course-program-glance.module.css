@@ -86,7 +86,7 @@
 }
 .navEnroll {
   display: inline-flex;
-  min-height: 43px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 7px;
@@ -126,7 +126,7 @@
   .navInner { padding-inline: 6px; }
   .navLinks { gap: 20px; }
   .navLink { font-size: 12px; }
-  .navEnroll { min-height: 38px; }
+  .navEnroll { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .navAction { animation: none; }

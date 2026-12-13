@@ -1,5 +1,29 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## MTO folio-step section composition (Dec 13)
+
+The owner combined the approved C2 navy heading panel with the five refined white folio cards. The MTO How it works section keeps its responsive two-column desktop and stacked phone layout, eligibility-gated outlined enrollment action, and existing sticky navigation behavior. The right side now uses five numbered, one-sided curved tabs with restrained navy, petrol, teal and oxblood stage colors; each step has one concise explanation from the owner-supplied program. Cards use flat fills, thin borders and no shadows, arrows or decorative icons.
+
+Changed: `mto-how-it-works.module.css`, `src/lib/content/course-how-it-works.ts`, this state and traceability. Verification: patch integrity only at the owner’s request; visual review at 390/1366/2560px and runtime checks remain open. Next: apply after the C2 color refinement and compare the live desktop and phone section with the approved visual.
+
+## MTO C2 timeline color refinement (Dec 13)
+
+The owner requested richer, prestigious color on the approved C2 timeline. The structure and copy remain; the left panel uses a deeper blue, alternate timeline rows use restrained cool tints and the final assessment receives one deep teal emphasis. All fills remain flat, text contrast stays deliberate, and the same color logic works at phone width. No enrollment logic or mentor/curriculum content changed.
+
+Changed: `src/app/courses/[slug]/mto-how-it-works.module.css`, this state and traceability. Verification: patch application check only, per owner preference; browser appearance at 390/1366/2560px and runtime tests remain for the owner. Next: apply after the C2 visual refinement and compare the live section.
+
+## MTO C2 timeline visual alignment (Dec 13)
+
+Owner screenshot comparison showed that the first implementation was not identical to the selected C2 concept. The follow-up changes the continuous number rail into a left-side cyan bracket with short ticks, fixes the heading into the approved four-line composition, removes the extra diagonal background lines and reduces step descriptions. An outlined course action appears only for an accepting batch; while it is visible, the course sticky navigation hides its duplicate action. The existing eligibility, price and href rules remain unchanged.
+
+Changed: MTO workflow component/styles/content, course view and course navigation, this state and traceability. Verification: patch application check only at owner request; visual review at 390/1366/2560px and runtime checks remain open. Next: apply on the course branch and inspect the section beside the approved C2 visual.
+
+## MTO How it works — C2 editorial timeline (Dec 13)
+
+The MTO course page places a five-step section after the standalone mentor and curriculum sections. It uses the owner-selected C2 direction: a matte navy heading panel, a ruled white timeline, one cyan accent and flat geometric lines. Steps summarize the owner-supplied proposed program: application, 16 live 90-minute sessions, workplace practice, feedback and final assessment with a 30-day plan. The existing eligibility-gated sticky enrollment action remains the primary action in this section view. The course navigation adds How it works and tracks that section. Non-MTO pages remain unchanged.
+
+Changed: course detail view, course navigation/styles, new MTO workflow component/styles/content, this state and traceability. Verification: patch integrity and applicability only; the owner requested to handle runtime tests. Browser review at 390/768/1366/2560px, contrast, hosted course content and build remain open. Next: apply on `task/fr-crs-005-course-page-redesign`, inspect the page and run the owner’s checks before committing.
+
 ## MTO curriculum weekly index (Dec 13)
 
 The owner selected visual direction A for the MTO syllabus. The Curriculum tab now spans the course content width and shows the proposed six-week, 16-session delivery plan with each week's focus and practical output. It uses the existing navy architectural panel, warm paper and cyan/coral accents. No start date or location is implied. The program fee is absent from the curriculum panel; the existing hero and course navigation continue to display the live batch fee under their current eligibility rules. Other courses retain their CMS modules accordion and summary sidebar. Mobile stacks the introduction over six readable rows without horizontal overflow, and row entry motion respects reduced-motion settings.
