@@ -1,15 +1,14 @@
-/** MTO learning journey from the owner-supplied proposed program document. */
+/** MTO learning journey from the owner-approved section visual. */
 export const mtoHowItWorksCopy = {
   eyebrow: "How it works",
-  titleLines: ["Build", "evidence", "for your next", "career move."],
-  audience: "For graduates preparing for corporate roles.",
-  confirmSeat: "Confirm your seat",
-  chooseBatch: "Choose a batch",
+  titleLines: ["From application", "to assessment."],
+  audience: "Five clear steps, from joining to your final plan.",
   steps: [
-    { title: "Apply", detail: "Choose your cohort and complete the application." },
-    { title: "Learn live", detail: "16 sessions · 90 minutes each." },
-    { title: "Practice", detail: "Cases, briefs and presentations." },
-    { title: "Get feedback", detail: "Refine your work and rehearse." },
-    { title: "Complete assessment", detail: "Feedback and a 30-day action plan." },
+    { title: "Apply", detail: "Choose your batch" },
+    { title: "Learn live", detail: "16 live sessions" },
+    { title: "Practise", detail: "Work on cases" },
+    { title: "Get feedback", detail: "Review and improve" },
+    { title: "Complete assessment", detail: "Leave with a plan" },
   ],
+  journey: ["Join", "Learn", "Practise", "Improve", "Finish"],
 } as const;

@@ -692,11 +692,7 @@ export function CourseDetailView({
           <>
             <CourseMentorShowcase mentors={mentors} />
             <MtoCurriculum />
-            <MtoHowItWorks
-              canEnroll={canEnroll}
-              enrollmentHref={enrollmentHref}
-              multipleBatches={multipleBatches}
-            />
+            <MtoHowItWorks />
           </>
         )}
         {!isMto && <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
