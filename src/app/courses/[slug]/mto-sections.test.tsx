@@ -1,0 +1,226 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import type { FaqItem, Review } from "@/lib/content";
+import { MtoAssessment } from "./mto-assessment";
+import { MtoSuccessStories } from "./mto-success-stories";
+import { MtoFeeSection } from "./mto-fee-section";
+import { MtoFaqSection } from "./mto-faq-section";
+import { MtoEnrollBand } from "./mto-enroll-band";
+import { CourseProgramGlance } from "./course-program-glance";
+
+const verifiedProvenance = {
+  class: "A" as const,
+  verified: true,
+  source: "Verified test fixture",
+  verifiedBy: "QA",
+  verifiedOn: "2026-12-13",
+};
+
+const unverifiedProvenance = {
+  class: "B" as const,
+  verified: false,
+  source: "Placeholder test fixture",
+  verifiedBy: null,
+  verifiedOn: null,
+};
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("MTO remaining sections", () => {
+  it("renders Assessment & Certificate with numbered stages and confirmed outcomes", () => {
+    render(<MtoAssessment />);
+    const section = screen.getByTestId("mto-assessment");
+    expect(within(section).getByRole("heading", { level: 2 })).toBeDefined();
+    expect(within(section).getByText("01")).toBeDefined();
+    expect(within(section).getByText("04")).toBeDefined();
+    expect(within(section).getByText("Certificate of Completion")).toBeDefined();
+    expect(within(section).getByText("Recommendation Letter")).toBeDefined();
+  });
+
+  it("hides Student Success Stories when no verified non-placeholder stories exist", () => {
+    const placeholderStories: Review[] = [
+      {
+        id: "rev-1",
+        quote: "Great program for graduates preparing for MTO roles.",
+        author: "Sample Graduate",
+        designation: "MTO",
+        company: "Sample Corp",
+        batch: "Batch 1",
+        order: 1,
+        isPlaceholder: true,
+        provenance: unverifiedProvenance,
+      },
+    ];
+    const { container } = render(<MtoSuccessStories stories={placeholderStories} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("renders featured and list stories when verified stories with portraits are provided", () => {
+    const verifiedStories: Review[] = [
+      {
+        id: "rev-a",
+        quote: "The mock assessment center helped me structure my case answers clearly.",
+        author: "Ayesha Rahman",
+        designation: "Management Trainee",
+        company: "Acme Bangladesh",
+        batch: "Batch 01",
+        portraitSrc: "/images/mentors/syed.png",
+        order: 1,
+        isPlaceholder: false,
+        published: true,
+        provenance: verifiedProvenance,
+      },
+      {
+        id: "rev-b",
+        quote: "Direct mentor feedback on my CV and interview delivery made the difference.",
+        author: "Tariq Hasan",
+        designation: "Analyst",
+        company: "Delta Ltd",
+        batch: "Batch 01",
+        portraitSrc: "/images/mentors/hasib.png",
+        order: 2,
+        isPlaceholder: false,
+        published: true,
+        provenance: verifiedProvenance,
+      },
+    ];
+    render(<MtoSuccessStories stories={verifiedStories} />);
+    const section = screen.getByTestId("mto-success-stories");
+    expect(within(section).getByText("Ayesha Rahman")).toBeDefined();
+    expect(within(section).getByText("Tariq Hasan")).toBeDefined();
+  });
+
+  it("renders Course Fee & Enrollment with authoritative fee, discount, and #course-enroll link", () => {
+    render(
+      <MtoFeeSection
+        fee="BDT 6,000"
+        originalFee="BDT 7,500"
+        hasDiscount
+        hasBatchFee
+        isFreeBatch={false}
+        batchName="MTO Batch 1"
+        batchNumber={1}
+        multipleBatches={false}
+        statusLabel="Open for Enrollment"
+        canEnroll
+        schedule="16 Sessions (1.5h each)"
+        venue="Designated Executive Venue, Dhaka"
+        remainingSeats={12}
+        hasCapacity
+      />
+    );
+    const section = screen.getByTestId("mto-fee-section");
+    expect(within(section).getByTestId("mto-fee-payable").textContent).toBe("BDT 6,000");
+    expect(within(section).getByText("BDT 7,500")).toBeDefined();
+    expect(within(section).getByText("12 seats remaining")).toBeDefined();
+    const link = within(section).getByRole("link", { name: /Proceed to enrollment/i });
+    expect(link.getAttribute("href")).toBe("#course-enroll");
+  });
+
+  it("renders FAQ accordion only for MTO-specific verified FAQs and hides when empty or general-only", () => {
+    const generalOnly: FaqItem[] = [
+      {
+        id: "faq-general",
+        question: "What is Lead Nation Academy (LNA)?",
+        answer: "Lead Nation Academy is a Bangladesh-based skills development platform.",
+        category: "about",
+        icon: "book",
+        order: 1,
+        published: true,
+        provenance: verifiedProvenance,
+      },
+    ];
+    const empty = render(<MtoFaqSection faqs={generalOnly} />);
+    expect(empty.container.firstChild).toBeNull();
+    cleanup();
+
+    const faqs: FaqItem[] = [
+      {
+        id: "faq-1",
+        courseId: "mto-readiness",
+        question: "Who can join the MTO Readiness Program?",
+        answer: "Final-year undergraduate students and recent graduates from any discipline.",
+        category: "eligibility",
+        icon: "users",
+        order: 1,
+        published: true,
+        provenance: verifiedProvenance,
+      },
+      {
+        id: "faq-2",
+        courseId: "mto-readiness",
+        question: "Where are the MTO sessions conducted?",
+        answer: "All sessions are delivered offline face-to-face in Dhaka.",
+        category: "venue",
+        icon: "map-pin",
+        order: 2,
+        published: true,
+        provenance: verifiedProvenance,
+      },
+    ];
+    render(<MtoFaqSection faqs={faqs} />);
+    const firstBtn = screen.getByRole("button", { name: /Who can join the MTO Readiness Program\?/i });
+    const secondBtn = screen.getByRole("button", { name: /Where are the MTO sessions conducted\?/i });
+    expect(firstBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(secondBtn.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(secondBtn);
+    expect(firstBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(secondBtn.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("renders Enroll Now band with gated link when open and status notice when unavailable", () => {
+    render(
+      <MtoEnrollBand
+        canEnroll
+        enrollmentHref="/enroll?course=mto-readiness&batch=batch-1"
+        enrollmentLabel="Confirm your seat today"
+        unavailableTitle="Batch Full"
+        unavailableDescription="All seats are full."
+        submissionEnabled
+      />
+    );
+    const link = screen.getByRole("link", { name: /Confirm your seat today/i });
+    expect(link.getAttribute("href")).toBe("/enroll?course=mto-readiness&batch=batch-1");
+    cleanup();
+
+    render(
+      <MtoEnrollBand
+        canEnroll={false}
+        enrollmentHref="/enroll?course=mto-readiness&batch=batch-1"
+        enrollmentLabel="Confirm your seat today"
+        unavailableTitle="Online enrollment is coming soon"
+        unavailableDescription="Hosted bKash Checkout activates once production gateway verification completes."
+        submissionEnabled={false}
+      />
+    );
+    expect(screen.queryByRole("link", { name: /Confirm your seat today/i })).toBeNull();
+    expect(screen.getByRole("status").textContent).toMatch(/Online enrollment is coming soon/i);
+    expect(screen.getByRole("link", { name: /Check application status/i }).getAttribute("href")).toBe(
+      "/status"
+    );
+  });
+
+  it("omits Stories and FAQ anchors from sticky navigation when empty and omits Who Should Join", () => {
+    render(
+      <CourseProgramGlance
+        mentorCount={5}
+        fee="BDT 7,500"
+        canEnroll={false}
+        enrollmentHref="/enroll"
+        enrollmentLabel="Enroll now"
+        hasStories={false}
+        hasFaqs={false}
+      />
+    );
+    const nav = screen.getByTestId("course-sticky-nav");
+    expect(within(nav).queryByRole("button", { name: /Who Should Join/i })).toBeNull();
+    expect(within(nav).queryByRole("button", { name: /^Stories$/i })).toBeNull();
+    expect(within(nav).queryByRole("button", { name: /^FAQ$/i })).toBeNull();
+    expect(within(nav).getByRole("button", { name: /^Assessment$/i })).toBeDefined();
+    expect(within(nav).getByRole("button", { name: /^Fee$/i })).toBeDefined();
+    expect(within(nav).getByRole("button", { name: /^Enroll$/i })).toBeDefined();
+  });
+});

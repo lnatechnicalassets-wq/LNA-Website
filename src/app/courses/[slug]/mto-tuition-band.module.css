@@ -1,0 +1,140 @@
+.section {
+  --tuition-navy: #153d59;
+  --tuition-teal: #006d72;
+  position: relative;
+  left: 50%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr) minmax(230px, 0.72fr);
+  align-items: stretch;
+  gap: 16px;
+  width: min(var(--lna-home-rail-max, 148rem), calc(100vw - 64px));
+  margin: 0 0 72px;
+  color: var(--tuition-navy);
+  font-family: "LNA Manrope", sans-serif;
+  scroll-margin-top: 160px;
+  transform: translateX(-50%);
+}
+.feePanel,
+.termsPanel,
+.actionPanel,
+.closedPanel { position: relative; min-width: 0; min-height: 225px; border-radius: 8px; overflow: hidden; }
+.feePanel {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(28px, 2.6vw, 48px);
+  background: var(--tuition-navy);
+  color: #fff;
+}
+.building {
+  position: absolute;
+  right: -2%;
+  bottom: -38%;
+  width: 62%;
+  height: 140%;
+  background: url("/images/mto-hero-glass-building.png") center / contain no-repeat;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.feePanel h2,
+.feePanel p { position: relative; z-index: 1; }
+.feePanel h2 {
+  max-width: 16ch;
+  margin: 0;
+  font-size: clamp(25px, 2.5vw, 42px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+.fee {
+  margin: auto 0 0;
+  padding-top: 24px;
+  font-size: clamp(36px, 4vw, 64px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+}
+.originalFee { margin: 6px 0 0; color: #d5e5eb; font-size: 14px; }
+.termsPanel {
+  padding: clamp(24px, 2.2vw, 40px);
+  border: 1px solid rgb(16 43 64 / 0.09);
+  background: #faf8f2;
+  box-shadow: inset 1px 1px 0 #fff, 4px 6px 14px rgb(16 43 64 / 0.04);
+}
+.status {
+  display: inline-block;
+  margin: 0 0 18px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #d8e9e2;
+  color: #124b4a;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.termsPanel h3 {
+  margin: 0 0 8px;
+  font-size: clamp(18px, 1.5vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.termsPanel dl { margin: 0; }
+.termsPanel dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid rgb(16 43 64 / 0.16);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.4;
+}
+.termsPanel dd { margin: 0; }
+.termsPanel dt:not(.srOnly) { flex: none; color: var(--text-secondary); }
+.termsPanel dt:not(.srOnly) + dd { text-align: right; }
+.actionPanel,
+.closedPanel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 2.6vw, 48px);
+  background: var(--tuition-teal);
+  color: #fff;
+  text-decoration: none;
+}
+.actionPanel { transition: background-color 160ms ease, transform 160ms ease; }
+.actionPanel:hover { background: #005a60; transform: translateY(-2px); }
+.actionPanel:focus-visible { outline: 3px solid #1263d8; outline-offset: 4px; }
+.actionPanel > span:first-child,
+.closedPanel strong {
+  max-width: 12ch;
+  font-size: clamp(28px, 2.6vw, 46px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+}
+.arrow { align-self: flex-end; font-size: 52px; font-weight: 300; line-height: 1; }
+.closedPanel { background: #315469; gap: 20px; }
+.closedPanel span { font-size: 14px; line-height: 1.5; }
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 1050px) {
+  .section { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .feePanel { grid-column: 1 / -1; }
+}
+@media (max-width: 650px) {
+  .section { grid-template-columns: 1fr; gap: 12px; width: calc(100vw - 24px); margin-bottom: 48px; }
+  .feePanel, .termsPanel, .actionPanel, .closedPanel { min-height: 0; padding: 24px; }
+  .feePanel { min-height: 215px; grid-column: auto; }
+  .termsPanel { min-height: 180px; }
+  .actionPanel, .closedPanel { min-height: 145px; flex-direction: row; align-items: end; gap: 16px; }
+  .actionPanel > span:first-child, .closedPanel strong { font-size: 29px; }
+  .arrow { font-size: 42px; }
+}

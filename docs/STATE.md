@@ -1,5 +1,11 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## MTO remaining course sections (Dec 13)
+
+Built the remaining five MTO Readiness Program sections on `/courses/[slug]` in order: Assessment & Certificate, Student Success Stories (data-driven; hidden when no verified non-placeholder stories with portraits exist), Course Fee & Enrollment (live batch pricing, discount, schedule, venue, seat availability, and `#course-enroll` link), Frequently Asked Questions (MTO-specific approved verified FAQs with `courseId` `"mto-readiness"`/`"mto"` and accessible accordion; hidden when empty), and Enroll Now (full-width `#10243C` band with gated enrollment CTA or status notice). Updated sticky navigation in `course-program-glance.tsx` to track visible sections, omit hidden sections, and hide duplicate sticky CTA when the bottom `#course-enroll` action is visible.
+
+Changed: `src/lib/content/course-assessment.ts`, `src/app/courses/[slug]/mto-assessment.{tsx,module.css}`, `mto-success-stories.{tsx,module.css}`, `mto-fee-section.{tsx,module.css}`, `mto-faq-section.{tsx,module.css}`, `mto-enroll-band.{tsx,module.css}`, `mto-sections.test.tsx`, `course-program-glance.tsx`, `course-detail-view.tsx`, `page.tsx`, and `docs/STATE.md`. Verification: `mto-sections.test.tsx` (7/7), `page.test.tsx` (16/17; 1 pre-existing `mto-curriculum` 6-vs-8 listitem assertion), `tsc --noEmit`, targeted ESLint, and `pnpm build` passed. Open: browser visual/responsive audit at 390/768/1366/2560px; verified MTO graduate stories with authentic portraits and MTO-specific certificate/recommendation-letter copy remain pending.
+
 ## MTO folio-step section composition (Dec 13)
 
 The owner combined the approved C2 navy heading panel with the five refined white folio cards. The MTO How it works section keeps its responsive two-column desktop and stacked phone layout, eligibility-gated outlined enrollment action, and existing sticky navigation behavior. The right side now uses five numbered, one-sided curved tabs with restrained navy, petrol, teal and oxblood stage colors; each step has one concise explanation from the owner-supplied program. Cards use flat fills, thin borders and no shadows, arrows or decorative icons.

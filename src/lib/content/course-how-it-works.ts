@@ -1,14 +1,33 @@
-/** MTO learning journey from the owner-approved section visual. */
+/** MTO enrolment-to-completion path approved for the course page. */
 export const mtoHowItWorksCopy = {
   eyebrow: "How it works",
-  titleLines: ["From application", "to assessment."],
-  audience: "Five clear steps, from joining to your final plan.",
-  steps: [
-    { title: "Apply", detail: "Choose your batch" },
-    { title: "Learn live", detail: "16 live sessions" },
-    { title: "Practise", detail: "Work on cases" },
-    { title: "Get feedback", detail: "Review and improve" },
-    { title: "Complete assessment", detail: "Leave with a plan" },
+  title: "From enrolment to completion.",
+  introduction: "Seven steps, from securing your seat to completing the program.",
+  phases: [
+    {
+      label: "Join",
+      tone: "join",
+      steps: [
+        { number: "01", title: "Secure your seat", detail: "Choose your batch and complete your application.", brand: "bKash", brandTone: "bkash" },
+        { number: "02", title: "Join the classroom", detail: "Find materials and assignments in one place.", brand: "Google Classroom", brandTone: "classroom" },
+      ],
+    },
+    {
+      label: "Learn & practise",
+      tone: "learn",
+      steps: [
+        { number: "03", title: "Attend live sessions", detail: "Learn in 16 live sessions and take part in two industry visits.", brand: "Google Meet", brandTone: "meet" },
+        { number: "04", title: "Complete assessments", detail: "Work through cases, briefs and presentations.", brand: "Lead Nation Academy", brandTone: "academy" },
+      ],
+    },
+    {
+      label: "Move forward",
+      tone: "forward",
+      steps: [
+        { number: "05", title: "Build a recruiter-ready CV", detail: "Prepare a targeted CV for your next role.", brand: "Canva", brandTone: "canva" },
+        { number: "06", title: "Get a recommendation letter", detail: "Receive a mentor recommendation for applications.", brand: "Lead Nation Academy", brandTone: "academy" },
+        { number: "07", title: "Earn your certificate", detail: "Complete the program and receive your certificate.", brand: "Lead Nation Academy", brandTone: "academy" },
+      ],
+    },
   ],
-  journey: ["Join", "Learn", "Practise", "Improve", "Finish"],
 } as const;

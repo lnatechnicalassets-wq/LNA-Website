@@ -28,7 +28,7 @@ import {
   isBatchStartDateComingSoon,
   type Batch,
 } from "@/lib/content/batches";
-import type { Course, Mentor } from "@/lib/content";
+import type { Course, FaqItem, Mentor, Review } from "@/lib/content";
 import { formatPoishaToBDT } from "@/lib/money";
 import { getMentorAvatar, getMentorCompanyLogo } from "@/lib/mentors";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
@@ -37,6 +37,12 @@ import { CourseProgramGlance } from "./course-program-glance";
 import { CourseMentorShowcase } from "./course-mentor-showcase";
 import { MtoCurriculum } from "./mto-curriculum";
 import { MtoHowItWorks } from "./mto-how-it-works";
+import { MtoAssessment } from "./mto-assessment";
+import { filterVerifiedStories } from "./mto-success-stories";
+import { MtoIrgpReviews } from "./mto-irgp-reviews";
+import { MtoTuitionBand } from "./mto-tuition-band";
+import { filterVerifiedFaqs } from "./mto-faq-section";
+import { MtoEditorialFaq } from "./mto-editorial-faq";
 import { courseDetailHeroCopy } from "@/lib/content/course-detail-hero";
 
 export interface CourseDetailViewProps {
@@ -44,6 +50,8 @@ export interface CourseDetailViewProps {
   batch?: Batch;
   eligibleBatches?: Batch[];
   mentors: Mentor[];
+  stories?: Review[];
+  faqs?: FaqItem[];
   submissionEnabled?: boolean;
   initialTab?: "overview" | "curriculum";
 }
@@ -61,6 +69,8 @@ export function CourseDetailView({
   batch,
   eligibleBatches = [],
   mentors,
+  stories = [],
+  faqs = [],
   submissionEnabled = false,
   initialTab = "overview",
 }: CourseDetailViewProps) {
@@ -467,9 +477,30 @@ export function CourseDetailView({
     );
   };
 
+  const verifiedStories = isMto ? filterVerifiedStories(stories) : [];
+  const verifiedFaqs = isMto ? filterVerifiedFaqs(faqs) : [];
+  const formattedDates =
+    !multipleBatches && batch
+      ? isBatchStartDateComingSoon(batch)
+        ? courseDetailHeroCopy.datesPending
+        : `${batch.startDate} to ${batch.endDate}`
+      : undefined;
+  const unavailableTitle = isBatchFull
+    ? "Batch Full"
+    : !isBatchOpen
+      ? batch?.status === "upcoming"
+        ? "Upcoming Batch"
+        : "Enrollment Closed"
+      : "Online enrollment is coming soon";
+  const unavailableDescription = isBatchFull
+    ? "All seats in this batch are currently confirmed or held. Check back for upcoming batches."
+    : !isBatchOpen
+      ? "This batch is not currently accepting online applications."
+      : "Hosted bKash Checkout activates once production gateway verification completes.";
+
   return (
     <div
-      className={`w-full text-[#172E35] min-h-screen ${isMto ? "bg-[#F7F6F1] pb-8 sm:pb-10 lg:pb-12" : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
+      className={`w-full text-[#172E35] min-h-screen ${isMto ? "bg-[#F7F6F2]" : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
     >
       <div
         className={isMto ? "lna-home-rail" : "max-w-7xl xl:max-w-340 mx-auto px-4 sm:px-6 lg:px-8"}
@@ -563,6 +594,8 @@ export function CourseDetailView({
             canEnroll={canEnroll}
             enrollmentHref={enrollmentHref}
             enrollmentLabel={multipleBatches ? "Choose batch" : "Enroll now"}
+            hasStories={verifiedStories.length > 0}
+            hasFaqs={verifiedFaqs.length > 0}
           />
         )}
 
@@ -693,6 +726,29 @@ export function CourseDetailView({
             <CourseMentorShowcase mentors={mentors} />
             <MtoCurriculum />
             <MtoHowItWorks />
+            <MtoAssessment />
+            <MtoIrgpReviews stories={verifiedStories} />
+            <MtoEditorialFaq faqs={verifiedFaqs} courseId={course.id} />
+            <MtoTuitionBand
+              fee={formattedPayableFee}
+              originalFee={hasDiscount ? formattedBaseFee : undefined}
+              hasDiscount={hasDiscount}
+              hasBatchFee={hasBatchFee}
+              isFreeBatch={payablePoisha === 0}
+              batchName={batch?.name}
+              batchNumber={batch?.batchNumber}
+              multipleBatches={multipleBatches}
+              statusLabel={availabilityBadge.label}
+              canEnroll={canEnroll}
+              schedule={scheduleSummary}
+              venue={multipleBatches ? "Varies by batch" : batch?.venue || course.venue}
+              dates={formattedDates}
+              remainingSeats={remainingSeats}
+              hasCapacity={Boolean(batch && batch.capacity !== null)}
+              enrollmentHref={enrollmentHref}
+              unavailableTitle={unavailableTitle}
+              unavailableDescription={unavailableDescription}
+            />
           </>
         )}
         {!isMto && <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
@@ -1154,6 +1210,7 @@ export function CourseDetailView({
           </Link>
         </div>}
       </div>
+
     </div>
   );
 }
