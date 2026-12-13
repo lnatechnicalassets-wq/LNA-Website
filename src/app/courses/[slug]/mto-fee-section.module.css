@@ -1,0 +1,165 @@
+.section {
+  --mto-ink: #10243c;
+  --mto-muted: #456174;
+  --mto-accent: #087c99;
+  --mto-link: #076f89;
+  --mto-border: rgba(16, 36, 60, 0.1);
+  margin-top: clamp(64px, 6vw, 96px);
+  color: var(--mto-ink);
+  font-family: "LNA Manrope", sans-serif;
+  scroll-margin-top: 156px;
+}
+
+.section[data-entered="true"] {
+  animation: mto-fee-rise 500ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+
+.panel {
+  max-width: 780px;
+  margin-inline: auto;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid var(--mto-border);
+  border-top: 3px solid var(--mto-accent);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.header {
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--mto-link);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 12px 0 0;
+  font-size: clamp(32px, 3vw, 48px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.priceBlock {
+  margin-top: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--mto-border);
+  text-align: center;
+}
+
+.originalFee {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: var(--mto-muted);
+  font-size: 18px;
+  font-weight: 400;
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.payableFee {
+  margin: 0;
+  color: var(--mto-ink);
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.discountNote {
+  margin: 8px 0 0;
+  color: var(--mto-link);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rows {
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.42fr) minmax(0, 1fr);
+  gap: 8px 24px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--mto-border);
+  align-items: baseline;
+}
+
+.rowLabel {
+  color: var(--mto-muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rowValue {
+  margin: 0;
+  color: var(--mto-ink);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.actions {
+  margin-top: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 4px;
+  color: var(--mto-link);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 200ms ease;
+}
+
+.textLink:hover {
+  color: var(--mto-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.textLink:focus-visible {
+  outline: 2px solid var(--mto-link);
+  outline-offset: 2px;
+}
+
+@keyframes mto-fee-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 639px) {
+  .row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section[data-entered="true"] {
+    animation: none;
+  }
+  .textLink {
+    transition: none;
+  }
+}

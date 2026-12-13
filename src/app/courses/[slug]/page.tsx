@@ -6,6 +6,7 @@ import {
   getBatchPayablePoisha,
   getBatchRepository,
   getCourseRepository,
+  getHomeRepository,
 } from "@/lib/content";
 import { getCourseMentorRoster } from "@/lib/mentors";
 import { getPublicMentors } from "@/server/catalog/mentors";
@@ -64,17 +65,21 @@ export default async function CourseDetailPage({ params, searchParams }: CourseP
   const { tab } = (await searchParams) ?? {};
   const courseRepo = getCourseRepository();
   const batchRepo = getBatchRepository();
+  const homeRepo = getHomeRepository();
   const live = hasConfiguredSupabaseServerEnv();
 
-  const [liveCatalog, repoCourse, repoBatches, allMentors, archived] = await Promise.all([
-    getCourseDetailCatalog(),
-    live ? Promise.resolve(null) : courseRepo.getCourseById(slug),
-    live ? Promise.resolve([]) : batchRepo.getBatchesByCourseId(slug),
-    getPublicMentors(),
-    live
-      ? Promise.resolve({ courses: new Set<string>(), batches: new Set<string>() })
-      : getArchivedCatalogSlugs(),
-  ]);
+  const [liveCatalog, repoCourse, repoBatches, allMentors, archived, stories, faqs] =
+    await Promise.all([
+      getCourseDetailCatalog(),
+      live ? Promise.resolve(null) : courseRepo.getCourseById(slug),
+      live ? Promise.resolve([]) : batchRepo.getBatchesByCourseId(slug),
+      getPublicMentors(),
+      live
+        ? Promise.resolve({ courses: new Set<string>(), batches: new Set<string>() })
+        : getArchivedCatalogSlugs(),
+      homeRepo.getReviews().catch(() => []),
+      homeRepo.getFaqs().catch(() => []),
+    ]);
   const runtime = getEnrollmentRuntimeConfig();
 
   const liveCourse = liveCatalog.courses.find((c) => c.id === slug) ?? null;
@@ -108,6 +113,8 @@ export default async function CourseDetailPage({ params, searchParams }: CourseP
       batch={activeBatch}
       eligibleBatches={eligibleBatches}
       mentors={courseMentors}
+      stories={stories}
+      faqs={faqs}
       initialTab={tab === "curriculum" ? "curriculum" : "overview"}
       submissionEnabled={
         (runtime.submissionEnabled && serverCatalogReadyForCourse) || freeEligibleBatches.length > 0

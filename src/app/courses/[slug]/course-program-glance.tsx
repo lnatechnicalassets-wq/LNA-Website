@@ -7,7 +7,17 @@ import { Reveal } from "@/components/ui/reveal";
 import { courseProgramGlanceCopy as copy } from "@/lib/content/course-program-glance";
 import styles from "./course-program-glance.module.css";
 
-type SectionTarget = "overview" | "program" | "curriculum" | "mentors" | "how-it-works";
+type SectionTarget =
+  | "overview"
+  | "program"
+  | "curriculum"
+  | "mentors"
+  | "how-it-works"
+  | "assessment"
+  | "stories"
+  | "fee"
+  | "faq"
+  | "enroll";
 
 interface CourseProgramGlanceProps {
   mentorCount: number;
@@ -15,6 +25,8 @@ interface CourseProgramGlanceProps {
   canEnroll: boolean;
   enrollmentHref: string;
   enrollmentLabel: string;
+  hasStories?: boolean;
+  hasFaqs?: boolean;
 }
 
 interface ProgramCard {
@@ -26,21 +38,27 @@ interface ProgramCard {
   metric?: boolean;
 }
 
-const sectionLinks: ReadonlyArray<{ id: SectionTarget; label: string }> = [
-  { id: "overview", label: "Overview" },
-  { id: "program", label: "At a glance" },
-  { id: "mentors", label: "Mentors" },
-  { id: "curriculum", label: "Curriculum" },
-  { id: "how-it-works", label: "How it works" },
-];
-
 export function CourseProgramGlance({
   mentorCount,
   fee,
   canEnroll,
   enrollmentHref,
   enrollmentLabel,
+  hasStories = false,
+  hasFaqs = false,
 }: CourseProgramGlanceProps) {
+  const sectionLinks: ReadonlyArray<{ id: SectionTarget; label: string }> = [
+    { id: "overview", label: "Overview" },
+    { id: "program", label: "At a glance" },
+    { id: "mentors", label: "Mentors" },
+    { id: "curriculum", label: "Curriculum" },
+    { id: "how-it-works", label: "How it works" },
+    { id: "assessment", label: "Assessment" },
+    ...(hasStories ? [{ id: "stories" as const, label: "Stories" }] : []),
+    { id: "fee", label: "Fee" },
+    ...(hasFaqs ? [{ id: "faq" as const, label: "FAQ" }] : []),
+    { id: "enroll", label: "Enroll" },
+  ];
   const navRef = useRef<HTMLElement>(null);
   const [visibleSection, setVisibleSection] = useState<SectionTarget>("overview");
   const [showStickyAction, setShowStickyAction] = useState(false);
@@ -74,25 +92,29 @@ export function CourseProgramGlance({
       setShowStickyAction(Boolean(feeNode && feeNode.getBoundingClientRect().bottom <= headerBottom));
       const workflowAction = document.querySelector<HTMLElement>('[data-testid="mto-workflow-action"]');
       const workflowActionRect = workflowAction?.getBoundingClientRect();
+      const enrollAction = document.querySelector<HTMLElement>('[data-testid="mto-enroll-action"]');
+      const enrollActionRect = enrollAction?.getBoundingClientRect();
+      const isActionVisible = (rect?: DOMRect) =>
+        Boolean(rect && rect.top < window.innerHeight && rect.bottom > navBottom);
       setWorkflowActionVisible(
-        Boolean(workflowActionRect && workflowActionRect.top < window.innerHeight && workflowActionRect.bottom > navBottom)
+        isActionVisible(workflowActionRect) || isActionVisible(enrollActionRect)
       );
 
-      const workflowTop = document.getElementById("course-how-it-works")?.getBoundingClientRect().top ?? Infinity;
-      const curriculumTop = document.getElementById("course-curriculum")?.getBoundingClientRect().top ?? Infinity;
-      const mentorsTop = document.getElementById("course-mentors")?.getBoundingClientRect().top ?? Infinity;
-      const programTop = document.getElementById("program-glance")?.getBoundingClientRect().top ?? Infinity;
-      setVisibleSection(
-        workflowTop <= navBottom
-          ? "how-it-works"
-          : curriculumTop <= navBottom
-            ? "curriculum"
-            : mentorsTop <= navBottom
-              ? "mentors"
-              : programTop <= navBottom
-                ? "program"
-                : "overview"
+      const orderedTargets: Array<{ id: SectionTarget; domId: string }> = [
+        { id: "enroll", domId: "course-enroll" },
+        ...(hasFaqs ? [{ id: "faq" as const, domId: "course-faq" }] : []),
+        { id: "fee", domId: "course-fee" },
+        ...(hasStories ? [{ id: "stories" as const, domId: "course-stories" }] : []),
+        { id: "assessment", domId: "course-assessment" },
+        { id: "how-it-works", domId: "course-how-it-works" },
+        { id: "curriculum", domId: "course-curriculum" },
+        { id: "mentors", domId: "course-mentors" },
+        { id: "program", domId: "program-glance" },
+      ];
+      const activeTarget = orderedTargets.find(
+        ({ domId }) => (document.getElementById(domId)?.getBoundingClientRect().top ?? Infinity) <= navBottom
       );
+      setVisibleSection(activeTarget ? activeTarget.id : "overview");
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -105,7 +127,7 @@ export function CourseProgramGlance({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, []);
+  }, [hasFaqs, hasStories]);
 
   const navigate = (target: SectionTarget) => {
     setVisibleSection(target);
