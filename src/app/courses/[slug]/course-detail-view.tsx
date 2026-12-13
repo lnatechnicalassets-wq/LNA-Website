@@ -36,6 +36,7 @@ import { CourseOverviewHero } from "./course-overview-hero";
 import { CourseProgramGlance } from "./course-program-glance";
 import { CourseMentorShowcase } from "./course-mentor-showcase";
 import { MtoCurriculum } from "./mto-curriculum";
+import { MtoHowItWorks } from "./mto-how-it-works";
 import { courseDetailHeroCopy } from "@/lib/content/course-detail-hero";
 
 export interface CourseDetailViewProps {
@@ -691,6 +692,7 @@ export function CourseDetailView({
           <>
             <CourseMentorShowcase mentors={mentors} />
             <MtoCurriculum />
+            <MtoHowItWorks />
           </>
         )}
         {!isMto && <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">

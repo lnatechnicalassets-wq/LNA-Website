@@ -7,7 +7,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { courseProgramGlanceCopy as copy } from "@/lib/content/course-program-glance";
 import styles from "./course-program-glance.module.css";
 
-type SectionTarget = "overview" | "program" | "curriculum" | "mentors";
+type SectionTarget = "overview" | "program" | "curriculum" | "mentors" | "how-it-works";
 
 interface CourseProgramGlanceProps {
   mentorCount: number;
@@ -31,6 +31,7 @@ const sectionLinks: ReadonlyArray<{ id: SectionTarget; label: string }> = [
   { id: "program", label: "At a glance" },
   { id: "mentors", label: "Mentors" },
   { id: "curriculum", label: "Curriculum" },
+  { id: "how-it-works", label: "How it works" },
 ];
 
 export function CourseProgramGlance({
@@ -43,6 +44,7 @@ export function CourseProgramGlance({
   const navRef = useRef<HTMLElement>(null);
   const [visibleSection, setVisibleSection] = useState<SectionTarget>("overview");
   const [showStickyAction, setShowStickyAction] = useState(false);
+  const [workflowActionVisible, setWorkflowActionVisible] = useState(false);
   const cards: ProgramCard[] = [
     { ...copy.items.sessions, metric: true },
     {
@@ -70,18 +72,26 @@ export function CourseProgramGlance({
         '[data-testid="course-overview-hero"] [data-testid="course-payable-fee"]'
       );
       setShowStickyAction(Boolean(feeNode && feeNode.getBoundingClientRect().bottom <= headerBottom));
+      const workflowAction = document.querySelector<HTMLElement>('[data-testid="mto-workflow-action"]');
+      const workflowActionRect = workflowAction?.getBoundingClientRect();
+      setWorkflowActionVisible(
+        Boolean(workflowActionRect && workflowActionRect.top < window.innerHeight && workflowActionRect.bottom > navBottom)
+      );
 
+      const workflowTop = document.getElementById("course-how-it-works")?.getBoundingClientRect().top ?? Infinity;
       const curriculumTop = document.getElementById("course-curriculum")?.getBoundingClientRect().top ?? Infinity;
       const mentorsTop = document.getElementById("course-mentors")?.getBoundingClientRect().top ?? Infinity;
       const programTop = document.getElementById("program-glance")?.getBoundingClientRect().top ?? Infinity;
       setVisibleSection(
-        curriculumTop <= navBottom
-          ? "curriculum"
-          : mentorsTop <= navBottom
-            ? "mentors"
-            : programTop <= navBottom
-              ? "program"
-              : "overview"
+        workflowTop <= navBottom
+          ? "how-it-works"
+          : curriculumTop <= navBottom
+            ? "curriculum"
+            : mentorsTop <= navBottom
+              ? "mentors"
+              : programTop <= navBottom
+                ? "program"
+                : "overview"
       );
     };
     const onScroll = () => {
@@ -134,7 +144,7 @@ export function CourseProgramGlance({
               </button>
             ))}
           </div>
-          {showStickyAction && (
+          {showStickyAction && !workflowActionVisible && (
             <div className={styles.navAction} data-testid="course-sticky-action">
               <div className={styles.navPrice}>
                 <span>Program fee</span>
