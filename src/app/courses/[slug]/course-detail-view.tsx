@@ -1,7 +1,7 @@
 "use client";
 
 import { usesMentorMediaSource } from "@/lib/mentor-media";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useCallback, useLayoutEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -34,6 +34,8 @@ import { getMentorAvatar, getMentorCompanyLogo } from "@/lib/mentors";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
 import { CourseOverviewHero } from "./course-overview-hero";
 import { CourseProgramGlance } from "./course-program-glance";
+import { CourseMentorShowcase } from "./course-mentor-showcase";
+import { MtoCurriculum } from "./mto-curriculum";
 import { courseDetailHeroCopy } from "@/lib/content/course-detail-hero";
 
 export interface CourseDetailViewProps {
@@ -152,6 +154,32 @@ export function CourseDetailView({
       tabRefs.current[nextTab]?.focus();
     });
   };
+
+  const scrollToMtoSection = useCallback(
+    (target: "curriculum" | "mentors", behavior: ScrollBehavior = "smooth") => {
+      const section = document.getElementById(`course-${target}`);
+      if (!section) return;
+      const headerBottom = Math.max(
+        0,
+        document.querySelector<HTMLElement>(".lna-public-header")?.getBoundingClientRect().bottom ?? 0
+      );
+      const courseNavHeight =
+        document.querySelector<HTMLElement>('[data-testid="course-sticky-nav"]')?.getBoundingClientRect()
+          .height ?? 0;
+      window.scrollTo({
+        top: Math.max(
+          0,
+          window.scrollY + section.getBoundingClientRect().top - headerBottom - courseNavHeight - 12
+        ),
+        behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : behavior,
+      });
+    },
+    []
+  );
+
+  useLayoutEffect(() => {
+    if (isMto && initialTab === "curriculum") scrollToMtoSection("curriculum", "auto");
+  }, [isMto, initialTab, scrollToMtoSection]);
 
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, currentIdx: number) => {
     let nextIdx: number | null = null;
@@ -488,7 +516,7 @@ export function CourseDetailView({
                   : `${batch.startDate} to ${batch.endDate}`
                 : undefined
             }
-            onMeetMentors={() => switchTabAndFocus("mentors", true)}
+            onMeetMentors={() => scrollToMtoSection("mentors")}
           />
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pb-2">
@@ -527,15 +555,13 @@ export function CourseDetailView({
           </div>
         )}
 
-+        {isMto && (
+        {isMto && (
           <CourseProgramGlance
             mentorCount={mentors.length}
             fee={formattedPayableFee}
             canEnroll={canEnroll}
             enrollmentHref={enrollmentHref}
             enrollmentLabel={multipleBatches ? "Choose batch" : "Enroll now"}
-            activeTab={activeTab}
-            onNavigateTab={(tab) => switchTabAndFocus(tab, true)}
           />
         )}
 
@@ -659,13 +685,21 @@ export function CourseDetailView({
         {!isMto && <div className="block lg:hidden mb-8">{renderSummaryCard("mobile")}</div>}
 
         {/* ============================================================ */}
-        {/* 4. TWO-COLUMN LAYOUT (Left Tabs 70% | Right Summary 30%)     */}
+        {/* 4. COURSE DETAILS AND SUMMARY                               */}
         {/* ============================================================ */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        {isMto && (
+          <>
+            <CourseMentorShowcase mentors={mentors} />
+            <MtoCurriculum />
+          </>
+        )}
+        {!isMto && <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* ========================================================== */}
           {/* LEFT COLUMN: TABS (Overview, Curriculum, Mentors)          */}
           {/* ========================================================== */}
-          <div className="lg:col-span-8 bg-white rounded-2xl border border-[#E5ECEE] p-6 sm:p-8 shadow-xs min-w-0">
+          <div
+            className={`min-w-0 ${isMto && activeTab === "curriculum" ? "lg:col-span-12" : "lg:col-span-8"} bg-white rounded-2xl border border-[#E5ECEE] p-4 sm:p-8 shadow-xs`}
+          >
             {/* Accessible Tab List */}
             <div
               ref={tabListRef}
@@ -847,8 +881,12 @@ export function CourseDetailView({
                 role="tabpanel"
                 id="panel-curriculum"
                 aria-labelledby="tab-curriculum"
-                className="space-y-6"
+                className={isMto ? "" : "space-y-6"}
               >
+                {isMto ? (
+                  <MtoCurriculum />
+                ) : (
+                  <>
                 <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#E5ECEE] pb-3">
                   <div>
                     <h2 className="text-2xl font-serif font-bold text-[#172E35]">
@@ -985,6 +1023,8 @@ export function CourseDetailView({
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -1083,15 +1123,17 @@ export function CourseDetailView({
           {/* ========================================================== */}
           {/* RIGHT COLUMN: STICKY COURSE SUMMARY CARD (Desktop)         */}
           {/* ========================================================== */}
-          <div className="hidden lg:block lg:col-span-4 lg:sticky lg:top-24 space-y-6">
-            {renderSummaryCard("desktop")}
-          </div>
-        </div>
+          {(!isMto || activeTab !== "curriculum") && (
+            <div className="hidden lg:block lg:col-span-4 lg:sticky lg:top-24 space-y-6">
+              {renderSummaryCard("desktop")}
+            </div>
+          )}
+        </div>}
 
         {/* ============================================================ */}
         {/* 5. PRE-FOOTER "YOUR NEXT STEP STARTS HERE." BANNER            */}
         {/* ============================================================ */}
-        <div className="my-12 rounded-2xl bg-[#E2F0F2] border border-[#BCE1E5] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        {!isMto && <div className="my-12 rounded-2xl bg-[#E2F0F2] border border-[#BCE1E5] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#172E35]">
               Your next step starts here.
@@ -1108,7 +1150,7 @@ export function CourseDetailView({
             <span>Explore our programs</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-        </div>
+        </div>}
       </div>
     </div>
   );

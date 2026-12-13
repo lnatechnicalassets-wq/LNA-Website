@@ -1,5 +1,11 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## MTO curriculum weekly index (Dec 13)
+
+The owner selected visual direction A for the MTO syllabus. The Curriculum tab now spans the course content width and shows the proposed six-week, 16-session delivery plan with each week's focus and practical output. It uses the existing navy architectural panel, warm paper and cyan/coral accents. No start date or location is implied. The program fee is absent from the curriculum panel; the existing hero and course navigation continue to display the live batch fee under their current eligibility rules. Other courses retain their CMS modules accordion and summary sidebar. Mobile stacks the introduction over six readable rows without horizontal overflow, and row entry motion respects reduced-motion settings.
+
+Changed: `src/app/courses/[slug]/course-detail-view.tsx`, `mto-curriculum.tsx`, its CSS module, `src/lib/content/course-curriculum.ts`, `page.test.tsx`, this state and traceability. The owner requested no local tests for this patch; lint, typecheck, build and browser review at 390/1366/2560px remain for the owner after application. Next: apply the patch on `task/fr-crs-005-course-page-redesign`, inspect desktop and mobile, then review the next course section.
+
 ## MTO Section 02 program at a glance (Dec 13)
 
 The owner approved a four-card visual following the Section 01 concept C hero. Section 02 now appears immediately after the MTO hero and explains sessions, industry mentors, practical learning and career readiness. It uses pale blue, cyan, slate and violet surfaces with flat architectural corner planes; the coral heading rule connects it to the hero. The session count comes from the approved campaign, the mentor count comes from the actual course roster, and the exercise copy follows the supplied program document. No proposed start date, duration in weeks, fee, portfolio piece count or certificate claim was added. Cards form four columns on desktop, two on tablet and one on phone, with a restrained one-time reveal that respects reduced motion. Non-MTO pages retain their current layouts.

@@ -230,7 +230,8 @@
   max-width: 520px;
 }
 .primaryPortrait,
-.secondaryPortrait {
+.secondaryPortrait,
+.showcasePortrait {
   min-width: 0;
   border-radius: 12px;
   overflow: hidden;
@@ -244,6 +245,12 @@
   background: #08a9df;
   animation: rise-in 0.75s 0.42s both;
 }
+.showcasePortrait {
+  --course-ink: #192a3a;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.23);
+  box-shadow: 0 20px 40px rgba(3, 19, 35, 0.22);
+}
 .portraitContent {
   min-width: 0;
   animation: portrait-in 0.5s both;
@@ -256,6 +263,162 @@
 .secondaryPortrait .photo {
   height: clamp(215px, 22vw, 430px);
 }
+.showcasePortrait .photo {
+  height: var(--mentor-showcase-photo-height, clamp(245px, 25vw, 440px));
+}
+
+/* Shared hero-portrait markup, finished as an elevated magnetic gallery card. */
+.showcasePortrait {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  --course-ink: #fff;
+  --mentor-showcase-photo-height: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(219, 231, 249, .65);
+  border-radius: 20px;
+  background: linear-gradient(150deg, #3d6791, #172841);
+  box-shadow: 0 24px 42px rgba(1, 10, 28, .3), inset 0 1px 0 rgba(255, 255, 255, .22);
+  clip-path: none;
+}
+.showcasePortrait .portraitContent { height: 100%; animation: none; }
+.showcasePortrait .photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  /* Reserve the upper part exclusively for the portrait: text cannot cover faces. */
+  height: 60%;
+  background: linear-gradient(145deg, #3b628e, #1c3356 85%);
+}
+.showcasePortrait .photo::before {
+  inset: 0 0 0 42%;
+  background: linear-gradient(132deg, rgba(184, 205, 231, .19), transparent 65%);
+}
+.showcasePortrait .portraitImage {
+  object-fit: contain;
+  object-position: center bottom;
+  /* Keep the full portrait inside its dedicated photo area at every width. */
+  transform: none;
+}
+.showcasePortrait .identity {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  top: 60%;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: 14px clamp(14px, 1.3vw, 21px) 17px;
+  border: 0;
+  border-top: 1px solid rgba(246, 186, 139, .55);
+  border-radius: 0 0 19px 19px;
+  background: linear-gradient(150deg, #172b48 0%, #0d172d 100%);
+  box-shadow: 0 -12px 30px rgba(7, 16, 34, .16);
+  color: #fff;
+}
+.showcasePortrait .mentorLabel {
+  display: block;
+  color: #ffbc90;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.showcasePortrait .identity h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 6px;
+  color: #fff;
+  font-size: clamp(18px, 1.5vw, 26px);
+  font-weight: 850;
+  letter-spacing: -.025em;
+  line-height: 1.16;
+}
+.showcasePortrait .identity p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 6px;
+  color: #e6edf7;
+  font-size: clamp(11px, .85vw, 14px);
+  line-height: 1.36;
+  white-space: normal;
+}
+/* Brand plaque: white surface, authentic mark at a useful physical size. */
+.showcasePortrait .employer {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, .9vw, 14px);
+  min-height: 61px;
+  margin-top: 13px;
+  padding: 9px 12px;
+  border: 1px solid rgba(215, 224, 235, .94);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(2, 8, 24, .12);
+  color: #1a2c47;
+  font-size: clamp(11px, .88vw, 14px);
+  font-weight: 800;
+  line-height: 1.26;
+}
+.showcasePortrait .employer img {
+  display: block;
+  flex: 0 1 auto;
+  width: auto;
+  height: auto;
+  max-width: min(150px, 45%);
+  max-height: 51px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+}
+.showcasePortrait .employer span {
+  min-width: 0;
+  color: #1a2c47;
+  font-size: clamp(11px, .84vw, 14px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+/* The adjacent cards are portraits; full credentials belong only to the featured card. */
+/* Side cards keep full-height portraits, with no duplicated text overlays. */
+[data-position="0"] .showcasePortrait .photo,
+[data-position="2"] .showcasePortrait .photo { height: 100%; }
+[data-position="0"] .showcasePortrait .identity,
+[data-position="2"] .showcasePortrait .identity { display: none; }
+@media (max-width: 1200px) and (min-width: 921px) {
+  .showcasePortrait .identity { padding: 11px 13px 14px; }
+  .showcasePortrait .identity h2 { font-size: 19px; }
+  .showcasePortrait .employer { min-height: 56px; padding: 7px 9px; }
+  .showcasePortrait .employer img { max-width: 115px; max-height: 43px; }
+  .showcasePortrait .employer span { font-size: 11px; }
+}
+@media (max-width: 620px) {
+  .showcasePortrait .identity { right: 0; left: 0; padding: 12px 12px 15px; }
+  .showcasePortrait .mentorLabel { font-size: 9px; }
+  .showcasePortrait .identity h2 { font-size: clamp(16px, 4.7vw, 21px); }
+  .showcasePortrait .identity p { font-size: 11px; }
+  .showcasePortrait .employer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 73px;
+    margin-top: 8px;
+    padding: 7px 10px;
+  }
+  .showcasePortrait .employer img { max-height: 37px; max-width: 138px; }
+  .showcasePortrait .employer span { font-size: 10.5px; }
+}
+
 .photo::before {
   content: "";
   position: absolute;

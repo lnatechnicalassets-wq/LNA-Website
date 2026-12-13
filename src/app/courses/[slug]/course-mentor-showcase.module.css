@@ -1,0 +1,436 @@
+/* Concept B / layered magnetic gallery. Scoped to the MTO mentor section. */
+.section {
+  --gallery-ink: #182b45;
+  --gallery-navy: #111d38;
+  --gallery-cobalt: #345883;
+  --gallery-coral: #e89269;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 34%) minmax(0, 66%);
+  width: 100%;
+  min-width: 0;
+  height: clamp(650px, 40vw, 750px);
+  margin: clamp(20px, 2.5vw, 36px) auto clamp(30px, 3.4vw, 56px);
+  border: 1px solid #d1d9e1;
+  border-radius: 22px;
+  background: #faf7f2;
+  color: var(--gallery-ink);
+  box-shadow: 0 24px 58px rgba(19, 38, 61, .10), 0 2px 8px rgba(19, 38, 61, .045);
+  scroll-margin-top: 11rem;
+  font-family: "LNA Manrope", sans-serif;
+}
+.intro {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(30px, 4vw, 76px);
+}
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: 21px 0 0 21px;
+  background: linear-gradient(140deg, #fffdf8 0%, #f7f4ef 76%, #f1f2ef 100%);
+}
+.intro::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 6%;
+  right: 10%;
+  width: 48%;
+  height: 85%;
+  background: linear-gradient(130deg, transparent 39%, rgba(47, 76, 109, .05) 39% 58%, transparent 58%);
+  pointer-events: none;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 0;
+  color: #46556b;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+.slash {
+  color: var(--gallery-coral);
+  font-size: 27px;
+  font-weight: 900;
+  line-height: .8;
+}
+.intro h2 {
+  margin-top: 21px;
+  color: #162741;
+  font-family: Georgia, serif;
+  font-size: clamp(54px, 5.1vw, 92px);
+  font-weight: 700;
+  letter-spacing: -.065em;
+  line-height: 1;
+}
+.lead {
+  max-width: 29ch;
+  margin-top: 22px;
+  color: #45546a;
+  font-size: clamp(14px, 1.12vw, 18px);
+  line-height: 1.62;
+}
+.introDetail {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 26px;
+  color: #6d7884;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.introDetail::before {
+  content: "";
+  display: block;
+  width: 37px;
+  height: 2px;
+  background: var(--gallery-coral);
+}
+.directoryWrap {
+  position: relative;
+  margin-top: 28px;
+}
+.directoryTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 45px;
+  padding: 10px 20px;
+  border: 1px solid #627189;
+  border-radius: 999px;
+  background: #fffdfa;
+  color: #182b45;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.directoryTrigger:hover {
+  background: #1d304e;
+  border-color: #1d304e;
+  color: #fff;
+  transform: translateY(-2px);
+}
+.directory {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 12px);
+  left: 0;
+  width: min(360px, calc(100vw - 44px));
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 48px rgba(15, 27, 45, .22);
+}
+.directoryHeading {
+  padding: 8px 11px;
+  color: #627288;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+.directoryItem {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  color: #172b45;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.directoryItem small {
+  color: #63748a;
+  font-size: 11px;
+  font-weight: 500;
+}
+.directoryItem:hover,
+.directoryItem[aria-pressed="true"] { background: #edf3f9; }
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  margin-left: -48px;
+  padding: clamp(30px, 2.5vw, 48px) clamp(26px, 3vw, 50px) 16px clamp(94px, 7.1vw, 144px);
+  overflow: hidden;
+  border-radius: 0 21px 21px 0;
+  background: radial-gradient(ellipse at 62% 112%, rgba(224, 124, 85, .30), transparent 48%),
+    linear-gradient(120deg, #365883 0%, #1b3459 44%, #111c38 100%);
+  clip-path: polygon(72px 0, 100% 0, 100% 100%, 0 100%);
+  color: #fff;
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(122deg, rgba(181, 206, 236, .12) 0 27%, transparent 27% 67%, rgba(236, 239, 247, .065) 67% 76%, transparent 76%);
+  pointer-events: none;
+}
+.stage::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: 6%;
+  bottom: 35px;
+  width: 76%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 180, 128, .44), transparent);
+  pointer-events: none;
+}
+.stageLabel {
+  /* Keep the existing label for screen readers but let the portraits lead visually. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.cardTrack {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 0;
+  min-height: 0;
+  width: min(100%, 1100px);
+  margin: 2px auto 0;
+  perspective: 1400px;
+}
+.cardSlot {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  width: 35%;
+  height: 82%;
+  min-width: 0;
+  transform-origin: center 65%;
+  pointer-events: none;
+  will-change: transform;
+  animation: portrait-reveal 460ms cubic-bezier(.2,.75,.25,1) both;
+}
+/* Blurred, slightly tilted previews sit behind the sharp foreground portrait. */
+.cardSlot[data-position="0"] {
+  z-index: 1;
+  left: 28%;
+  top: 16%;
+  width: 36%;
+  height: 73%;
+  opacity: .62;
+  filter: blur(2.6px) grayscale(.36) brightness(.78) drop-shadow(0 16px 22px rgba(5,12,28,.18));
+  transform: translateX(-50%) rotate(-8deg) scale(.94);
+}
+.cardSlot[data-position="1"] {
+  z-index: 3;
+  left: 50%;
+  top: 0%;
+  width: 42%;
+  height: 97%;
+  opacity: 1;
+  filter: drop-shadow(0 23px 30px rgba(0,8,21,.48));
+  transform: translateX(-50%) translateY(-2px);
+}
+.cardSlot[data-position="2"] {
+  z-index: 1;
+  left: 72%;
+  top: 16%;
+  width: 36%;
+  height: 73%;
+  opacity: .62;
+  filter: blur(2.6px) grayscale(.36) brightness(.78) drop-shadow(0 16px 22px rgba(5,12,28,.18));
+  transform: translateX(-50%) rotate(8deg) scale(.94);
+}
+.cardTrack[data-count="1"] .cardSlot[data-position="1"] { width: min(43%, 410px); }
+.cardTrack[data-count="2"] .cardSlot[data-position="1"] { left: 47%; }
+.cardTrack[data-count="2"] .cardSlot[data-position="2"] { left: 73%; }
+/* The reference places arrows halfway up the portrait stack, not in the footer. */
+.stageArrow {
+  position: absolute;
+  z-index: 5;
+  top: 48%;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgba(233,242,255,.19);
+  border-radius: 50%;
+  background: rgba(195,213,238,.14);
+  color: #f3f6fb;
+  box-shadow: 0 8px 24px rgba(5,14,28,.16);
+  backdrop-filter: blur(8px);
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.stageArrowPrev { left: clamp(76px, 6vw, 113px); }
+.stageArrowNext { right: clamp(12px, 1.7vw, 28px); }
+.stageArrow:hover { background: rgba(242,167,122,.26); border-color: rgba(255,255,255,.6); }
+.toolbar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex: 0 0 39px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.progress {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+}
+.progressButton {
+  display: grid;
+  width: 22px;
+  height: 36px;
+  place-items: center;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.progressFill {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.38);
+  transition: width 180ms ease, background 180ms ease;
+}
+.progressButton[aria-pressed="true"] .progressFill {
+  width: 23px;
+  background: #f6b07a;
+  box-shadow: 0 0 17px rgba(243,163,115,.4);
+}
+.progressButton[aria-pressed="true"] .progressFill::after { content: none; }
+.controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+.controls button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 50%;
+  background: rgba(255,255,255,.04);
+  color: #fff;
+  cursor: pointer;
+}
+.controls .pauseControl { width: 37px; height: 37px; border-color: transparent; background: transparent; color: #e1e7f0; }
+.stageArrow:focus-visible,
+.directoryTrigger:focus-visible,
+.directoryItem:focus-visible,
+.progressButton:focus-visible,
+.controls button:focus-visible { outline: 2px solid #f3a87c; outline-offset: 3px; }
+.screenReaderOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+@keyframes portrait-reveal { from { translate: 0 14px; } to { translate: 0 0; } }
+@media (min-width: 1800px) {
+  .stage { padding-left: clamp(135px, 8vw, 190px); }
+}
+@media (max-width: 1200px) and (min-width: 921px) {
+  .section { grid-template-columns: minmax(0, 35%) minmax(0, 65%); height: 640px; }
+  .intro { padding: 32px; }
+  .intro h2 { font-size: clamp(52px, 5vw, 70px); }
+  .stage { padding-left: 92px; padding-right: 22px; }
+  .stageArrowPrev { left: 73px; }
+  .stageArrowNext { right: 12px; }
+  .cardSlot[data-position="1"] { width: 48%; }
+  .cardSlot[data-position="0"] { left: 26%; width: 41%; }
+  .cardSlot[data-position="2"] { left: 74%; width: 41%; }
+}
+@media (max-width: 920px) {
+  .section {
+    display: flex;
+    height: auto;
+    flex-direction: column;
+    margin-block: 22px 32px;
+    border-radius: 19px;
+  }
+  .intro { padding: 27px 29px 28px; }
+  .intro::before { border-radius: 18px 18px 0 0; }
+  .intro h2 { margin-top: 10px; font-size: clamp(46px, 7vw, 66px); }
+  .lead { max-width: 52ch; margin-top: 10px; font-size: 15px; }
+  .introDetail { margin-top: 14px; }
+  .directoryWrap { margin-top: 20px; }
+  .stage {
+    width: 100%;
+    height: 650px;
+    flex: 0 0 auto;
+    margin-left: 0;
+    padding: 18px 25px 9px;
+    clip-path: none;
+    border-radius: 0 0 18px 18px;
+  }
+  .stageArrowPrev { left: 16px; }
+  .stageArrowNext { right: 16px; }
+  .cardSlot[data-position="1"] { width: 48%; height: 96%; }
+  .cardSlot[data-position="0"] { left: 26%; width: 39%; }
+  .cardSlot[data-position="2"] { left: 74%; width: 39%; }
+}
+@media (max-width: 620px) {
+  .intro { padding: 24px 23px 26px; }
+  .intro h2 { font-size: clamp(45px, 11vw, 58px); }
+  .lead { margin-top: 11px; font-size: 14px; line-height: 1.5; }
+  .introDetail { margin-top: 12px; font-size: 9px; }
+  .directoryWrap { margin-top: 17px; }
+  .directoryTrigger { min-height: 44px; }
+  .stage { height: 665px; padding: 22px 12px 12px; }
+  .cardTrack { margin-top: 0; }
+  .cardSlot[data-position="1"] { top: 1%; left: 50%; width: 76%; height: 96%; }
+  .cardSlot[data-position="0"] { top: 16%; left: 14%; width: 60%; height: 72%; filter: blur(2.3px) grayscale(.38) brightness(.65); }
+  .cardSlot[data-position="2"] { top: 16%; left: 86%; width: 60%; height: 72%; filter: blur(2.3px) grayscale(.38) brightness(.65); }
+  .cardTrack[data-count="1"] .cardSlot[data-position="1"] { width: 76%; }
+  .cardTrack[data-count="2"] .cardSlot[data-position="1"] { left: 50%; width: 76%; }
+  .cardTrack[data-count="2"] .cardSlot[data-position="2"] { left: 86%; width: 60%; }
+  .stageArrow { width: 38px; height: 38px; top: 47%; }
+  .stageArrowPrev { left: 9px; }
+  .stageArrowNext { right: 9px; }
+  .toolbar { flex-basis: 34px; }
+  .progressButton { width: 21px; min-height: 36px; }
+  .controls .pauseControl { width: 32px; height: 32px; }
+}
+@media (max-width: 380px) {
+  .intro { padding-inline: 18px; }
+  .intro h2 { font-size: 47px; }
+  .stage { height: 650px; padding-inline: 8px; }
+  .cardSlot[data-position="1"] { width: 77%; }
+  .cardSlot[data-position="0"], .cardSlot[data-position="2"] { width: 64%; }
+  .stageArrow { width: 34px; height: 34px; }
+  .stageArrowPrev { left: 6px; }
+  .stageArrowNext { right: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cardSlot { animation: none !important; }
+  .progressFill, .stageArrow, .directoryTrigger { transition: none; }
+}

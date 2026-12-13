@@ -94,18 +94,16 @@ describe("CourseDetailPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("opens the curriculum tab directly from the homepage campaign link", async () => {
+  it("opens the weekly curriculum directly from the homepage campaign link", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     const page = await CourseDetailPage({
       params: Promise.resolve({ slug: "mto-readiness" }),
       searchParams: Promise.resolve({ tab: "curriculum" }),
     });
     render(page);
-    expect(screen.getByRole("tab", { name: "Curriculum" }).getAttribute("aria-selected")).toBe(
-      "true"
-    );
-    expect(screen.getByRole("tablist", { name: "Course details navigation" }).id).toBe(
-      "course-tabs"
-    );
+    expect(screen.getByRole("heading", { name: /The work ahead, week by week/i })).toBeDefined();
+    expect(screen.queryByRole("tablist", { name: "Course details navigation" })).toBeNull();
+    expect(scrollTo).toHaveBeenCalled();
   });
 
   it("suppresses an archived course even when the static catalog contains it", async () => {
@@ -285,35 +283,23 @@ describe("CourseDetailPage", () => {
     expect(screen.queryByRole("link", { name: /Confirm your seat today/i })).toBeNull();
   });
 
-  it("supports accessible tab keyboard navigation and curriculum accordion toggles", async () => {
+  it("shows the six-week MTO plan and preserves the new mentor section without old tabs", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     const Component = await CourseDetailPage({
       params: Promise.resolve({ slug: "mto-readiness" }),
     });
     render(Component);
 
-    const overviewTab = screen.getByRole("tab", { name: "Overview" });
-    const curriculumTab = screen.getByRole("tab", { name: "Curriculum" });
-    const mentorsTab = screen.getByRole("tab", { name: "Mentors" });
-
-    expect(overviewTab.getAttribute("tabindex")).toBe("0");
-    expect(curriculumTab.getAttribute("tabindex")).toBe("-1");
-
-    overviewTab.focus();
-    fireEvent.keyDown(overviewTab, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(curriculumTab);
-    expect(curriculumTab.getAttribute("aria-selected")).toBe("true");
-
-    const curriculumPanel = screen.getByRole("tabpanel");
-    const firstTrigger = within(curriculumPanel).getByRole("button", {
-      name: /Corporate Aptitude/i,
-    });
-    expect(firstTrigger.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(firstTrigger);
-    expect(firstTrigger.getAttribute("aria-expanded")).toBe("false");
-
-    fireEvent.keyDown(curriculumTab, { key: "End" });
-    expect(document.activeElement).toBe(mentorsTab);
-    expect(mentorsTab.getAttribute("aria-selected")).toBe("true");
+    const nav = screen.getByRole("navigation", { name: "On this course page" });
+    const curriculum = screen.getByTestId("mto-curriculum");
+    expect(within(curriculum).getByRole("heading", { name: /The work ahead, week by week/i })).toBeDefined();
+    expect(within(curriculum).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(curriculum).getByText("Sessions 10–12")).toBeDefined();
+    expect(within(curriculum).getByText(/Excel analysis and a decision brief/i)).toBeDefined();
+    expect(screen.queryByRole("tablist", { name: "Course details navigation" })).toBeNull();
+    expect(document.getElementById("course-mentors")).not.toBeNull();
+    fireEvent.click(within(nav).getByRole("button", { name: "Mentors" }));
+    expect(scrollTo).toHaveBeenCalled();
   });
 
   it("generates correct metadata for valid course", async () => {

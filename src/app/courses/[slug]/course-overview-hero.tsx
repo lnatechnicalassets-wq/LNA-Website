@@ -54,12 +54,21 @@ function MentorImage({ mentor, avatar = false }: { mentor: Mentor; avatar?: bool
   );
 }
 
-function Portrait({ mentor, secondary = false }: { mentor: Mentor; secondary?: boolean }) {
+/** Shared with the MTO faculty carousel: the same photo, identity and verified employer mark. */
+export function HeroMentorCard({
+  mentor,
+  secondary = false,
+  showcase = false,
+}: {
+  mentor: Mentor;
+  secondary?: boolean;
+  showcase?: boolean;
+}) {
   const logo = getMentorCompanyLogo(mentor);
   return (
     <article
-      className={secondary ? styles.secondaryPortrait : styles.primaryPortrait}
-      data-testid="course-hero-portrait"
+      className={showcase ? styles.showcasePortrait : secondary ? styles.secondaryPortrait : styles.primaryPortrait}
+      data-testid={showcase ? "course-mentor-card" : "course-hero-portrait"}
       aria-label={mentor.name}
     >
       <div key={mentor.id} className={styles.portraitContent}>
@@ -262,7 +271,7 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
     >
-      <Portrait mentor={byId.get(order[0])!} />
+      <HeroMentorCard mentor={byId.get(order[0])!} />
       {order.length === 1 && (
         <button type="button" onClick={onMeetMentors} className={styles.textAction}>
           {copy.meetMentors} <ArrowRight size={15} aria-hidden="true" />
@@ -270,7 +279,7 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
       )}
       {order.length > 1 && (
         <div className={styles.secondColumn}>
-          {!mobile && <Portrait mentor={byId.get(order[1])!} secondary />}
+          {!mobile && <HeroMentorCard mentor={byId.get(order[1])!} secondary />}
           <div className={styles.roster}>
             {canRotate && (
               <div className={styles.avatars} role="group" aria-label={copy.showMentor}>

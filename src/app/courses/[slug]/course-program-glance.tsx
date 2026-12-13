@@ -7,7 +7,6 @@ import { Reveal } from "@/components/ui/reveal";
 import { courseProgramGlanceCopy as copy } from "@/lib/content/course-program-glance";
 import styles from "./course-program-glance.module.css";
 
-type CourseTab = "overview" | "curriculum" | "mentors";
 type SectionTarget = "overview" | "program" | "curriculum" | "mentors";
 
 interface CourseProgramGlanceProps {
@@ -16,8 +15,6 @@ interface CourseProgramGlanceProps {
   canEnroll: boolean;
   enrollmentHref: string;
   enrollmentLabel: string;
-  activeTab: CourseTab;
-  onNavigateTab: (tab: "curriculum" | "mentors") => void;
 }
 
 interface ProgramCard {
@@ -32,8 +29,8 @@ interface ProgramCard {
 const sectionLinks: ReadonlyArray<{ id: SectionTarget; label: string }> = [
   { id: "overview", label: "Overview" },
   { id: "program", label: "At a glance" },
-  { id: "curriculum", label: "Curriculum" },
   { id: "mentors", label: "Mentors" },
+  { id: "curriculum", label: "Curriculum" },
 ];
 
 export function CourseProgramGlance({
@@ -42,8 +39,6 @@ export function CourseProgramGlance({
   canEnroll,
   enrollmentHref,
   enrollmentLabel,
-  activeTab,
-  onNavigateTab,
 }: CourseProgramGlanceProps) {
   const navRef = useRef<HTMLElement>(null);
   const [visibleSection, setVisibleSection] = useState<SectionTarget>("overview");
@@ -76,20 +71,17 @@ export function CourseProgramGlance({
       );
       setShowStickyAction(Boolean(feeNode && feeNode.getBoundingClientRect().bottom <= headerBottom));
 
-      const tabs = document.getElementById("course-tabs");
-      if (tabs) tabs.style.scrollMarginTop = `${navBottom}px`;
-      const tabsTop = tabs?.getBoundingClientRect().top ?? Infinity;
+      const curriculumTop = document.getElementById("course-curriculum")?.getBoundingClientRect().top ?? Infinity;
+      const mentorsTop = document.getElementById("course-mentors")?.getBoundingClientRect().top ?? Infinity;
       const programTop = document.getElementById("program-glance")?.getBoundingClientRect().top ?? Infinity;
       setVisibleSection(
-        tabsTop <= navBottom
-          ? activeTab === "mentors"
+        curriculumTop <= navBottom
+          ? "curriculum"
+          : mentorsTop <= navBottom
             ? "mentors"
-            : activeTab === "curriculum"
-              ? "curriculum"
+            : programTop <= navBottom
+              ? "program"
               : "overview"
-          : programTop <= navBottom
-            ? "program"
-            : "overview"
       );
     };
     const onScroll = () => {
@@ -102,21 +94,15 @@ export function CourseProgramGlance({
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      const tabs = document.getElementById("course-tabs");
-      if (tabs) tabs.style.removeProperty("scroll-margin-top");
     };
-  }, [activeTab]);
+  }, []);
 
   const navigate = (target: SectionTarget) => {
     setVisibleSection(target);
-    if (target === "curriculum" || target === "mentors") {
-      onNavigateTab(target);
-      return;
-    }
     const element =
       target === "overview"
         ? document.querySelector<HTMLElement>('[data-testid="course-overview-hero"]')
-        : document.getElementById("program-glance");
+        : document.getElementById(target === "program" ? "program-glance" : `course-${target}`);
     if (!element) return;
     const headerHeight = Math.max(
       0,
