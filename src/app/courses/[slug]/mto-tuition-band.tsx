@@ -7,6 +7,8 @@ import {
   Video, Target, Layers, Award, ChevronDown, ArrowRight,
 } from "lucide-react";
 import { formatPoishaToBDT } from "@/lib/money";
+import { getCampaignProgress, type CampaignProgress } from "@/lib/campaign-progress";
+import { mtoCampaignProgress as campaign } from "@/lib/content/course-campaign-progress";
 import { mtoTuitionCopy as copy } from "@/lib/content/course-faq-tuition";
 import styles from "./mto-tuition-band.module.css";
 
@@ -46,6 +48,20 @@ export function MtoTuitionBand({
   const inclusionId = useId();
   const [compact, setCompact] = useState(false);
   const [includesExpanded, setIncludesExpanded] = useState(false);
+  const [projection, setProjection] = useState<CampaignProgress | null>(null);
+  const showProjection = campaign.enabled;
+  useEffect(() => {
+    if (!showProjection) return;
+    const refresh = () => setProjection(getCampaignProgress(new Date()));
+    refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    const onVisibility = () => { if (document.visibilityState !== "hidden") refresh(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [showProjection]);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia("(max-width: 760px)");
@@ -95,6 +111,26 @@ export function MtoTuitionBand({
           </>}
         </div>
       </div>
+
+      {showProjection && (
+        <div className={`${styles.availability} ${styles.campaignAvailability}`} data-testid="mto-campaign-projection">
+          <span className={styles.availabilityIcon} aria-hidden="true"><UsersRound size={29} strokeWidth={1.8} /></span>
+          <div className={styles.availabilityContent}>
+            <div className={styles.availabilityHeading}>
+              <strong>{campaign.heading}</strong>
+              <span>{projection ? campaign.metric(projection.value, projection.target) : campaign.loading}</span>
+            </div>
+            {projection && <>
+              <div className={styles.occupancyTrack} role="img" aria-label={campaign.chartLabel(projection.value, projection.target)}>
+                <span style={{ width: `${(projection.value * 100) / projection.target}%` }} />
+              </div>
+              <p className={styles.campaignSchedule}>{projection.phase === "baseline" ? campaign.baselineNote : projection.phase === "capped" ? campaign.cappedNote : campaign.activeNote}</p>
+            </>}
+            <p className={styles.campaignDisclaimer}>{campaign.disclaimer}</p>
+            <p className={styles.availabilityNote}>{campaign.targetNote}</p>
+          </div>
+        </div>
+      )}
 
       <div className={styles.panels}>
         <div className={styles.feePanel}>

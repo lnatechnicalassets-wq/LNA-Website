@@ -145,3 +145,13 @@
   .savings { padding-inline: 12px; font-size: 14px; }
   .actionPanel { font-size: 21px; }
 }
+
+/* Separate, labelled projection. Reuse the approved amber design without restyling real availability. */
+.campaignAvailability { margin-top: 12px; }
+.campaignSchedule { margin: 8px 0 0; color: var(--mto-tuition-muted); font-size: 12px; line-height: 1.4; }
+.campaignDisclaimer { margin: 8px 0 0; color: var(--mto-tuition-gold-deep); font-size: 13px; font-weight: 700; line-height: 1.4; }
+@media (max-width: 760px) {
+  .campaignAvailability { margin-top: 10px; }
+  .campaignSchedule { font-size: 11px; }
+  .campaignDisclaimer { font-size: 12px; }
+}
