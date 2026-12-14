@@ -594,8 +594,6 @@ export function CourseDetailView({
             canEnroll={canEnroll}
             enrollmentHref={enrollmentHref}
             enrollmentLabel={multipleBatches ? "Choose batch" : "Enroll now"}
-            hasStories={verifiedStories.length > 0}
-            hasFaqs={verifiedFaqs.length > 0}
           />
         )}
 

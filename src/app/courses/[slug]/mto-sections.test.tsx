@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { FaqItem, Review } from "@/lib/content";
 import { MtoAssessment } from "./mto-assessment";
@@ -26,6 +26,7 @@ const unverifiedProvenance = {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 describe("MTO remaining sections", () => {
@@ -35,8 +36,8 @@ describe("MTO remaining sections", () => {
     expect(within(section).getByRole("heading", { level: 2 })).toBeDefined();
     expect(within(section).getByText("01")).toBeDefined();
     expect(within(section).getByText("04")).toBeDefined();
-    expect(within(section).getByText("Certificate of Completion")).toBeDefined();
-    expect(within(section).getByText("Recommendation Letter")).toBeDefined();
+    expect(within(section).getByText("Certificate of completion")).toBeDefined();
+    expect(within(section).getByText("Proposed completion criteria")).toBeDefined();
   });
 
   it("hides Student Success Stories when no verified non-placeholder stories exist", () => {
@@ -203,7 +204,8 @@ describe("MTO remaining sections", () => {
     );
   });
 
-  it("omits Stories and FAQ anchors from sticky navigation when empty and omits Who Should Join", () => {
+
+  it("tracks the clicked section after it lands below the sticky navigation", () => {
     render(
       <CourseProgramGlance
         mentorCount={5}
@@ -211,16 +213,56 @@ describe("MTO remaining sections", () => {
         canEnroll={false}
         enrollmentHref="/enroll"
         enrollmentLabel="Enroll now"
-        hasStories={false}
-        hasFaqs={false}
+      />
+    );
+    const nav = screen.getByTestId("course-sticky-nav");
+    const mentors = document.createElement("section");
+    mentors.id = "course-mentors";
+    const curriculum = document.createElement("section");
+    curriculum.id = "course-curriculum";
+    document.body.append(mentors, curriculum);
+    let mentorTop = 24;
+    let curriculumTop = 1200;
+    vi.spyOn(mentors, "getBoundingClientRect").mockImplementation(() => ({ top: mentorTop } as DOMRect));
+    vi.spyOn(curriculum, "getBoundingClientRect").mockImplementation(() => ({ top: curriculumTop } as DOMRect));
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callback(0);
+      return 0;
+    });
+    try {
+      const mentorTab = within(nav).getByRole("button", { name: "Mentors" });
+      const curriculumTab = within(nav).getByRole("button", { name: "Curriculum" });
+      fireEvent.click(mentorTab);
+      fireEvent.scroll(window);
+      expect(mentorTab.getAttribute("aria-current")).toBe("location");
+
+      mentorTop = -500;
+      curriculumTop = 24;
+      fireEvent.click(curriculumTab);
+      fireEvent.scroll(window);
+      expect(curriculumTab.getAttribute("aria-current")).toBe("location");
+    } finally {
+      mentors.remove();
+      curriculum.remove();
+    }
+  });
+  it("shows the rendered Stories, FAQ and Fee sections in order, even with preview content", () => {
+    render(
+      <CourseProgramGlance
+        mentorCount={5}
+        fee="BDT 7,500"
+        canEnroll={false}
+        enrollmentHref="/enroll"
+        enrollmentLabel="Enroll now"
       />
     );
     const nav = screen.getByTestId("course-sticky-nav");
     expect(within(nav).queryByRole("button", { name: /Who Should Join/i })).toBeNull();
-    expect(within(nav).queryByRole("button", { name: /^Stories$/i })).toBeNull();
-    expect(within(nav).queryByRole("button", { name: /^FAQ$/i })).toBeNull();
+    expect(within(nav).getByRole("button", { name: /^Stories$/i })).toBeDefined();
+    expect(within(nav).getByRole("button", { name: /^FAQ$/i })).toBeDefined();
     expect(within(nav).getByRole("button", { name: /^Assessment$/i })).toBeDefined();
     expect(within(nav).getByRole("button", { name: /^Fee$/i })).toBeDefined();
-    expect(within(nav).getByRole("button", { name: /^Enroll$/i })).toBeDefined();
+    expect(within(nav).queryByRole("button", { name: /^Enroll$/i })).toBeNull();
   });
 });

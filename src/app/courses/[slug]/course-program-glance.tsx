@@ -16,8 +16,7 @@ type SectionTarget =
   | "assessment"
   | "stories"
   | "fee"
-  | "faq"
-  | "enroll";
+  | "faq";
 
 interface CourseProgramGlanceProps {
   mentorCount: number;
@@ -25,8 +24,6 @@ interface CourseProgramGlanceProps {
   canEnroll: boolean;
   enrollmentHref: string;
   enrollmentLabel: string;
-  hasStories?: boolean;
-  hasFaqs?: boolean;
 }
 
 interface ProgramCard {
@@ -44,8 +41,6 @@ export function CourseProgramGlance({
   canEnroll,
   enrollmentHref,
   enrollmentLabel,
-  hasStories = false,
-  hasFaqs = false,
 }: CourseProgramGlanceProps) {
   const sectionLinks: ReadonlyArray<{ id: SectionTarget; label: string }> = [
     { id: "overview", label: "Overview" },
@@ -54,15 +49,14 @@ export function CourseProgramGlance({
     { id: "curriculum", label: "Curriculum" },
     { id: "how-it-works", label: "How it works" },
     { id: "assessment", label: "Assessment" },
-    ...(hasStories ? [{ id: "stories" as const, label: "Stories" }] : []),
+    { id: "stories", label: "Stories" },
+    { id: "faq", label: "FAQ" },
     { id: "fee", label: "Fee" },
-    ...(hasFaqs ? [{ id: "faq" as const, label: "FAQ" }] : []),
-    { id: "enroll", label: "Enroll" },
   ];
   const navRef = useRef<HTMLElement>(null);
   const [visibleSection, setVisibleSection] = useState<SectionTarget>("overview");
   const [showStickyAction, setShowStickyAction] = useState(false);
-  const [workflowActionVisible, setWorkflowActionVisible] = useState(false);
+  const [pageActionVisible, setPageActionVisible] = useState(false);
   const cards: ProgramCard[] = [
     { ...copy.items.sessions, metric: true },
     {
@@ -90,29 +84,29 @@ export function CourseProgramGlance({
         '[data-testid="course-overview-hero"] [data-testid="course-payable-fee"]'
       );
       setShowStickyAction(Boolean(feeNode && feeNode.getBoundingClientRect().bottom <= headerBottom));
-      const workflowAction = document.querySelector<HTMLElement>('[data-testid="mto-workflow-action"]');
-      const workflowActionRect = workflowAction?.getBoundingClientRect();
-      const enrollAction = document.querySelector<HTMLElement>('[data-testid="mto-enroll-action"]');
-      const enrollActionRect = enrollAction?.getBoundingClientRect();
-      const isActionVisible = (rect?: DOMRect) =>
-        Boolean(rect && rect.top < window.innerHeight && rect.bottom > navBottom);
-      setWorkflowActionVisible(
-        isActionVisible(workflowActionRect) || isActionVisible(enrollActionRect)
-      );
+      const tuitionAction = document.querySelector<HTMLElement>('[data-testid="mto-tuition"] a');
+      const tuitionActionRect = tuitionAction?.getBoundingClientRect();
+      setPageActionVisible(Boolean(
+        tuitionActionRect &&
+        tuitionActionRect.top < window.innerHeight &&
+        tuitionActionRect.bottom > navBottom
+      ));
 
       const orderedTargets: Array<{ id: SectionTarget; domId: string }> = [
-        { id: "enroll", domId: "course-enroll" },
-        ...(hasFaqs ? [{ id: "faq" as const, domId: "course-faq" }] : []),
         { id: "fee", domId: "course-fee" },
-        ...(hasStories ? [{ id: "stories" as const, domId: "course-stories" }] : []),
+        { id: "faq", domId: "course-faq" },
+        { id: "stories", domId: "course-stories" },
         { id: "assessment", domId: "course-assessment" },
         { id: "how-it-works", domId: "course-how-it-works" },
         { id: "curriculum", domId: "course-curriculum" },
         { id: "mentors", domId: "course-mentors" },
         { id: "program", domId: "program-glance" },
       ];
+      // Sections land just below the sticky bar; sample inside the section so rounding
+      // and the intentional scroll gap cannot keep the previous tab highlighted.
+      const activeLine = navBottom + 24;
       const activeTarget = orderedTargets.find(
-        ({ domId }) => (document.getElementById(domId)?.getBoundingClientRect().top ?? Infinity) <= navBottom
+        ({ domId }) => (document.getElementById(domId)?.getBoundingClientRect().top ?? Infinity) <= activeLine
       );
       setVisibleSection(activeTarget ? activeTarget.id : "overview");
     };
@@ -127,7 +121,7 @@ export function CourseProgramGlance({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [hasFaqs, hasStories]);
+  }, []);
 
   const navigate = (target: SectionTarget) => {
     setVisibleSection(target);
@@ -166,7 +160,7 @@ export function CourseProgramGlance({
               </button>
             ))}
           </div>
-          {showStickyAction && !workflowActionVisible && (
+          {showStickyAction && !pageActionVisible && (
             <div className={styles.navAction} data-testid="course-sticky-action">
               <div className={styles.navPrice}>
                 <span>Program fee</span>

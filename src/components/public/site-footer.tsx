@@ -125,13 +125,13 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
             <Link
               prefetch={false}
               href="/"
-              className="inline-flex items-center gap-3 sm:gap-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5E2E5] rounded-lg group"
+              className="inline-flex flex-col items-start gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5E2E5] rounded-lg group"
               aria-label={`${organization?.name || "Lead Nation Academy"} Home`}
             >
               <img
-                src="/images/brand/logo-crest-white.png"
+                src="/images/brand/logo-white.png"
                 alt="Lead Nation Academy Emblem"
-                className="h-10 sm:h-12 w-auto object-contain select-none transition-transform duration-200 group-hover:scale-105"
+                className="h-20 sm:h-24 w-auto object-contain select-none transition-transform duration-200 group-hover:scale-105"
               />
               <span className="font-sans text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 Lead Nation Academy
