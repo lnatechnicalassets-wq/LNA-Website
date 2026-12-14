@@ -1,30 +1,71 @@
-// MTO concept copy. Confirm certificate-issuing timelines with admissions before publishing a date.
+import contactConfig from "../../../content/home/contact.json";
+import type { ContactConfig } from "./contact";
+
+const faqContact: Pick<ContactConfig, "email" | "phone" | "phoneDisplay" | "whatsapp" | "officeHours" | "visibility"> = contactConfig;
+const configuredWhatsApp = faqContact.whatsapp?.trim();
+const whatsappHref = configuredWhatsApp?.startsWith("https://wa.me/")
+  ? configuredWhatsApp
+  : configuredWhatsApp && /^\+?[\d ()-]{8,24}$/.test(configuredWhatsApp)
+    ? `https://wa.me/${configuredWhatsApp.replace(/\D/g, "")}`
+    : null;
+
+// Public fallback guidance only; uncertain recording/certificate terms defer to admissions.
 export const mtoFaqCopy = {
-  eyebrow: "Frequently asked questions",
-  title: "A clearer path to joining.",
-  introduction: "The essentials before your first session.",
+  eyebrow: "FAQ",
+  title: "Common questions, clear answers.",
+  titleLead: "Common questions,",
+  titleAccent: "clear answers.",
+  introduction: "Quick answers to the things people ask before joining.",
+  mobileIntroduction: "Quick answers before joining.",
   askAdmissions: "Ask admissions",
   askAdmissionsHref: "/#contact",
+  support: {
+    title: "Need more help?",
+    introduction: "Talk to our admissions team.",
+    hoursLabel: "Support hours",
+    hours: faqContact.visibility.showHours ? faqContact.officeHours : null,
+    actions: [
+      { id: "whatsapp", label: "WhatsApp", mobileLabel: "WhatsApp", detail: whatsappHref ? "Chat with admissions" : "Link pending", href: whatsappHref },
+      ...(faqContact.visibility.showPhone ? [{ id: "call", label: "Call us", mobileLabel: "Call", detail: faqContact.phoneDisplay, href: `tel:${faqContact.phone}` }] : []),
+      ...(faqContact.visibility.showEmail ? [{ id: "email", label: "Email us", mobileLabel: "Email", detail: faqContact.email, href: `mailto:${faqContact.email}` }] : []),
+    ],
+  },
   fallback: [
     {
       id: "mto-structure",
+      icon: "calendar",
       question: "How is the program structured?",
       answer: "Eight weeks include 16 live sessions and two industry visits.",
     },
     {
+      id: "mto-classes",
+      icon: "laptop",
+      question: "Are classes live or recorded?",
+      answer: "The program includes 16 live sessions. Recording availability is not confirmed here; please ask admissions before enrolling.",
+    },
+    {
       id: "mto-assessment",
-      question: "What happens in the final assessment?",
+      icon: "users",
+      question: "What is the final assessment?",
       answer: "The final assessment includes timed reasoning, a group case, a presentation and a panel interview.",
     },
     {
-      id: "mto-classroom",
-      question: "How do I join the classroom?",
-      answer: "After securing your seat, join the classroom to find materials and assignments in one place.",
+      id: "mto-certificate",
+      icon: "award",
+      question: "How do I get the certificate?",
+      answer: "Completion criteria remain proposed. Admissions can confirm the final requirements and certificate-issuing timeline.",
     },
     {
-      id: "mto-certificate",
-      question: "When will I receive my certificate?",
-      answer: "The completion criteria are explained above. Admissions can confirm the certificate-issuing timeline.",
+      id: "mto-career",
+      icon: "briefcase",
+      question: "Does it guarantee a job or placement?",
+      answer: "This page does not promise a job or placement. Ask admissions to clarify the career support included before you enroll.",
+    },
+    {
+      id: "mto-payment",
+      icon: "credit-card",
+      question: "How can I enroll and pay?",
+      answer: "Choose an eligible batch and follow the enrollment steps shown on this page. Online availability and payment options depend on the current batch and checkout status. After securing your seat, join the classroom to find materials and assignments in one place.",
     },
   ],
 } as const;

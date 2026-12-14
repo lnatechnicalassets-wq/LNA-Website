@@ -335,3 +335,24 @@
   --mto-reviews-red: #d83b50;
   --mto-reviews-shadow: #23455a;
 }
+
+[data-testid="mto-faq"] {
+  --mto-faq-ink: #0b253f;
+  --mto-faq-muted: #3e5770;
+  --mto-faq-teal: #008d87;
+  --mto-faq-teal-deep: #00796f;
+  --mto-faq-pearl: #fcf9f6;
+  --mto-faq-white: #ffffff;
+  --mto-faq-aqua: #edf7f3;
+  --mto-faq-aqua-deep: #d2eee6;
+  --mto-faq-line: #e3dfdc;
+  --mto-faq-gold: #f2ca61;
+  --mto-faq-warm: #fff4e0;
+  --mto-faq-blue: #006ecf;
+  --mto-faq-blue-tint: #eaf4ff;
+  --mto-faq-green: #079a29;
+  --mto-faq-green-tint: #edf9ef;
+  --mto-faq-brown: #805500;
+  --mto-faq-symbol: #f3f0e9;
+  --mto-faq-shadow: #28445a;
+}

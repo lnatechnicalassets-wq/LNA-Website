@@ -8,11 +8,11 @@ afterEach(cleanup);
 describe("MTO editorial FAQ", () => {
   it("opens the first answer and allows a different question to be opened", () => {
     render(<MtoEditorialFaq faqs={[]} courseId="mto-readiness" />);
-    const first = screen.getByRole("button", { name: /01 How is the program structured/i });
+    const first = screen.getByRole("button", { name: /How is the program structured/i });
     expect(first.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText(/Eight weeks include 16 live sessions/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /02 What happens in the final assessment/i }));
+    fireEvent.click(screen.getByRole("button", { name: /What is the final assessment/i }));
     expect(first.getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByText(/timed reasoning, a group case/)).toBeTruthy();
   });
@@ -33,4 +33,12 @@ describe("MTO editorial FAQ", () => {
     expect(screen.getByText("What is included in this MTO batch?")).toBeTruthy();
     expect(screen.queryByText("Generic question?")).toBeNull();
   });
+
+  it("keeps the owner-provided WhatsApp destination and the existing admissions form link", () => {
+    render(<MtoEditorialFaq faqs={[]} courseId="mto-readiness" />);
+    expect(screen.getByRole("link", { name: /WhatsApp/i }).getAttribute("href")).toBe("https://wa.me/message/OKHV5EGPO7MHI1");
+    expect(screen.getByRole("link", { name: /Ask admissions/i }).getAttribute("href")).toBe("/#contact");
+    expect(screen.getAllByRole("button").filter((button) => button.hasAttribute("aria-expanded"))).toHaveLength(6);
+  });
+
 });

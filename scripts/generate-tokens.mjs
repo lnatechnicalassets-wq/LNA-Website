@@ -276,6 +276,12 @@ export function generateTokensCss(brand) {
       .map(([key, value]) => `  --mto-reviews-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
       .join("\n")}\n}\n`;
   }
+  // FAQ section only; tuition and all previously approved palettes stay unchanged.
+  if (colors.mtoFaq) {
+    css += `\n[data-testid="mto-faq"] {\n${Object.entries(colors.mtoFaq)
+      .map(([key, value]) => `  --mto-faq-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
   return css;
 }
 
