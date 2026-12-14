@@ -5,9 +5,8 @@
   --review-gold: #b99863;
   --review-gap: 20px;
   position: relative;
-  left: 50%;
-  width: min(var(--lna-home-rail-max, 148rem), calc(100vw - 64px));
-  max-width: none;
+  width: 100%;
+  max-width: 100%;
   margin-block: 64px;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
@@ -18,7 +17,6 @@
   color: var(--review-navy);
   font-family: "LNA Manrope", sans-serif;
   scroll-margin-top: 160px;
-  transform: translateX(-50%);
 }
 
 .header {
@@ -156,7 +154,7 @@
 .role { color: var(--review-teal); font-size: 12px; line-height: 1.4; }
 
 @media (max-width: 767px) {
-  .section { width: calc(100vw - 24px); margin-block: 40px; }
+  .section { margin-block: 40px; }
   .header { display: block; padding: 28px 24px 24px; }
   .motionControl { margin-top: 12px; }
   .previewNotice { padding: 12px 24px 0; }

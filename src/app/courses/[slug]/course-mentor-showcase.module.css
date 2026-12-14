@@ -304,13 +304,13 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: 0;
   width: auto;
 }
 .progressButton {
   display: grid;
-  width: 22px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   flex: 0 0 auto;
   cursor: pointer;
@@ -338,8 +338,8 @@
 }
 .controls button {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid rgba(255,255,255,.35);
   border-radius: 50%;
@@ -347,7 +347,7 @@
   color: #fff;
   cursor: pointer;
 }
-.controls .pauseControl { width: 37px; height: 37px; border-color: transparent; background: transparent; color: #e1e7f0; }
+.controls .pauseControl { width: 44px; height: 44px; border-color: transparent; background: transparent; color: #e1e7f0; }
 .stageArrow:focus-visible,
 .directoryTrigger:focus-visible,
 .directoryItem:focus-visible,
@@ -413,12 +413,12 @@
   .cardTrack[data-count="1"] .cardSlot[data-position="1"] { width: 76%; }
   .cardTrack[data-count="2"] .cardSlot[data-position="1"] { left: 50%; width: 76%; }
   .cardTrack[data-count="2"] .cardSlot[data-position="2"] { left: 86%; width: 60%; }
-  .stageArrow { width: 38px; height: 38px; top: 47%; }
+  .stageArrow { width: 44px; height: 44px; top: 47%; }
   .stageArrowPrev { left: 9px; }
   .stageArrowNext { right: 9px; }
   .toolbar { flex-basis: 34px; }
-  .progressButton { width: 21px; min-height: 36px; }
-  .controls .pauseControl { width: 32px; height: 32px; }
+  .progressButton { width: 44px; min-height: 44px; }
+  .controls .pauseControl { width: 44px; height: 44px; }
 }
 @media (max-width: 380px) {
   .intro { padding-inline: 18px; }
@@ -426,7 +426,7 @@
   .stage { height: 650px; padding-inline: 8px; }
   .cardSlot[data-position="1"] { width: 77%; }
   .cardSlot[data-position="0"], .cardSlot[data-position="2"] { width: 64%; }
-  .stageArrow { width: 34px; height: 34px; }
+  .stageArrow { width: 44px; height: 44px; }
   .stageArrowPrev { left: 6px; }
   .stageArrowNext { right: 6px; }
 }

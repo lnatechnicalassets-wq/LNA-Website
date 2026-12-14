@@ -2,17 +2,15 @@
   --tuition-navy: #153d59;
   --tuition-teal: #006d72;
   position: relative;
-  left: 50%;
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr) minmax(230px, 0.72fr);
   align-items: stretch;
   gap: 16px;
-  width: min(var(--lna-home-rail-max, 148rem), calc(100vw - 64px));
+  width: 100%;
   margin: 0 0 72px;
   color: var(--tuition-navy);
   font-family: "LNA Manrope", sans-serif;
   scroll-margin-top: 160px;
-  transform: translateX(-50%);
 }
 .feePanel,
 .termsPanel,
@@ -130,7 +128,7 @@
   .feePanel { grid-column: 1 / -1; }
 }
 @media (max-width: 650px) {
-  .section { grid-template-columns: 1fr; gap: 12px; width: calc(100vw - 24px); margin-bottom: 48px; }
+  .section { grid-template-columns: 1fr; gap: 12px; margin-bottom: 48px; }
   .feePanel, .termsPanel, .actionPanel, .closedPanel { min-height: 0; padding: 24px; }
   .feePanel { min-height: 215px; grid-column: auto; }
   .termsPanel { min-height: 180px; }

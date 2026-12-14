@@ -124,6 +124,12 @@ describe("CourseDetailPage", () => {
     });
     render(Component);
 
+    // MTO and IRGP use the same centered, max-width course content rail.
+    const courseRail = screen.getByTestId("course-overview-hero").parentElement;
+    expect(courseRail?.className).toContain("max-w-7xl");
+    expect(courseRail?.className).toContain("xl:max-w-340");
+    expect(courseRail?.className).not.toContain("lna-home-rail");
+
     expect(
       screen.getByRole("heading", {
         level: 1,
@@ -198,7 +204,7 @@ describe("CourseDetailPage", () => {
     expect(screen.getAllByText(/Batch 1/i).length).toBeGreaterThanOrEqual(1);
 
     const enrollLinks = screen.getAllByRole("link", {
-      name: /Confirm your seat today/i,
+      name: /Confirm your seat(?: today)?/i,
     });
     expect(enrollLinks.length).toBeGreaterThanOrEqual(2);
     const stats = within(screen.getByTestId("course-hero-stats"));
@@ -283,7 +289,7 @@ describe("CourseDetailPage", () => {
     expect(screen.queryByRole("link", { name: /Confirm your seat today/i })).toBeNull();
   });
 
-  it("shows the six-week MTO plan and preserves the new mentor section without old tabs", async () => {
+  it("shows the eight-week MTO plan and preserves the new mentor section without old tabs", async () => {
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     const Component = await CourseDetailPage({
       params: Promise.resolve({ slug: "mto-readiness" }),
@@ -293,13 +299,22 @@ describe("CourseDetailPage", () => {
     const nav = screen.getByRole("navigation", { name: "On this course page" });
     const curriculum = screen.getByTestId("mto-curriculum");
     expect(within(curriculum).getByRole("heading", { name: /The work ahead, week by week/i })).toBeDefined();
-    expect(within(curriculum).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(curriculum).getAllByRole("listitem")).toHaveLength(8);
     expect(within(curriculum).getByText("Sessions 10–12")).toBeDefined();
     expect(within(curriculum).getByText(/Excel analysis and a decision brief/i)).toBeDefined();
     expect(screen.queryByRole("tablist", { name: "Course details navigation" })).toBeNull();
     expect(document.getElementById("course-mentors")).not.toBeNull();
-    fireEvent.click(within(nav).getByRole("button", { name: "Mentors" }));
-    expect(scrollTo).toHaveBeenCalled();
+    expect(document.getElementById("course-stories")).not.toBeNull();
+    expect(document.getElementById("course-faq")).not.toBeNull();
+    expect(document.getElementById("course-fee")).not.toBeNull();
+    expect(within(nav).getAllByRole("button").map((button) => button.textContent).slice(-3)).toEqual([
+      "Stories", "FAQ", "Fee",
+    ]);
+    expect(within(nav).queryByRole("button", { name: "Enroll" })).toBeNull();
+    for (const name of ["Mentors", "Stories", "FAQ", "Fee"]) {
+      fireEvent.click(within(nav).getByRole("button", { name }));
+    }
+    expect(scrollTo).toHaveBeenCalledTimes(4);
   });
 
   it("generates correct metadata for valid course", async () => {
