@@ -265,3 +265,26 @@
   --mto-curriculum-visit: #0098a9;
   --mto-curriculum-visit-deep: #007e92;
 }
+
+[data-testid="mto-how-it-works"] {
+  --mto-journey-ink: #15243e;
+  --mto-journey-muted: #536480;
+  --mto-journey-teal: #168d98;
+  --mto-journey-pearl: #fcfaf8;
+  --mto-journey-white: #ffffff;
+  --mto-journey-line: #dde3eb;
+  --mto-journey-gold: #f3c661;
+  --mto-journey-blue: #0078bc;
+  --mto-journey-blue-tint: #eef6ff;
+  --mto-journey-blue-deep: #cfe5fa;
+  --mto-journey-green: #00855b;
+  --mto-journey-green-tint: #eef8f3;
+  --mto-journey-green-deep: #d3eee2;
+  --mto-journey-orange: #b75b00;
+  --mto-journey-orange-tint: #fff6e9;
+  --mto-journey-orange-deep: #f9e5c5;
+  --mto-journey-warm: #fbefdf;
+  --mto-journey-aqua: #e4f2f5;
+  --mto-journey-pink: #c51562;
+  --mto-journey-canva: #007b95;
+}

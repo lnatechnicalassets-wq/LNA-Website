@@ -258,6 +258,12 @@ export function generateTokensCss(brand) {
       .map(([key, value]) => `  --mto-curriculum-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
       .join("\n")}\n}\n`;
   }
+  // Section 05 only; previously approved sections retain their palette.
+  if (colors.mtoJourney) {
+    css += `\n[data-testid="mto-how-it-works"] {\n${Object.entries(colors.mtoJourney)
+      .map(([key, value]) => `  --mto-journey-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
   return css;
 }
 
