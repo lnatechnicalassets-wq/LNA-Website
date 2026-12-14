@@ -1,7 +1,8 @@
 "use client";
 
 import { usesMentorMediaSource } from "@/lib/mentor-media";
-import React, { useState, useRef, useCallback, useLayoutEffect } from "react";
+import React, { useEffect, useState, useRef, useCallback, useLayoutEffect } from "react";
+import { IBM_Plex_Sans } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -58,6 +59,13 @@ export interface CourseDetailViewProps {
 
 type TabType = "overview" | "curriculum" | "mentors";
 
+const ibmPlexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-mto-num",
+});
+
 const COURSE_TABS: Array<{ id: TabType; label: string }> = [
   { id: "overview", label: "Overview" },
   { id: "curriculum", label: "Curriculum" },
@@ -78,6 +86,7 @@ export function CourseDetailView({
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({
     "0": true, // first module open by default
   });
+  const mtoRootRef = useRef<HTMLDivElement | null>(null);
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Record<TabType, HTMLButtonElement | null>>({
     overview: null,
@@ -86,6 +95,37 @@ export function CourseDetailView({
   });
 
   const isMto = course.id === "mto-readiness" || course.id === "mto";
+  useEffect(() => {
+    if (!isMto) return;
+    const root = mtoRootRef.current;
+    if (!root || typeof window.IntersectionObserver !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const sections = Array.from(root.querySelectorAll("section[id]")) as HTMLElement[];
+    if (sections.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const target = entry.target as HTMLElement;
+          observer.unobserve(target);
+          if (typeof target.animate === "function") {
+            target.animate(
+              [
+                { opacity: 0.72, transform: "translate3d(0, 10px, 0)" },
+                { opacity: 1, transform: "translate3d(0, 0, 0)" },
+              ],
+              { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+            );
+          }
+        }
+      },
+      { threshold: 0.04, rootMargin: "0px 0px -4% 0px" }
+    );
+
+    for (const section of sections) observer.observe(section);
+    return () => observer.disconnect();
+  }, [isMto]);
   const isIrgp = course.id === "irgp";
   const isCompleted = batch?.status === "completed" || (isIrgp && !batch);
   const hasProgramShowcase = isMto || isIrgp;
@@ -500,7 +540,9 @@ export function CourseDetailView({
 
   return (
     <div
-      className={`w-full text-[#172E35] min-h-screen ${isMto ? "bg-[#F7F6F2] pb-24 sm:pb-0" : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
+      ref={mtoRootRef}
+      data-mto-page={isMto ? "true" : undefined}
+      className={`w-full text-[#172E35] min-h-screen ${isMto ? `${ibmPlexSans.variable} bg-[#F7F6F2] overflow-x-clip pb-24 sm:pb-0` : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
     >
       <div className="max-w-7xl xl:max-w-340 mx-auto px-4 sm:px-6 lg:px-8">
         {/* ============================================================ */}

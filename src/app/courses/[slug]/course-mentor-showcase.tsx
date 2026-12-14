@@ -287,24 +287,27 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
           )}
         </div>
         {canRotate && (
-          <>
+          <div className={styles.stageControls}>
             <button
               type="button"
               aria-label={copy.previous}
-              className={`${styles.stageArrow} ${styles.stageArrowPrev}`}
+              className={styles.stageArrow}
               onClick={() => showMentor(currentIndex - 1, -1)}
             >
-              <ArrowLeft size={19} aria-hidden="true" />
+              <ArrowLeft size={17} aria-hidden="true" />
             </button>
+            <span className={styles.stageCounter} aria-hidden="true">
+              {String(currentIndex + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+            </span>
             <button
               type="button"
               aria-label={copy.next}
-              className={`${styles.stageArrow} ${styles.stageArrowNext}`}
+              className={styles.stageArrow}
               onClick={() => showMentor(currentIndex + 1, 1)}
             >
-              <ArrowRight size={19} aria-hidden="true" />
+              <ArrowRight size={17} aria-hidden="true" />
             </button>
-          </>
+          </div>
         )}
       </div>
       <span className={styles.screenReaderOnly} role="status" aria-live="polite" aria-atomic="true">

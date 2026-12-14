@@ -23,12 +23,24 @@
   align-items: center;
   min-width: 0;
   min-height: 620px;
-  margin: 48px auto 56px;
-  padding-block: clamp(56px, 5.5vw, 84px);
+  margin: 0 auto;
+  padding-block: clamp(64px, 6vw, 88px);
   color: var(--mto-mentors-ink);
-  background: var(--mto-mentors-pearl);
+  background: transparent;
   font-family: "LNA MTO Mentors", sans-serif;
   scroll-margin-top: 11rem;
+}
+.section::before {
+  position: absolute;
+  z-index: -2;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background: #f8f7f4;
+  content: "";
+  pointer-events: none;
 }
 .backdrop {
   position: absolute;
@@ -55,11 +67,8 @@
   left: -37%;
   width: 79%;
   border-radius: 0 55% 73% 0 / 0 43% 78% 0;
-  background:
-    radial-gradient(circle at 62% 84%, color-mix(in srgb, #f3e2c7 58%, transparent), transparent 44%),
-    radial-gradient(circle at 58% 18%, color-mix(in srgb, #cbeff3 52%, transparent), transparent 40%),
-    #fcfaf7;
-  box-shadow: 32px 0 75px color-mix(in srgb, #fcfaf7 66%, transparent);
+  background: #f8f7f4;
+  box-shadow: 32px 0 75px color-mix(in srgb, #f8f7f4 70%, transparent);
   content: "";
 }
 .warmSweep {
@@ -218,10 +227,14 @@
 .stage {
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   min-width: 0;
   padding: 0 16px;
 }
 .cardTrack {
+  width: 100%;
   position: relative;
   isolation: isolate;
   width: min(52%, 324px);
@@ -381,18 +394,18 @@
 }
 .employerLogo {
   display: grid;
-  flex: 0 0 64px;
+  flex: 0 0 92px;
   min-width: 0;
   min-height: 44px;
   place-items: center;
-  padding-right: 12px;
+  padding-right: 14px;
   border-right: 1px solid var(--mto-mentors-muted);
 }
 .employerLogo img {
   width: auto !important;
   height: auto !important;
   max-width: 100% !important;
-  max-height: 40px !important;
+  max-height: 36px !important;
   object-fit: contain;
 }
 .organization {
@@ -403,36 +416,48 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
+.stageControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 5px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 22px -6px rgba(10, 34, 58, 0.26);
+}
 .stageArrow {
-  position: absolute;
-  z-index: 5;
-  top: 42%;
   display: grid;
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--mto-mentors-white) 65%, transparent);
+  border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--mto-mentors-white) 84%, transparent);
+  background: #eff5f7;
   color: var(--mto-mentors-ink);
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--mto-mentors-navy) 12%, transparent);
-  transform: translateY(-50%);
   cursor: pointer;
-  transition: background-color 160ms ease;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 .stageArrow svg {
-  width: 27px;
-  height: 27px;
-}
-.stageArrowPrev {
-  left: 8%;
-}
-.stageArrowNext {
-  right: 8%;
+  width: 18px;
+  height: 18px;
 }
 .stageArrow:hover {
-  background: var(--mto-mentors-white);
+  background: #087c99;
+  color: #ffffff;
+}
+.stageArrow:active {
+  transform: scale(0.95);
+}
+.stageCounter {
+  min-width: 56px;
+  color: var(--mto-mentors-ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
 }
 .toolbar {
   position: relative;
@@ -560,8 +585,8 @@
     padding-inline: 0;
   }
   .employerLogo {
-    flex-basis: 56px;
-    padding-right: 10px;
+    flex-basis: 88px;
+    padding-right: 12px;
   }
   .organization {
     font-size: 12px;
@@ -673,29 +698,18 @@
     line-height: 1.4;
   }
   .employer {
-    margin-top: 12px;
+    margin-top: auto;
+    padding-top: 10px;
   }
   .sideCard {
     display: none;
   }
   .mentorCard {
-    height: auto;
-    min-height: 492px;
+    height: 452px;
+    min-height: 452px;
   }
-  .stageArrow {
-    top: clamp(100px, 44cqw, 200px);
-    width: 44px;
-    height: 44px;
-  }
-  .stageArrow svg {
-    width: 23px;
-    height: 23px;
-  }
-  .stageArrowPrev {
-    left: 0;
-  }
-  .stageArrowNext {
-    right: 0;
+  .stageControls {
+    margin-top: 16px;
   }
   .toolbar {
     margin: 24px 0 0;
@@ -720,8 +734,8 @@
     font-size: 13px;
   }
   .employerLogo {
-    flex-basis: 45px;
-    padding-right: 8px;
+    flex-basis: 72px;
+    padding-right: 10px;
   }
   .organization {
     font-size: 11px;
