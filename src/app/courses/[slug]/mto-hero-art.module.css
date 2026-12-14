@@ -23,7 +23,7 @@
   max-width: 1320px;
   min-width: 0;
   margin-inline: auto;
-  padding: 40px 12px 36px;
+  padding: 48px clamp(20px, 3vw, 40px) 44px;
   color: var(--mto-hero-ink);
   font-family: "LNA MTO Hero", sans-serif;
   font-synthesis: none;
@@ -58,18 +58,20 @@
 }
 .kicker {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  color: var(--mto-hero-teal-deep);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  color: #087c99;
   font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.08em;
 }
-.kicker::after {
-  width: 48px;
-  height: 1px;
-  background: var(--mto-hero-teal);
+.kicker::before {
+  width: 72px;
+  height: 6px;
+  border-radius: 6px;
+  background: #087c99;
   content: "";
 }
 .title {
@@ -128,7 +130,7 @@
 }
 .facts dd {
   order: -1;
-  color: var(--mto-hero-coral);
+  color: #d83b50;
   font-size: 44px;
   font-size: clamp(34px, 3.4cqi, 46px);
   line-height: 1;
@@ -145,10 +147,11 @@
 .actionRow {
   grid-area: action;
   align-self: start;
+  align-items: center;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   grid-template-rows: auto auto auto;
-  gap: 4px 20px;
+  gap: 8px 20px;
   padding: 20px;
   border: 1px solid color-mix(in srgb, var(--mto-hero-ink) 9%, transparent);
   border-radius: 18px;
@@ -181,10 +184,10 @@
 }
 .fee strong {
   margin-top: 6px;
-  font-size: 34px;
-  font-size: clamp(24px, 2.8cqi, 38px);
+  font-size: 38px;
+  font-size: clamp(28px, 3.1cqi, 42px);
   font-weight: 700;
-  line-height: 1.12;
+  line-height: 1.1;
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
@@ -206,12 +209,13 @@
 }
 .openNow {
   flex-shrink: 0;
-  padding: 10px 11px;
-  border-radius: 10px;
+  padding: 5px 10px;
+  border-radius: 6px;
   background: var(--mto-hero-green);
   color: var(--mto-hero-white);
   font-size: 10px;
   font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -232,7 +236,7 @@
   width: 100%;
   min-height: 48px;
   padding: 10px 12px;
-  border-radius: 11px;
+  border-radius: 8px;
   background: var(--mto-hero-teal);
   color: var(--mto-hero-white);
   font-family: inherit;
@@ -250,14 +254,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
   min-height: 44px;
   background: none;
   color: var(--mto-hero-teal-deep);
   font-size: 13px;
   font-weight: 700;
   text-decoration: underline;
-  text-underline-offset: 5px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 .curriculum {

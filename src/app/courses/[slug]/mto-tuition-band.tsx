@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
-  UsersRound, Tag, CalendarDays, Calendar, Laptop, MapPin, Check,
+  Tag, CalendarDays, Calendar, Laptop, MapPin, Check,
   Video, Target, Layers, Award, ChevronDown, ArrowRight,
 } from "lucide-react";
 import { formatPoishaToBDT } from "@/lib/money";
@@ -43,10 +44,11 @@ export function MtoTuitionBand({
   batchName, batchNumber, multipleBatches, statusLabel, canEnroll,
   schedule, venue, dates, remainingSeats, hasCapacity, enrollmentHref,
   unavailableTitle, unavailableDescription, baseFeePoisha, payablePoisha,
-  occupiedSeats, capacity,
 }: MtoTuitionBandProps) {
   const inclusionId = useId();
+  const feeCardRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [includesExpanded, setIncludesExpanded] = useState(false);
   const [projection, setProjection] = useState<CampaignProgress | null>(null);
   const showProjection = campaign.enabled;
@@ -65,17 +67,43 @@ export function MtoTuitionBand({
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia("(max-width: 760px)");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setCompact(media.matches);
+    const syncMotion = () => setReducedMotion(motion.matches);
     sync();
+    syncMotion();
     media.addEventListener?.("change", sync);
-    return () => media.removeEventListener?.("change", sync);
+    motion.addEventListener?.("change", syncMotion);
+    return () => {
+      media.removeEventListener?.("change", sync);
+      motion.removeEventListener?.("change", syncMotion);
+    };
   }, []);
 
+  const handleFeePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion || e.pointerType !== "mouse") return;
+    const el = feeCardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const tiltY = ((x - 0.5) * 10).toFixed(2);
+    const tiltX = ((0.5 - y) * 10).toFixed(2);
+    el.style.setProperty("--tilt-x", `${tiltX}deg`);
+    el.style.setProperty("--tilt-y", `${tiltY}deg`);
+    el.style.setProperty("--glare-x", `${(x * 100).toFixed(1)}%`);
+    el.style.setProperty("--glare-y", `${(y * 100).toFixed(1)}%`);
+  };
+
+  const handleFeePointerLeave = () => {
+    const el = feeCardRef.current;
+    if (!el) return;
+    el.style.setProperty("--tilt-x", "0deg");
+    el.style.setProperty("--tilt-y", "0deg");
+  };
+
   const batchLabel = multipleBatches ? copy.availableBatches : batchName || (batchNumber ? copy.batchName(batchNumber) : copy.batchPending);
-  const hasSeatCounts = !multipleBatches && hasCapacity && typeof capacity === "number" &&
-    Number.isSafeInteger(capacity) && capacity > 0 && typeof occupiedSeats === "number" &&
-    Number.isSafeInteger(occupiedSeats) && occupiedSeats >= 0 && occupiedSeats <= capacity;
-  const occupiedPercent = hasSeatCounts ? (occupiedSeats! * 100) / capacity! : 0;
   // Display-only savings use the same integer-poisha inputs; never parse formatted prices.
   const canShowSavings = hasBatchFee && !multipleBatches && hasDiscount && originalFee &&
     typeof baseFeePoisha === "number" && Number.isSafeInteger(baseFeePoisha) &&
@@ -96,48 +124,26 @@ export function MtoTuitionBand({
         <p className={styles.introduction}>{copy.introduction}</p>
       </header>
 
-      <div className={styles.availability}>
-        <span className={styles.availabilityIcon} aria-hidden="true"><UsersRound size={29} strokeWidth={1.8} /></span>
-        <div className={styles.availabilityContent}>
-          <div className={styles.availabilityHeading}>
-            <strong>{hasSeatCounts ? copy.occupiedSeats(occupiedSeats!) : copy.availabilityLabel}</strong>
-            <span>{hasSeatCounts ? copy.capacitySummary(occupiedSeats!, capacity!, batchNumber) : `${statusLabel} · ${batchLabel}`}</span>
-          </div>
-          {hasSeatCounts && <>
-            <div className={styles.occupancyTrack} role="progressbar" aria-label={copy.occupancyLabel} aria-valuemin={0} aria-valuemax={capacity!} aria-valuenow={occupiedSeats!}>
-              <span style={{ width: `${occupiedPercent}%` }} />
-            </div>
-            <p className={styles.availabilityNote}>{copy.occupancyNote}</p>
-          </>}
-        </div>
-      </div>
-
-      {showProjection && (
-        <div className={`${styles.availability} ${styles.campaignAvailability}`} data-testid="mto-campaign-projection">
-          <span className={styles.availabilityIcon} aria-hidden="true"><UsersRound size={29} strokeWidth={1.8} /></span>
-          <div className={styles.availabilityContent}>
-            <div className={styles.availabilityHeading}>
-              <strong>{campaign.heading}</strong>
-              <span>{projection ? campaign.metric(projection.value, projection.target) : campaign.loading}</span>
-            </div>
-            {projection && <>
-              <div className={styles.occupancyTrack} role="img" aria-label={campaign.chartLabel(projection.value, projection.target)}>
-                <span style={{ width: `${(projection.value * 100) / projection.target}%` }} />
-              </div>
-              <p className={styles.campaignSchedule}>{projection.phase === "baseline" ? campaign.baselineNote : projection.phase === "capped" ? campaign.cappedNote : campaign.activeNote}</p>
-            </>}
-            <p className={styles.campaignDisclaimer}>{campaign.disclaimer}</p>
-            <p className={styles.availabilityNote}>{campaign.targetNote}</p>
-          </div>
-        </div>
-      )}
-
       <div className={styles.panels}>
-        <div className={styles.feePanel}>
-          <h3>{copy.feeLabel}</h3>
+        <div
+          ref={feeCardRef}
+          className={styles.feePanel}
+          onPointerMove={handleFeePointerMove}
+          onPointerLeave={handleFeePointerLeave}
+        >
+          <span className={styles.feeGlare} aria-hidden="true" />
+          <div className={styles.feeTopRow}>
+            <h3>{copy.feeLabel}</h3>
+            {!isFreeBatch && (
+              <span className={styles.paymentChip}>
+                <Image src="/images/payments/bkash-bird.png" width={20} height={20} alt="bKash" />
+                <span>bKash</span>
+              </span>
+            )}
+          </div>
           <p className={styles.fee} data-testid="mto-tuition-fee">{fee}</p>
           {hasDiscount && originalFee && <p className={styles.originalFee}>{copy.previousFeeLabel}: <s>{originalFee}</s></p>}
-          {savedAmount ? <p className={styles.savings}><Tag size={22} strokeWidth={1.8} aria-hidden="true" />{copy.savings(savedAmount, exactDiscountPercent)}</p> : hasDiscount && originalFee ? <p className={styles.savings}><Tag size={22} aria-hidden="true" />{copy.discountApplied}</p> : null}
+          {savedAmount ? <p className={styles.savings}><Tag size={20} strokeWidth={2} aria-hidden="true" />{copy.savings(savedAmount, exactDiscountPercent)}</p> : hasDiscount && originalFee ? <p className={styles.savings}><Tag size={20} aria-hidden="true" />{copy.discountApplied}</p> : null}
           {!hasBatchFee && !multipleBatches && <p className={styles.pricingNote}>{copy.pricingPending}</p>}
           {hasBatchFee && !multipleBatches && isFreeBatch && <p className={styles.pricingNote}>{copy.freeBatch}</p>}
         </div>
@@ -146,25 +152,67 @@ export function MtoTuitionBand({
           <h3>{copy.detailsLabel}</h3>
           <div className={styles.batchMeta}><strong>{batchLabel}</strong><span>{statusLabel}</span></div>
           <dl>
-            <div><dt><span className={styles.detailIcon} aria-hidden="true"><Calendar size={28} strokeWidth={1.7} /></span><span className={styles.detailLabel}>{copy.sessionsLabel}</span></dt><dd>{schedule}</dd></div>
-            <div><dt><span className={styles.detailIcon} aria-hidden="true"><CalendarDays size={28} strokeWidth={1.7} /></span><span className={styles.detailLabel}>{copy.datesLabel}</span></dt><dd>{multipleBatches ? copy.compareDates : dates || copy.datesPending}</dd></div>
-            {venue && <div><dt><span className={styles.detailIcon} aria-hidden="true"><VenueIcon size={28} strokeWidth={1.7} /></span><span className={styles.detailLabel}>{copy.venueLabel}</span></dt><dd>{venue}</dd></div>}
+            <div><dt><span className={styles.detailIcon} aria-hidden="true"><Calendar size={24} strokeWidth={1.9} /></span><span className={styles.detailLabel}>{copy.sessionsLabel}</span></dt><dd>{schedule}</dd></div>
+            <div><dt><span className={styles.detailIcon} aria-hidden="true"><CalendarDays size={24} strokeWidth={1.9} /></span><span className={styles.detailLabel}>{copy.datesLabel}</span></dt><dd>{multipleBatches ? copy.compareDates : dates || copy.datesPending}</dd></div>
+            {venue && <div><dt><span className={styles.detailIcon} aria-hidden="true"><VenueIcon size={24} strokeWidth={1.9} /></span><span className={styles.detailLabel}>{copy.venueLabel}</span></dt><dd>{venue}</dd></div>}
             {hasCapacity && !multipleBatches && <div className={styles.seatsDetail}><dt>{copy.seatsLabel}</dt><dd>{remainingSeats}</dd></div>}
           </dl>
         </div>
       </div>
 
+      {(showProjection || (hasCapacity && !multipleBatches)) && (() => {
+        const seatsLeft = showProjection && projection ? Math.max(0, projection.target - projection.value) : remainingSeats;
+        const taken = showProjection && projection ? projection.value : 0;
+        const total = showProjection && projection ? projection.target : Math.max(1, remainingSeats);
+        const pct = Math.min(100, Math.max(0, (taken * 100) / total));
+        return (
+          <div
+            className={styles.seatsBar}
+            data-testid="mto-campaign-projection"
+            role="group"
+            aria-label={`${seatsLeft} seats left`}
+            aria-describedby={`${inclusionId}-campaign-note`}
+            aria-busy={showProjection && !projection}
+          >
+            <strong className={styles.seatsLeftLabel}>
+              <span className={styles.seatsDot} aria-hidden="true" />
+              {seatsLeft} seats left
+            </strong>
+            <div className={styles.seatsTrack} aria-hidden="true">
+              <span style={{ width: `${pct}%` }} />
+            </div>
+            <span className={styles.seatsTakenMeta}>
+              {taken} of {total} taken{!multipleBatches && batchNumber ? ` · batch ${batchNumber}` : ""}
+            </span>
+            <span id={`${inclusionId}-campaign-note`} className={styles.campaignAccessibleNote}>
+              {campaign.disclaimer} {campaign.targetNote}
+            </span>
+          </div>
+        );
+      })()}
+
       <div className={styles.includesPanel}>
         <h3>
           <button className={styles.includesToggle} type="button" disabled={!compact} aria-expanded={!compact || includesExpanded} aria-controls={inclusionId} onClick={() => setIncludesExpanded((value) => !value)}>
-            <span className={styles.includesCheck} aria-hidden="true"><Check size={26} strokeWidth={2.5} /></span>
+            <span className={styles.includesCheck} aria-hidden="true"><Check size={24} strokeWidth={2.5} /></span>
             <span>{copy.includesLabel}</span><ChevronDown className={styles.includesChevron} size={21} aria-hidden="true" />
           </button>
         </h3>
         <ul id={inclusionId} className={styles.inclusions} data-expanded={includesExpanded}>
           {copy.inclusions.map((item, index) => {
             const Icon = inclusionIcons[index] ?? Check;
-            return <li key={item}><Icon size={30} strokeWidth={1.8} aria-hidden="true" /><span>{item}</span></li>;
+            return (
+              <li key={item}>
+                <span className={styles.inclusionBadge} data-tone={index} aria-hidden="true">
+                  {index === 3 ? (
+                    <Image src="/images/brand/logo-crest-white.png" width={24} height={24} alt="" />
+                  ) : (
+                    <Icon size={22} strokeWidth={2} />
+                  )}
+                </span>
+                <span>{item}</span>
+              </li>
+            );
           })}
         </ul>
       </div>

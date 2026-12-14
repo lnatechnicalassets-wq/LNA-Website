@@ -2,14 +2,15 @@
 
 import { useEffect, useId, useState } from "react";
 import {
-  ChartNoAxesColumnIncreasing, Brain, UsersRound, Monitor, MessagesSquare,
-  Award, LockKeyhole, Check, ChevronRight, ChevronDown, Target, CalendarDays,
+  Timer, UsersRound, Presentation, MessagesSquare, MessageCircle,
+  LockKeyhole, Check, ChevronRight, ChevronDown, CalendarDays, ArrowUpRight,
 } from "lucide-react";
 import { mtoAssessmentCopy as copy } from "@/lib/content/course-assessment";
+import "@/styles/mto-assessment-reference-tokens.css";
 import styles from "./mto-assessment.module.css";
 
-const assessmentIcons = { "01": Brain, "02": UsersRound, "03": Monitor, "04": MessagesSquare };
-const outcomeIcons = [Target, CalendarDays] as const;
+const assessmentIcons = { "01": Timer, "02": UsersRound, "03": Presentation, "04": MessagesSquare };
+const outcomeIcons = [MessageCircle, CalendarDays] as const;
 
 export function MtoAssessment() {
   const instanceId = useId();
@@ -49,18 +50,24 @@ export function MtoAssessment() {
       <div className={styles.contentGrid}>
         <div className={styles.assessmentPanel}>
           <div className={styles.panelHeading}>
-            <ChartNoAxesColumnIncreasing className={styles.panelIcon} size={30} strokeWidth={2.5} aria-hidden="true" />
             <h3>{copy.assessmentLabel}</h3>
             <span className={styles.activityCount}>{copy.activityCount(copy.assessments.length)}</span>
           </div>
           <p className={styles.assessmentIntroduction}>{copy.assessmentIntroduction}</p>
           <div className={styles.weightStrip} role="img" aria-label={copy.demo.weightStripLabel}>
             {copy.assessments.map((item) => (
-              <span key={item.number} style={{ flex: item.demoWeight }}>{item.demoWeight}%</span>
+              <span
+                className={styles.weightSegment}
+                data-tone={item.number}
+                key={item.number}
+                style={{ flex: item.demoWeight }}
+              >
+                {item.demoWeight}%
+              </span>
             ))}
           </div>
           <p className={styles.demoNote}>{copy.demo.weightingNote}</p>
-          <ol className={styles.assessmentList}>
+          <ol className={styles.assessmentList} role="list">
             {copy.assessments.map((item) => {
               const Icon = assessmentIcons[item.number];
               const expanded = expandedTasks.includes(item.number);
@@ -68,7 +75,7 @@ export function MtoAssessment() {
               return (
                 <li className={styles.assessmentItem} key={item.number} data-tone={item.number}>
                   <div className={styles.itemHeading}>
-                    <span className={styles.itemIcon} aria-hidden="true"><Icon size={29} strokeWidth={1.8} /></span>
+                    <span className={styles.itemIcon} aria-hidden="true"><Icon size={35} strokeWidth={1.6} /></span>
                     <span className={styles.itemNumber} aria-hidden="true">{item.number}</span>
                     <h4>
                       <button
@@ -93,24 +100,24 @@ export function MtoAssessment() {
 
         <aside className={styles.certificate} aria-labelledby="mto-certificate-title">
           <div className={styles.certificateHeading}>
-            <Award className={styles.certificateIcon} size={44} strokeWidth={1.5} aria-hidden="true" />
             <h3 id="mto-certificate-title">{copy.certificateTitle}</h3>
             <span className={styles.proposed}>{copy.demo.proposed}</span>
           </div>
           <p className={styles.certificateIntroduction}>{copy.certificateIntroduction}</p>
-          <div className={styles.certificatePreview} role="img" aria-label={copy.demo.certificateDescription}>
+          <div
+            className={styles.certificatePreview}
+            role="img"
+            aria-label={copy.demo.certificateDescription}
+            title={copy.demo.certificateDescription}
+          >
+            <span className={styles.previewFrame} aria-hidden="true" />
             <span className={styles.previewCorner} data-corner="tl" aria-hidden="true" />
             <span className={styles.previewCorner} data-corner="tr" aria-hidden="true" />
             <span className={styles.previewCorner} data-corner="bl" aria-hidden="true" />
             <span className={styles.previewCorner} data-corner="br" aria-hidden="true" />
-            <div className={styles.previewContent} aria-hidden="true">
-              <span className={styles.laurel}>
-                {Array.from({ length: 6 }, (_, index) => <span key={index} style={{ rotate: `${index * 23 - 58}deg` }} />)}
-              </span>
-              <span className={styles.previewTitle}>{copy.certificateTitle}</span>
-              <span className={styles.previewSample}>{copy.demo.sampleLabel}</span>
-              <span className={styles.locked}><LockKeyhole size={19} strokeWidth={2} />{copy.demo.locked}</span>
-            </div>
+            <span className={styles.locked} aria-hidden="true">
+              <LockKeyhole size={22} strokeWidth={2} />{copy.demo.locked}
+            </span>
           </div>
           <div className={styles.demoProgress} role="img" aria-label={copy.demo.progressDescription}>
             <div className={styles.progressLabels}><span>{copy.demo.progressLabel}</span><strong>{copy.demo.unlockLabel}</strong></div>
@@ -130,7 +137,7 @@ export function MtoAssessment() {
               </button>
             </h4>
             <ul id={`${instanceId}-criteria`} className={styles.criteriaList} data-expanded={criteriaExpanded}>
-              {copy.criteria.map((criterion) => <li key={criterion}><Check size={16} strokeWidth={3} aria-hidden="true" /><span>{criterion}</span></li>)}
+              {copy.criteria.map((criterion) => <li key={criterion}><Check size={18} strokeWidth={2} aria-hidden="true" /><span>{criterion}</span></li>)}
             </ul>
           </div>
         </aside>
@@ -138,11 +145,12 @@ export function MtoAssessment() {
 
       <div className={styles.outcomes} aria-label={copy.outcomesLabel}>
         {copy.outcomes.map((outcome, index) => {
-          const Icon = outcomeIcons[index] ?? Target;
+          const Icon = outcomeIcons[index] ?? MessageCircle;
           return (
             <div className={styles.outcome} key={outcome.title}>
-              <span className={styles.outcomeIcon} aria-hidden="true"><Icon size={39} strokeWidth={1.7} /></span>
-              <div><h3>{outcome.title}</h3><p>{outcome.description}</p></div>
+              <span className={styles.outcomeIcon} aria-hidden="true"><Icon size={44} strokeWidth={1.5} /></span>
+              <div className={styles.outcomeContent}><h3>{outcome.title}</h3><p>{outcome.description}</p></div>
+              <ArrowUpRight className={styles.outcomeArrow} size={21} strokeWidth={1.6} aria-hidden="true" />
             </div>
           );
         })}

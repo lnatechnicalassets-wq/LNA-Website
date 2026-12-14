@@ -12,7 +12,7 @@
   font-weight: 700;
   font-display: swap;
 }
-.section { position: relative; isolation: isolate; container-type: inline-size; min-width: 0; margin-block: 24px 40px; padding: 40px 12px 32px; color: var(--mto-reviews-ink); background: var(--mto-reviews-pearl); font-family: "LNA MTO Reviews", sans-serif; scroll-margin-top: 160px; }
+.section { position: relative; isolation: isolate; container-type: inline-size; min-width: 0; margin-block: 48px 56px; padding: 64px clamp(20px, 3vw, 40px) 64px; color: var(--mto-reviews-ink); background: var(--mto-reviews-pearl); font-family: "LNA MTO Reviews", sans-serif; scroll-margin-top: 160px; }
 .backdrop { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
 .backdrop::before { position: absolute; top: -330px; right: -17%; width: 75%; height: 520px; border: 70px solid color-mix(in srgb, var(--mto-reviews-glass) 35%, transparent); border-radius: 50%; background: linear-gradient(150deg, transparent, var(--mto-reviews-blue)); content: ""; transform: rotate(-25deg); }
 .backdrop::after { position: absolute; bottom: -250px; left: -16%; width: 132%; height: 300px; border-radius: 50%; background: linear-gradient(115deg, var(--mto-reviews-warm), var(--mto-reviews-pearl) 45%, var(--mto-reviews-pink)); content: ""; }
@@ -25,26 +25,26 @@
 .introduction { margin: 22px 0 0; color: var(--mto-reviews-muted); font-size: clamp(17px, 2cqw, 25px); line-height: 1.45; }
 .previewNotice { margin: 16px 20px 0; color: var(--mto-reviews-muted); font-size: 12px; line-height: 1.5; }
 .employerStrip { display: grid; grid-template-columns: minmax(210px, 0.9fr) minmax(0, 2.2fr); min-width: 0; margin-top: 28px; overflow: hidden; border: 1px solid var(--mto-reviews-line); border-radius: 25px; background: color-mix(in srgb, var(--mto-reviews-white) 88%, transparent); box-shadow: 0 7px 15px color-mix(in srgb, var(--mto-reviews-shadow) 4%, transparent); }
-.employerIntro { position: relative; isolation: isolate; min-width: 0; padding: 24px; overflow: hidden; background: linear-gradient(125deg, var(--mto-reviews-white), var(--mto-reviews-pink)); }
-.employerIntro::after { position: absolute; z-index: -1; top: -28px; right: -35px; width: 100px; height: 100px; border-radius: 50%; background: var(--mto-reviews-pink-deep); content: ""; }
-.employerIntro h3 { display: flex; align-items: baseline; gap: 10px; margin: 0; color: var(--mto-reviews-ink); font-size: clamp(20px, 2cqw, 27px); font-weight: 700; line-height: 1.15; letter-spacing: -0.035em; }
-.employerIntro h3 > span { flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--mto-reviews-red); }
-.employerIntro p { margin: 10px 0 0 19px; color: var(--mto-reviews-muted); font-size: 14px; line-height: 1.4; }
+.employerIntro { position: relative; isolation: isolate; min-width: 0; padding: 24px; overflow: hidden; background: #10243c; }
+.employerIntro::after { position: absolute; z-index: -1; top: -28px; right: -35px; width: 100px; height: 100px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); content: ""; }
+.employerIntro h3 { display: flex; align-items: baseline; gap: 10px; margin: 0; color: #ffffff; font-size: clamp(20px, 2cqw, 27px); font-weight: 700; line-height: 1.15; letter-spacing: -0.035em; }
+.employerIntro h3 > span { flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; background: #f27d70; }
+.employerIntro p { margin: 10px 0 0 19px; color: rgba(255, 255, 255, 0.8); font-size: 14px; line-height: 1.4; }
 .employerList { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-content: center; align-items: center; gap: 22px 12px; min-width: 0; margin: 0; padding: 22px 26px; list-style: none; }
 .employerList li { min-width: 0; color: var(--mto-reviews-muted); font-size: 15px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .viewport { min-width: 0; margin-top: 28px; border-radius: 24px; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 16px; }
 .card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--mto-reviews-line); border-radius: 24px; background: linear-gradient(130deg, var(--mto-reviews-white), color-mix(in srgb, var(--mto-reviews-pearl) 65%, var(--mto-reviews-white))); box-shadow: 0 7px 16px color-mix(in srgb, var(--mto-reviews-shadow) 5%, transparent); }
-.identity { position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 126px; padding: 18px 16px; overflow: hidden; border: 2px solid var(--mto-reviews-white); border-radius: 23px; background: linear-gradient(120deg, var(--mto-reviews-aqua), var(--mto-reviews-blue)); }
-.card[data-tone="2"] .identity { background: linear-gradient(120deg, var(--mto-reviews-warm), var(--mto-reviews-aqua)); }
-.card[data-tone="3"] .identity { background: linear-gradient(120deg, var(--mto-reviews-blue), var(--mto-reviews-aqua)); }
-.identity::after { position: absolute; z-index: -1; right: -23%; bottom: -50%; width: 60%; height: 210%; border-radius: 50%; background: color-mix(in srgb, var(--mto-reviews-glass) 70%, transparent); content: ""; transform: rotate(40deg); }
-.portrait { position: relative; display: grid; flex: 0 0 86px; width: 86px; height: 86px; place-items: center; overflow: hidden; border: 3px solid var(--mto-reviews-white); border-radius: 50%; background: linear-gradient(145deg, var(--mto-reviews-white), var(--mto-reviews-glass)); box-shadow: 0 4px 8px color-mix(in srgb, var(--mto-reviews-shadow) 10%, transparent); }
+.identity { position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 126px; padding: 18px 16px; overflow: hidden; border: 2px solid var(--mto-reviews-white); border-radius: 23px; background: #076e7a; --card-accent: #076e7a; }
+.card[data-tone="2"] .identity { background: #133152; --card-accent: #133152; }
+.card[data-tone="3"] .identity { background: #0d6a52; --card-accent: #0d6a52; }
+.identity::after { position: absolute; z-index: -1; right: -23%; bottom: -50%; width: 60%; height: 210%; border-radius: 50%; background: rgba(255, 255, 255, 0.1); content: ""; transform: rotate(40deg); }
+.portrait { position: relative; display: grid; flex: 0 0 86px; width: 86px; height: 86px; place-items: center; overflow: hidden; border: 3px solid var(--mto-reviews-white); border-radius: 50%; background: #ffffff; box-shadow: 0 4px 8px color-mix(in srgb, var(--mto-reviews-shadow) 14%, transparent); }
 .portraitImage { object-fit: cover; object-position: center 35%; }
-.initials { color: var(--mto-reviews-teal-deep); font-size: 28px; font-weight: 700; line-height: 1; }
-.person { min-width: 0; padding-left: 14px; border-left: 1px solid color-mix(in srgb, var(--mto-reviews-muted) 40%, transparent); }
-.name { margin: 0; color: var(--mto-reviews-ink); font-size: clamp(18px, 1.7cqw, 23px); font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; overflow-wrap: break-word; }
-.role { margin: 9px 0 0; color: var(--mto-reviews-muted); font-size: 14px; font-weight: 400; line-height: 1.35; }
+.initials { color: var(--card-accent); font-size: 28px; font-weight: 700; line-height: 1; }
+.person { min-width: 0; padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, 0.28); }
+.name { margin: 0; color: #ffffff; font-size: clamp(18px, 1.7cqw, 23px); font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; overflow-wrap: break-word; }
+.role { margin: 9px 0 0; color: rgba(255, 255, 255, 0.85); font-size: 14px; font-weight: 400; line-height: 1.35; }
 .cardBody { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; padding: 12px 22px 20px; }
 .quoteMark { display: block; height: 31px; color: var(--mto-reviews-teal); font-family: Georgia, serif; font-size: 61px; font-weight: 700; line-height: 1; }
 .quote { flex: 1 1 auto; margin: 8px 0 20px; color: var(--mto-reviews-ink); font-size: clamp(17px, 1.5cqw, 20px); font-weight: 400; line-height: 1.42; letter-spacing: -0.02em; }
@@ -54,8 +54,8 @@
 .company { min-width: 0; padding-left: 14px; border-left: 1px solid color-mix(in srgb, var(--mto-reviews-muted) 50%, transparent); color: var(--mto-reviews-ink); font-size: 17px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: 26px; }
 .pagination button { display: grid; width: 52px; height: 52px; place-items: center; padding: 0; border: 1px solid var(--mto-reviews-line); border-radius: 50%; cursor: pointer; }
-.previous { background: var(--mto-reviews-white); color: var(--mto-reviews-muted); box-shadow: 0 4px 9px color-mix(in srgb, var(--mto-reviews-shadow) 5%, transparent); }
-.next { background: linear-gradient(135deg, var(--mto-reviews-teal), var(--mto-reviews-teal-deep)); color: var(--mto-reviews-white); }
+.previous { background: var(--mto-reviews-white); color: var(--mto-reviews-ink); box-shadow: 0 4px 9px color-mix(in srgb, var(--mto-reviews-shadow) 5%, transparent); }
+.next { background: #076e7a; color: var(--mto-reviews-white); }
 .pagination button:disabled { cursor: default; opacity: 0.45; }
 .pagination button:not(:disabled):hover { box-shadow: 0 4px 12px color-mix(in srgb, var(--mto-reviews-teal) 20%, transparent); }
 .pageCount { min-width: 54px; color: var(--mto-reviews-ink); font-size: 22px; font-weight: 700; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; }

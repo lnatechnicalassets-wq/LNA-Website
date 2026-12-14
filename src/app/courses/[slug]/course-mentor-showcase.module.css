@@ -23,8 +23,8 @@
   align-items: center;
   min-width: 0;
   min-height: 620px;
-  margin: 0 auto 40px;
-  padding-block: clamp(48px, 5vw, 72px);
+  margin: 48px auto 56px;
+  padding-block: clamp(56px, 5.5vw, 84px);
   color: var(--mto-mentors-ink);
   background: var(--mto-mentors-pearl);
   font-family: "LNA MTO Mentors", sans-serif;
@@ -40,20 +40,12 @@
 }
 .backdrop::before {
   position: absolute;
-  top: -7%;
-  right: -3%;
+  top: 4%;
+  right: 0;
   bottom: 4%;
-  left: 23%;
-  border-radius: 63% 0 6% 46% / 62% 0 8% 41%;
-  background:
-    radial-gradient(ellipse at 2% 34%, var(--mto-mentors-aqua), transparent 58%),
-    linear-gradient(
-      118deg,
-      var(--mto-mentors-aqua),
-      var(--mto-mentors-turquoise) 32%,
-      var(--mto-mentors-blue) 68%,
-      var(--mto-mentors-navy)
-    );
+  left: 24%;
+  border-radius: 58% 0 0 46% / 56% 0 0 44%;
+  background: linear-gradient(122deg, #0a8a9e, #065d73 42%, #10243c);
   content: "";
 }
 .backdrop::after {
@@ -63,31 +55,26 @@
   left: -37%;
   width: 79%;
   border-radius: 0 55% 73% 0 / 0 43% 78% 0;
-  background: var(--mto-mentors-pearl);
-  box-shadow: 32px 0 75px color-mix(in srgb, var(--mto-mentors-pearl) 66%, transparent);
+  background:
+    radial-gradient(circle at 62% 84%, color-mix(in srgb, #f3e2c7 58%, transparent), transparent 44%),
+    radial-gradient(circle at 58% 18%, color-mix(in srgb, #cbeff3 52%, transparent), transparent 40%),
+    #fcfaf7;
+  box-shadow: 32px 0 75px color-mix(in srgb, #fcfaf7 66%, transparent);
   content: "";
 }
 .warmSweep {
   position: absolute;
   z-index: 1;
-  bottom: -230px;
-  left: -110px;
-  width: 48%;
-  height: 290px;
+  bottom: -140px;
+  left: -80px;
+  width: 44%;
+  height: 220px;
   border-radius: 50%;
-  background: linear-gradient(145deg, var(--mto-mentors-warm), var(--mto-mentors-pearl) 80%);
-  transform: rotate(15deg);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--mto-mentors-warm) 80%, transparent), transparent 72%);
+  transform: rotate(10deg);
 }
 .warmSweep::before {
-  position: absolute;
-  right: -240%;
-  bottom: -10px;
-  width: 290%;
-  height: 1100px;
-  border: 90px solid color-mix(in srgb, var(--mto-mentors-aqua) 16%, transparent);
-  border-radius: 50%;
-  content: "";
-  transform: rotate(20deg);
+  content: none;
 }
 .intro {
   position: relative;
@@ -237,47 +224,73 @@
 .cardTrack {
   position: relative;
   isolation: isolate;
-  width: min(55%, 360px);
+  width: min(52%, 324px);
   margin-inline: auto;
 }
-/* These are empty glass panels in the approved reference, not obscured people. */
-.cardTrack::before,
-.cardTrack::after {
+.sideCard {
   position: absolute;
   z-index: -1;
-  top: 17%;
-  width: 80%;
-  height: 70%;
-  border: 2px solid color-mix(in srgb, var(--mto-mentors-white) 42%, transparent);
-  border-radius: 26px;
-  background: linear-gradient(
-    140deg,
-    color-mix(in srgb, var(--mto-mentors-aqua) 36%, transparent),
-    color-mix(in srgb, var(--mto-mentors-white) 12%, transparent)
-  );
-  content: "";
+  top: 24px;
+  width: 100%;
+  pointer-events: none;
+  opacity: 0.88;
+  filter: saturate(0.95);
 }
-.cardTrack::before {
-  left: -30%;
-  transform: rotate(-10deg);
+.sideCardPrev {
+  left: -46%;
+  transform: scale(0.84) rotate(-8deg);
 }
-.cardTrack::after {
-  right: -30%;
-  transform: rotate(10deg);
+.sideCardNext {
+  right: -46%;
+  transform: scale(0.84) rotate(8deg);
+}
+.activeCardSlot {
+  position: relative;
+  z-index: 2;
+}
+.activeCardSlot[data-direction="1"] {
+  animation: mentor-card-in-next 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.activeCardSlot[data-direction="-1"] {
+  animation: mentor-card-in-prev 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes mentor-card-in-next {
+  from {
+    opacity: 0.2;
+    transform: translateX(48px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+@keyframes mentor-card-in-prev {
+  from {
+    opacity: 0.2;
+    transform: translateX(-48px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 .mentorCard {
+  display: flex;
+  flex-direction: column;
+  height: 528px;
   overflow: hidden;
   border: 2px solid var(--mto-mentors-white);
-  border-radius: 28px;
+  border-radius: 26px;
   background: var(--mto-mentors-white);
-  box-shadow: 0 24px 36px color-mix(in srgb, var(--mto-mentors-navy) 28%, transparent);
+  box-shadow: 0 24px 36px color-mix(in srgb, var(--mto-mentors-navy) 32%, transparent);
 }
 .photo {
   position: relative;
   isolation: isolate;
+  flex: 0 0 auto;
   aspect-ratio: 1.11;
   overflow: hidden;
-  background: linear-gradient(140deg, var(--mto-mentors-aqua), var(--mto-mentors-turquoise));
+  background: linear-gradient(145deg, #0a8a9e, #065d73);
 }
 .photo::before {
   position: absolute;
@@ -313,40 +326,51 @@
   font-weight: 700;
 }
 .identity {
-  padding: 16px clamp(16px, 1.9cqw, 28px) 14px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 14px clamp(16px, 1.8cqw, 22px) 16px;
 }
 .mentorLabel {
   display: block;
-  color: var(--mto-mentors-label);
-  font-size: 12px;
+  color: #087c99;
+  font-size: 11px;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.4;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .identity h3 {
   margin: 4px 0 0;
   color: var(--mto-mentors-ink);
-  font-size: clamp(23px, 2.25cqw, 30px);
+  font-size: clamp(21px, 2cqw, 26px);
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.045em;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
   overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .role {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: var(--mto-mentors-muted);
-  font-size: clamp(14px, 1.45cqw, 19px);
-  line-height: 1.3;
-  letter-spacing: -0.025em;
+  font-size: clamp(13.5px, 1.35cqw, 16px);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .employer {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 16px;
-  margin-top: 14px;
-  padding: 12px 10px 8px;
+  gap: 14px;
+  margin-top: auto;
+  padding: 10px 8px 4px;
   border-top: 1px solid var(--mto-mentors-line);
   border-radius: 0 0 16px 16px;
   background: linear-gradient(
@@ -357,18 +381,18 @@
 }
 .employerLogo {
   display: grid;
-  flex: 0 0 70px;
+  flex: 0 0 64px;
   min-width: 0;
-  min-height: 52px;
+  min-height: 44px;
   place-items: center;
-  padding-right: 14px;
+  padding-right: 12px;
   border-right: 1px solid var(--mto-mentors-muted);
 }
 .employerLogo img {
   width: auto !important;
   height: auto !important;
   max-width: 100% !important;
-  max-height: 52px !important;
+  max-height: 40px !important;
   object-fit: contain;
 }
 .organization {
@@ -651,6 +675,13 @@
   .employer {
     margin-top: 12px;
   }
+  .sideCard {
+    display: none;
+  }
+  .mentorCard {
+    height: auto;
+    min-height: 492px;
+  }
   .stageArrow {
     top: clamp(100px, 44cqw, 200px);
     width: 44px;
@@ -704,5 +735,9 @@
   .directoryTrigger,
   .progressFill {
     transition: none;
+  }
+  .activeCardSlot[data-direction="1"],
+  .activeCardSlot[data-direction="-1"] {
+    animation: none;
   }
 }

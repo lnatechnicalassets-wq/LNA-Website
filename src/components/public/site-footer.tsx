@@ -61,12 +61,18 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
 
   return (
     <footer
-      className={`relative w-full bg-[#063A46] text-[#E0ECEE] border-t border-[#8ABBC2]/40 overflow-hidden ${className}`}
+      className={`relative w-full bg-gradient-to-br from-[#0B2239] via-[#073647] to-[#064A58] text-[#E0ECEE] border-t border-[#8ABBC2]/30 overflow-hidden ${className}`}
       role="contentinfo"
     >
+      {/* Subtle Top-Left Luminous Teal Wash */}
+      <div
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(8,124,153,0.28),transparent_55%)] pointer-events-none select-none"
+        aria-hidden="true"
+      />
+
       {/* Subtle Topographical Contour Lines along Far-Right Edge */}
       <div
-        className="absolute right-0 top-0 bottom-0 w-80 sm:w-96 lg:w-[480px] pointer-events-none overflow-hidden select-none opacity-20"
+        className="absolute right-0 top-0 bottom-0 w-56 sm:w-64 lg:w-72 pointer-events-none overflow-hidden select-none opacity-15 [mask-image:linear-gradient(to_left,black_10%,transparent_85%)]"
         aria-hidden="true"
       >
         <svg
@@ -119,9 +125,9 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
         className={`relative z-10 ${pathname === "/" ? "lna-home-rail" : "lna-content"} pt-16 sm:pt-20 lg:pt-24 pb-8 sm:pb-12`}
       >
         {/* Main Content Layout: Headline & CTA on Left, Navigation Columns on Right */}
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-12 lg:gap-14 xl:gap-16">
-          {/* Left Column: Brand Lockup, Serif Headline, Soft-Teal Enroll Now Button */}
-          <div className="max-w-md xl:max-w-lg shrink-0">
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(260px,1.05fr)_minmax(0,1.65fr)] lg:grid-cols-[minmax(320px,1.15fr)_minmax(0,1.65fr)] items-start gap-12 md:gap-10 lg:gap-14 xl:gap-16">
+          {/* Left Column: Brand Lockup, Editorial Headline, Vibrant Enroll Now Button */}
+          <div className="max-w-md">
             <Link
               prefetch={false}
               href="/"
@@ -133,34 +139,42 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
                 alt="Lead Nation Academy Emblem"
                 className="h-20 sm:h-24 w-auto object-contain select-none transition-transform duration-200 group-hover:scale-105"
               />
-              <span className="font-sans text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <span className="font-sans text-xl sm:text-2xl font-bold text-white tracking-tight">
                 Lead Nation Academy
               </span>
             </Link>
 
-            <h2 className="font-sans text-4xl sm:text-5xl lg:text-[54px] font-bold text-white tracking-tight leading-[1.08] mt-6 sm:mt-8 mb-8 sm:mb-10">
+            <div className="w-12 h-1 rounded-full bg-[#087C99] mt-7 mb-4" aria-hidden="true" />
+
+            <h2 className="font-sans text-3xl sm:text-4xl lg:text-[46px] font-bold text-white tracking-tight leading-[1.1] mb-7 sm:mb-8">
               Ready for your
               <br />
-              next step?
+              <span className="underline decoration-[#E9B44C] decoration-2 underline-offset-8">
+                next step?
+              </span>
             </h2>
 
             <div>
               <Link
                 prefetch={false}
                 href="/enroll"
-                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-[#C5E2E5] text-[#073A44] hover:bg-[#B5DDE2] transition-colors font-semibold text-sm sm:text-base shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5E2E5]"
+                className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-[#087C99] text-white hover:bg-[#0A90B0] border border-white/25 transition-all font-semibold text-sm sm:text-base shadow-lg shadow-black/20 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5E2E5]"
               >
                 <span>Enroll Now</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
+                <ArrowRight
+                  className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                  strokeWidth={2.5}
+                />
               </Link>
             </div>
           </div>
 
           {/* Right Columns: Explore + Divider + Policies + Divider + Get in touch */}
-          <div className="flex flex-col sm:flex-row items-start gap-8 sm:gap-6 md:gap-8 lg:gap-8 xl:gap-12 flex-1 justify-end">
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)_1px_minmax(0,1.4fr)] items-start gap-8 sm:gap-5 lg:gap-7 xl:gap-9 w-full md:pt-2">
             {/* Explore Column */}
-            <div className="min-w-[130px] sm:min-w-[135px]">
-              <h3 className="font-sans text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6 tracking-tight">
+            <div className="min-w-0">
+              <div className="w-5 h-0.5 rounded-full bg-[#38B2C6] mb-3" aria-hidden="true" />
+              <h3 className="font-sans text-lg sm:text-xl font-bold text-white mb-4 sm:mb-5 tracking-tight">
                 Explore
               </h3>
               <ul className="space-y-3 sm:space-y-3.5 text-sm sm:text-base text-[#D4E8EB]">
@@ -217,13 +231,14 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
 
             {/* Divider */}
             <div
-              className="hidden sm:block w-px bg-white/20 self-stretch my-1"
+              className="hidden sm:block w-px bg-white/15 self-stretch my-1"
               aria-hidden="true"
             />
 
             {/* Policies Column */}
-            <div className="min-w-[150px] sm:min-w-[160px]">
-              <h3 className="font-sans text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6 tracking-tight">
+            <div className="min-w-0">
+              <div className="w-5 h-0.5 rounded-full bg-[#38B2C6] mb-3" aria-hidden="true" />
+              <h3 className="font-sans text-lg sm:text-xl font-bold text-white mb-4 sm:mb-5 tracking-tight">
                 Policies
               </h3>
               <ul className="space-y-3 sm:space-y-3.5 text-sm sm:text-base text-[#D4E8EB]">
@@ -250,13 +265,14 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
 
             {/* Divider */}
             <div
-              className="hidden sm:block w-px bg-white/20 self-stretch my-1"
+              className="hidden sm:block w-px bg-white/15 self-stretch my-1"
               aria-hidden="true"
             />
 
             {/* Get in touch Column */}
-            <div className="min-w-[190px] sm:min-w-[210px] max-w-[260px]">
-              <h3 className="font-sans text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6 tracking-tight">
+            <div className="min-w-0">
+              <div className="w-5 h-0.5 rounded-full bg-[#E9B44C] mb-3" aria-hidden="true" />
+              <h3 className="font-sans text-lg sm:text-xl font-bold text-white mb-4 sm:mb-5 tracking-tight">
                 Get in touch
               </h3>
               <ul className="space-y-3.5 sm:space-y-4 text-sm sm:text-base text-[#D4E8EB]">
@@ -312,7 +328,7 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
           <button
             type="button"
             onClick={handleBackToTop}
-            className="inline-flex items-center gap-1.5 text-[#E0ECEE] hover:text-white transition-colors font-medium cursor-pointer focus-visible:outline-hidden"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/5 text-[#E0ECEE] hover:bg-white/12 hover:text-white transition-colors font-medium cursor-pointer focus-visible:outline-hidden"
           >
             <span>Back to top</span>
             <ArrowUp className="w-4 h-4" strokeWidth={2} />

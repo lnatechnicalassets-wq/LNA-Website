@@ -1,9 +1,54 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { CalendarDays, ChevronDown } from "lucide-react";
+import {
+  Building2,
+  CalendarDays,
+  ChevronDown,
+  ClipboardCheck,
+  FileText,
+  Landmark,
+  MailCheck,
+  Mic,
+  TrendingUp,
+} from "lucide-react";
 import { mtoCurriculumCopy as copy } from "@/lib/content/course-curriculum";
 import styles from "./mto-curriculum.module.css";
+
+function ExcelMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <rect x="2" y="3" width="20" height="18" rx="3" fill="#107C41" />
+      <path d="M13 3h6a3 3 0 0 1 3 3v3h-9V3Z" fill="#33C481" />
+      <path d="M13 9h9v6h-9V9Z" fill="#21A366" />
+      <path d="M13 15h9v3a3 3 0 0 1-3 3h-6v-6Z" fill="#185C37" />
+      <rect x="2" y="6" width="11" height="12" rx="2" fill="#107C41" />
+      <path
+        d="m5.2 9 2.3 3-2.3 3h1.6l1.5-2.1L9.8 15h1.6L9.1 12l2.3-3H9.8L8.3 11.1 6.8 9H5.2Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
+
+function WeekBadgeIcon({ week }: { week: number }) {
+  switch (week) {
+    case 1:
+      return <FileText size={17} strokeWidth={2} aria-hidden="true" />;
+    case 2:
+      return <TrendingUp size={17} strokeWidth={2} aria-hidden="true" />;
+    case 3:
+      return <MailCheck size={17} strokeWidth={2} aria-hidden="true" />;
+    case 5:
+      return <ExcelMark />;
+    case 6:
+      return <Mic size={17} strokeWidth={2} aria-hidden="true" />;
+    case 7:
+      return <ClipboardCheck size={17} strokeWidth={2} aria-hidden="true" />;
+    default:
+      return <FileText size={17} strokeWidth={2} aria-hidden="true" />;
+  }
+}
 
 export function MtoCurriculum() {
   const instanceId = useId();
@@ -87,6 +132,13 @@ export function MtoCurriculum() {
                         <div className={styles.visitBand}>
                           <span className={styles.visitCode}>{weekCode}</span>
                           <strong>{item.label}</strong>
+                          <span className={styles.visitIcon} aria-hidden="true">
+                            {partIndex === 1 ? (
+                              <Landmark size={19} strokeWidth={1.9} />
+                            ) : (
+                              <Building2 size={19} strokeWidth={1.9} />
+                            )}
+                          </span>
                         </div>
                       </li>
                     );
@@ -99,6 +151,9 @@ export function MtoCurriculum() {
                       <div className={styles.weekContent}>
                         <div className={styles.weekMain}>
                           <span className={styles.weekCode} aria-label={`${copy.weekLabel} ${item.week}`}>{weekCode}</span>
+                          <span className={styles.weekIcon} data-week={item.week} aria-hidden="true">
+                            <WeekBadgeIcon week={item.week} />
+                          </span>
                           <span className={styles.sessions}>{copy.sessionLabel} {item.sessions}</span>
                           <h3>
                             <button

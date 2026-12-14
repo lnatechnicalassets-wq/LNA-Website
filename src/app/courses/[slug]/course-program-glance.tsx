@@ -175,7 +175,7 @@ export function CourseProgramGlance({
                 className={styles.navLink}
                 aria-current={visibleSection === id ? "location" : undefined}
               >
-                <Icon size={18} aria-hidden="true" />
+                <Icon size={15} strokeWidth={1.85} aria-hidden="true" />
                 {copy.navigation[id]}
               </button>
             ))}
@@ -216,11 +216,16 @@ export function CourseProgramGlance({
             <p className={styles.introduction}>{copy.introduction}</p>
           </div>
           <ul className={styles.cards}>
-            {cards.map(({ label, description, icon: Icon }) => (
+            {cards.map(({ label, description, icon: Icon }, index) => (
               <li key={label} className={styles.card} data-reveal-item>
-                <span className={styles.cardIcon} aria-hidden="true">
-                  <Icon size={28} strokeWidth={1.8} />
-                </span>
+                <div className={styles.cardTop}>
+                  <span className={styles.cardIcon} aria-hidden="true">
+                    <Icon size={22} strokeWidth={1.9} />
+                  </span>
+                  <span className={styles.cardIndex} aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
                 <h3 className={styles.label}>{label}</h3>
                 <p className={styles.description}>{description}</p>
               </li>

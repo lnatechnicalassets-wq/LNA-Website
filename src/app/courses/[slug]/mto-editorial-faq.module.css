@@ -12,7 +12,7 @@
   font-weight: 700;
   font-display: swap;
 }
-.section { position: relative; isolation: isolate; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 0.37fr) minmax(0, 0.63fr); grid-template-areas: "intro questions" "support questions"; align-items: start; gap: 28px 26px; min-width: 0; margin-block: 24px 28px; padding: 40px 12px 48px; color: var(--mto-faq-ink); background: var(--mto-faq-pearl); font-family: "LNA MTO FAQ", sans-serif; scroll-margin-top: 160px; }
+.section { position: relative; isolation: isolate; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 0.37fr) minmax(0, 0.63fr); grid-template-areas: "intro questions" "support questions"; align-items: start; gap: 28px 26px; min-width: 0; margin-block: 48px 56px; padding: 64px clamp(20px, 3vw, 40px) 72px; color: var(--mto-faq-ink); background: var(--mto-faq-pearl); font-family: "LNA MTO FAQ", sans-serif; scroll-margin-top: 160px; }
 .backdrop { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
 .backdrop::before { position: absolute; top: -420px; right: -8%; width: 80%; height: 650px; border: 90px solid color-mix(in srgb, var(--mto-faq-aqua-deep) 38%, transparent); border-radius: 50%; content: ""; transform: rotate(-32deg); }
 .backdrop::after { position: absolute; bottom: -250px; left: -15%; width: 110%; height: 300px; border-radius: 50%; background: linear-gradient(120deg, var(--mto-faq-warm), transparent 60%); content: ""; }
@@ -25,16 +25,16 @@
 .description { max-width: 30ch; margin: 32px 0 0; color: var(--mto-faq-muted); font-size: clamp(17px, 1.7cqw, 23px); line-height: 1.4; letter-spacing: -0.015em; }
 .mobileCopy { display: none; }
 .support { grid-area: support; min-width: 0; overflow: hidden; border: 1px solid var(--mto-faq-line); border-radius: 23px; background: color-mix(in srgb, var(--mto-faq-white) 88%, transparent); box-shadow: 0 10px 22px color-mix(in srgb, var(--mto-faq-shadow) 5%, transparent); }
-.supportHeading { display: flex; align-items: center; gap: 16px; padding: 18px 20px; background: linear-gradient(125deg, var(--mto-faq-white), var(--mto-faq-aqua)); }
-.supportIcon { display: grid; flex: 0 0 57px; width: 57px; height: 57px; place-items: center; border-radius: 18px; background: var(--mto-faq-aqua-deep); color: var(--mto-faq-teal-deep); }
-.supportHeading h3 { margin: 0; color: var(--mto-faq-ink); font-size: clamp(23px, 2.1cqw, 29px); font-weight: 700; line-height: 1.15; letter-spacing: -0.04em; }
-.supportHeading p { margin: 7px 0 0; color: var(--mto-faq-muted); font-size: 17px; line-height: 1.35; }
+.supportHeading { display: flex; align-items: center; gap: 16px; padding: 20px 22px; background: #10243c; }
+.supportIcon { display: grid; flex: 0 0 54px; width: 54px; height: 54px; place-items: center; border-radius: 16px; background: #087c99; color: #ffffff; }
+.supportHeading h3 { margin: 0; color: #ffffff; font-size: clamp(23px, 2.1cqw, 29px); font-weight: 700; line-height: 1.15; letter-spacing: -0.04em; }
+.supportHeading p { margin: 7px 0 0; color: rgba(255, 255, 255, 0.84); font-size: 16px; line-height: 1.35; }
 .supportActions { padding-inline: 18px; }
 .contactAction { display: flex; align-items: center; gap: 16px; width: 100%; min-width: 0; min-height: 80px; padding: 12px 8px; border: 0; border-bottom: 1px solid var(--mto-faq-line); background: transparent; color: var(--mto-faq-ink); font: inherit; text-align: left; text-decoration: none; }
 .contactAction:disabled { cursor: default; opacity: 0.55; }
-.contactIcon { display: grid; flex: 0 0 52px; width: 52px; height: 52px; place-items: center; border-radius: 17px; background: var(--mto-faq-green-tint); color: var(--mto-faq-green); }
-.contactAction[data-channel="call"] .contactIcon { background: var(--mto-faq-blue-tint); color: var(--mto-faq-blue); }
-.contactAction[data-channel="email"] .contactIcon { background: var(--mto-faq-warm); color: var(--mto-faq-brown); }
+.contactIcon { display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center; border-radius: 14px; background: #e8f8ee; color: #16a34a; }
+.contactAction[data-channel="call"] .contactIcon { background: #1a5b8c; color: #ffffff; }
+.contactAction[data-channel="email"] .contactIcon { background: #c9580c; color: #ffffff; }
 .contactText { flex: 1 1 auto; min-width: 0; }
 .contactText strong { display: block; color: var(--mto-faq-ink); font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; }
 .contactDetail { display: block; margin-top: 5px; color: var(--mto-faq-muted); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -50,11 +50,14 @@
 .item:last-child { border-bottom: 0; }
 .item h3 { margin: 0; }
 .question { display: grid; grid-template-columns: 49px minmax(0, 1fr) 37px; align-items: center; gap: 17px; width: 100%; min-height: 88px; padding: 15px 4px; border: 0; background: transparent; color: var(--mto-faq-ink); font: inherit; text-align: left; cursor: pointer; }
-.questionIcon { display: grid; width: 49px; height: 49px; place-items: center; border-radius: 14px; background: var(--mto-faq-aqua); color: var(--mto-faq-teal-deep); }
+.questionIcon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 14px; background: #087c99; color: #ffffff; }
+.item:nth-child(2n) .questionIcon { background: #1a5b8c; }
+.item:nth-child(3n) .questionIcon { background: #0f6b3d; }
+.item:nth-child(4n) .questionIcon { background: #c9580c; }
 .questionText { min-width: 0; color: var(--mto-faq-ink); font-size: clamp(19px, 2cqw, 26px); font-weight: 700; line-height: 1.23; letter-spacing: -0.035em; }
-.symbol { display: grid; justify-self: end; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--mto-faq-symbol); color: var(--mto-faq-ink); font-size: 27px; font-weight: 400; line-height: 1; }
-.item[data-open="true"] .symbol { background: var(--mto-faq-aqua-deep); }
-.answer { margin: -2px 6px 23px 12px; padding: 17px 24px; border-radius: 12px; background: var(--mto-faq-aqua); color: var(--mto-faq-ink); font-size: clamp(16px, 1.55cqw, 21px); font-weight: 400; line-height: 1.4; letter-spacing: -0.02em; }
+.symbol { display: grid; justify-self: end; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: #e6eff3; color: #10243c; font-size: 25px; font-weight: 700; line-height: 1; }
+.item[data-open="true"] .symbol { background: #087c99; color: #ffffff; }
+.answer { margin: -2px 6px 23px 12px; padding: 17px 24px; border-left: 3px solid #087c99; border-radius: 0 12px 12px 0; background: #eef7f8; color: var(--mto-faq-ink); font-size: clamp(16px, 1.55cqw, 21px); font-weight: 400; line-height: 1.4; letter-spacing: -0.02em; }
 .answer[hidden] { display: none; }
 .question:hover .questionText { color: var(--mto-faq-teal-deep); }
 .question:focus-visible, .contactAction:focus-visible, .contactFormLink:focus-visible { outline: 3px solid var(--mto-faq-teal-deep); outline-offset: 2px; border-radius: 12px; }
@@ -102,8 +105,9 @@
   .contactAction { flex-direction: column; justify-content: center; gap: 8px; min-height: 80px; padding: 10px 6px; border: 1px solid color-mix(in srgb, var(--mto-faq-green) 9%, var(--mto-faq-white)); border-radius: 16px; background: var(--mto-faq-green-tint); text-align: center; }
   .contactAction[data-channel="call"] { border-color: color-mix(in srgb, var(--mto-faq-blue) 10%, var(--mto-faq-white)); background: var(--mto-faq-blue-tint); }
   .contactAction[data-channel="email"] { border-color: color-mix(in srgb, var(--mto-faq-brown) 9%, var(--mto-faq-white)); background: var(--mto-faq-warm); }
-  .contactIcon { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; background: transparent; }
-  .contactAction[data-channel="call"] .contactIcon, .contactAction[data-channel="email"] .contactIcon { background: transparent; }
+  .contactIcon { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; background: transparent; color: #16a34a; }
+  .contactAction[data-channel="call"] .contactIcon { background: transparent; color: #1a5b8c; }
+  .contactAction[data-channel="email"] .contactIcon { background: transparent; color: #c9580c; }
   .contactIcon svg { width: 31px; height: 31px; }
   .contactText { flex: 0 0 auto; }
   .contactText strong { font-size: 14px; line-height: 1.15; }

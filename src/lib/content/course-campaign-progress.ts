@@ -12,6 +12,8 @@ export const mtoCampaignProgress = {
   incrementStart: "2026-12-20",
   timeZone: "Asia/Dhaka",
   heading: "Projected campaign progress",
+  compactHeading: "Campaign projection",
+  batchLabel: (number: number) => `Batch ${number}`,
   loading: "Calculating projection…",
   metric: (count: number, target: number) => `${count} / ${target} projected`,
   chartLabel: (count: number, target: number) => `Projected campaign progress: ${count} out of ${target}. Not actual registrations or occupied seats.`,

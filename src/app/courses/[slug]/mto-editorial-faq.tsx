@@ -37,14 +37,27 @@ export function MtoEditorialFaq({ faqs, courseId }: MtoEditorialFaqProps) {
 
       <aside className={styles.support} aria-labelledby={`${instanceId}-support`}>
         <header className={styles.supportHeading}>
-          <span className={styles.supportIcon} aria-hidden="true"><Headset size={34} strokeWidth={1.7} /></span>
+          <span className={styles.supportIcon} aria-hidden="true">
+            <Headset size={30} strokeWidth={1.9} />
+          </span>
           <div><h3 id={`${instanceId}-support`}>{copy.support.title}</h3><p>{copy.support.introduction}</p></div>
         </header>
         <div className={styles.supportActions}>
           {copy.support.actions.map((action) => {
             const Icon = contactIcons[action.id] ?? MessageCircleMore;
+            const iconVisual = action.id === "whatsapp" ? (
+              <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+                <circle cx="16" cy="16" r="14" fill="#25D366" />
+                <path
+                  d="M22.2 18.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-2-1.8-2.3-.2-.3 0-.5.1-.6.2-.2.3-.4.5-.6.2-.2.2-.3.3-.5.1-.2 0-.4 0-.6-.1-.2-.7-1.7-1-2.3-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.5 5.6 4.9.8.3 1.4.5 1.9.7.8.2 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4Z"
+                  fill="#FFFFFF"
+                />
+              </svg>
+            ) : (
+              <Icon size={24} strokeWidth={2} />
+            );
             const content = <>
-              <span className={styles.contactIcon} aria-hidden="true"><Icon size={30} strokeWidth={1.8} /></span>
+              <span className={styles.contactIcon} aria-hidden="true">{iconVisual}</span>
               <span className={styles.contactText}>
                 <strong><span className={styles.desktopCopy}>{action.label}</span><span className={styles.mobileCopy}>{action.mobileLabel}</span></strong>
                 <span className={styles.contactDetail}>{action.detail}</span>

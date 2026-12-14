@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Mentor } from "@/lib/content";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
 import { courseHeroPortraitFrames } from "@/lib/content/course-detail-hero";
@@ -114,7 +114,7 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
       roster.findIndex((mentor) => mentor.id === copy.initialMentorId)
     )
   );
-  const [userPaused, setUserPaused] = useState(false);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [hovered, setHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const [directoryOpen, setDirectoryOpen] = useState(false);
@@ -127,7 +127,6 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
   const canRotate = count > 1;
   const playing =
     canRotate &&
-    !userPaused &&
     !hovered &&
     !focusWithin &&
     !directoryOpen &&
@@ -159,22 +158,26 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
 
   useEffect(() => {
     if (!playing) return;
-    const timer = window.setTimeout(
-      () => setActiveIndex((current) => (current + 1) % count),
-      ROTATION_MS
-    );
+    const timer = window.setTimeout(() => {
+      setDirection(1);
+      setActiveIndex((current) => (current + 1) % count);
+    }, ROTATION_MS);
     return () => window.clearTimeout(timer);
   }, [activeIndex, count, playing]);
 
-  const showMentor = (next: number) => {
+  const showMentor = (next: number, dir: 1 | -1 = 1) => {
     if (!count) return;
     const index = ((next % count) + count) % count;
+    setDirection(dir);
     setActiveIndex(index);
     setDirectoryOpen(false);
     setAnnouncement(copy.selected(roster[index].name));
   };
 
   if (!count) return null;
+
+  const prevIndex = (currentIndex - 1 + count) % count;
+  const nextIndex = (currentIndex + 1) % count;
 
   return (
     <section
@@ -239,7 +242,7 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
                   aria-pressed={index === currentIndex}
                   className={styles.directoryItem}
                   onClick={() => {
-                    showMentor(index);
+                    showMentor(index, index >= currentIndex ? 1 : -1);
                     directoryTriggerRef.current?.focus();
                   }}
                 >
@@ -259,10 +262,29 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
         aria-label={copy.carouselLabel}
       >
         <div className={styles.cardTrack} aria-live="off">
-          <ShowcaseMentorCard
+          {canRotate && (
+            <div className={`${styles.sideCard} ${styles.sideCardPrev}`} aria-hidden="true">
+              <ShowcaseMentorCard
+                key={`prev-${roster[prevIndex].id}`}
+                mentor={roster[prevIndex]}
+              />
+            </div>
+          )}
+          <div
             key={`${roster[currentIndex].id}:${roster[currentIndex].portraitSrc}`}
-            mentor={roster[currentIndex]}
-          />
+            className={styles.activeCardSlot}
+            data-direction={direction}
+          >
+            <ShowcaseMentorCard mentor={roster[currentIndex]} />
+          </div>
+          {canRotate && (
+            <div className={`${styles.sideCard} ${styles.sideCardNext}`} aria-hidden="true">
+              <ShowcaseMentorCard
+                key={`next-${roster[nextIndex].id}`}
+                mentor={roster[nextIndex]}
+              />
+            </div>
+          )}
         </div>
         {canRotate && (
           <>
@@ -270,7 +292,7 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
               type="button"
               aria-label={copy.previous}
               className={`${styles.stageArrow} ${styles.stageArrowPrev}`}
-              onClick={() => showMentor(currentIndex - 1)}
+              onClick={() => showMentor(currentIndex - 1, -1)}
             >
               <ArrowLeft size={19} aria-hidden="true" />
             </button>
@@ -278,46 +300,12 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
               type="button"
               aria-label={copy.next}
               className={`${styles.stageArrow} ${styles.stageArrowNext}`}
-              onClick={() => showMentor(currentIndex + 1)}
+              onClick={() => showMentor(currentIndex + 1, 1)}
             >
               <ArrowRight size={19} aria-hidden="true" />
             </button>
           </>
         )}
-        <div className={styles.toolbar}>
-          <div className={styles.progress} role="group" aria-label={copy.selectLabel}>
-            {roster.map((mentor, index) => (
-              <button
-                key={mentor.id}
-                type="button"
-                className={styles.progressButton}
-                aria-label={copy.showMentor(mentor.name)}
-                aria-pressed={index === currentIndex}
-                onClick={() => showMentor(index)}
-                data-playing={index === currentIndex && playing ? "true" : undefined}
-              >
-                <span className={styles.progressFill} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-          <div className={styles.controls}>
-            {canRotate && !reducedMotion && (
-              <button
-                type="button"
-                className={styles.pauseControl}
-                aria-label={userPaused ? copy.resume : copy.pause}
-                aria-pressed={userPaused}
-                onClick={() => setUserPaused((value) => !value)}
-              >
-                {userPaused ? (
-                  <Play size={15} aria-hidden="true" />
-                ) : (
-                  <Pause size={15} aria-hidden="true" />
-                )}
-              </button>
-            )}
-          </div>
-        </div>
       </div>
       <span className={styles.screenReaderOnly} role="status" aria-live="polite" aria-atomic="true">
         {announcement}

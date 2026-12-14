@@ -74,7 +74,7 @@ export const courseHeroPortraitFrames: Record<
     sources: ["/images/mentors/mohammad-salekeen-ibrahim.png"],
     sourceWidth: 490,
     sourceHeight: 523,
-    crop: [0, 0, 490, 660],
+    crop: [0, -100, 490, 623],
   },
   "mentor-syed-himyanuddin-ahmed": {
     sources: ["/images/mentors/syed-himyanuddin-ahmed.png"],

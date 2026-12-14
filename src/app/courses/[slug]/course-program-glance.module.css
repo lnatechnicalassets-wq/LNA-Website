@@ -19,67 +19,93 @@
   position: sticky;
   z-index: 40;
   top: var(--course-nav-offset);
-  padding-block: 10px;
-  color: var(--mto-course-ink);
+  padding-block: 0;
+  color: #10243c;
   font-family: "LNA MTO Course", sans-serif;
-  background: var(--mto-course-pearl);
+  background: rgba(252, 250, 247, 0.96);
+  border-top: 1px solid rgba(16, 36, 60, 0.1);
+  border-bottom: 1px solid rgba(16, 36, 60, 0.14);
+  backdrop-filter: blur(10px);
 }
 .navInner {
   display: flex;
   min-width: 0;
-  min-height: 64px;
+  min-height: 56px;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  padding: 7px 10px;
-  border: 1px solid var(--mto-course-stroke);
-  border-radius: 36px;
-  background: var(--mto-course-white);
-  box-shadow: 0 5px 18px color-mix(in srgb, var(--mto-course-ink) 5%, transparent);
+  padding: 0 12px;
 }
 .navLinks {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
   align-items: center;
-  gap: 3px;
+  justify-content: flex-start;
+  gap: 2px;
   min-width: 0;
-  padding: 3px;
+  padding: 0;
   overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--mto-course-active) transparent;
+  scrollbar-width: none;
+}
+.navLinks::-webkit-scrollbar {
+  display: none;
 }
 .navLink {
+  position: relative;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 44px;
+  gap: 6px;
+  min-height: 54px;
   min-width: 44px;
-  padding: 10px 13px;
+  padding: 10px 10px;
   border: 0;
-  border-radius: 28px;
+  border-radius: 0;
   background: transparent;
-  color: var(--mto-course-ink);
-  font-size: 12px;
+  color: #456174;
+  font-size: 12.5px;
   font-weight: 700;
   line-height: 1.25;
+  letter-spacing: 0.005em;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 160ms ease;
+  transition: color 180ms ease;
+}
+.navLink::after {
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #087c99;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 200ms ease;
 }
 .navLink svg {
   flex-shrink: 0;
 }
 .navLink:hover {
-  background: var(--mto-course-blue-tint);
+  background: transparent;
+  color: #10243c;
 }
 .navLink[aria-current="location"] {
-  background: var(--mto-course-active);
+  background: transparent;
+  color: #087c99;
+}
+.navLink[aria-current="location"]::after {
+  transform: scaleX(1);
 }
 .navLink:focus-visible,
 .navEnroll:focus-visible {
-  outline: 2px solid var(--mto-course-teal);
-  outline-offset: 1px;
+  outline: 2px solid #076f89;
+  outline-offset: -2px;
 }
 .navAction {
   display: flex;
@@ -111,17 +137,18 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 10px 16px;
-  border-radius: 28px;
-  background: var(--mto-course-teal);
+  padding: 10px 18px;
+  border-radius: 6px;
+  background: #087c99;
   color: var(--mto-course-white);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 180ms ease;
 }
 .navEnroll:hover {
-  background: var(--mto-course-ink);
+  background: #10243c;
 }
 .navUnavailable {
   max-width: 120px;
@@ -141,7 +168,8 @@
   isolation: isolate;
   container-type: inline-size;
   overflow: hidden;
-  padding: clamp(32px, 4vw, 60px) 20px clamp(48px, 6vw, 88px);
+  margin-bottom: 48px;
+  padding: clamp(56px, 5vw, 80px) clamp(20px, 3vw, 40px);
   color: var(--mto-course-ink);
   background: var(--mto-course-pearl);
   font-family: "LNA MTO Course", sans-serif;
@@ -238,85 +266,75 @@
   list-style: none;
 }
 .card {
-  --card-accent: var(--mto-course-blue-accent);
-  --card-tint: var(--mto-course-blue-tint);
-  --card-edge: var(--mto-course-blue-edge);
-  --card-glow: var(--mto-course-blue-glow);
+  --card-accent: #087c99;
   position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 280px;
-  padding: clamp(22px, 2cqw, 30px);
-  overflow: hidden;
-  border: 1px solid var(--card-edge);
-  border-radius: 26px;
-  background: linear-gradient(125deg, var(--mto-course-white), var(--card-tint));
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--mto-course-ink) 4%, transparent);
+  min-height: 272px;
+  padding: clamp(22px, 2cqw, 28px);
+  border: 1px solid rgba(16, 36, 60, 0.12);
+  border-top: 4px solid var(--card-accent);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(16, 36, 60, 0.05);
 }
 .card:nth-child(2) {
-  --card-accent: var(--mto-course-mint-accent);
-  --card-tint: var(--mto-course-mint-tint);
-  --card-edge: var(--mto-course-mint-edge);
-  --card-glow: var(--mto-course-mint-glow);
+  --card-accent: #0f6b3d;
 }
 .card:nth-child(3) {
-  --card-accent: var(--mto-course-gold-accent);
-  --card-tint: var(--mto-course-gold-tint);
-  --card-edge: var(--mto-course-gold-edge);
-  --card-glow: var(--mto-course-gold-glow);
+  --card-accent: #c9580c;
 }
 .card:nth-child(4) {
-  --card-accent: var(--mto-course-lilac-accent);
-  --card-tint: var(--mto-course-lilac-tint);
-  --card-edge: var(--mto-course-lilac-edge);
-  --card-glow: var(--mto-course-lilac-glow);
-}
-.card::before {
-  position: absolute;
-  z-index: -1;
-  top: -36px;
-  right: -28px;
-  width: 112px;
-  height: 112px;
-  border-radius: 0 0 0 100%;
-  background: color-mix(in srgb, var(--card-edge) 62%, transparent);
-  content: "";
+  --card-accent: #10243c;
 }
 .card::after {
   flex: 0 0 auto;
-  width: 52px;
-  height: 4px;
+  width: 44px;
+  height: 3px;
   margin-top: auto;
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--card-accent);
   content: "";
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(16, 36, 60, 0.1);
 }
 .cardIcon {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--card-glow), var(--card-accent));
-  color: var(--mto-course-white);
-  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--mto-course-white) 45%, transparent);
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  background: var(--card-accent);
+  color: #ffffff;
+}
+.cardIndex {
+  color: var(--card-accent);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .label {
-  margin: 22px 0 0;
+  margin: 20px 0 0;
   color: var(--mto-course-ink);
-  font-size: clamp(19px, 1.85cqw, 24px);
+  font-size: clamp(19px, 1.75cqw, 23px);
   font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: -0.045em;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 .description {
-  margin: 14px 0 22px;
-  color: var(--mto-course-ink);
-  font-size: clamp(14px, 1.3cqw, 16px);
+  margin: 12px 0 22px;
+  color: var(--mto-course-muted);
+  font-size: clamp(14.5px, 1.25cqw, 16px);
   line-height: 1.55;
 }
 @media (max-width: 1023px) {
@@ -334,6 +352,7 @@
   }
   .navLinks {
     flex-basis: 100%;
+    justify-content: flex-start;
   }
   .navAction {
     width: 100%;

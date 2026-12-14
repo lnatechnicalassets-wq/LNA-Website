@@ -37,11 +37,12 @@ describe("MTO tuition band", () => {
     expect(screen.getByText("Enrollment Closed")).toBeTruthy();
   });
 
-  it("uses integer-poisha savings and never labels occupied seats as confirmed registrations", () => {
+  it("retains integer-poisha savings and real remaining seats with one compact projection row", () => {
     render(<MtoTuitionBand {...base} hasDiscount originalFee="BDT 12,500" baseFeePoisha={1250000} payablePoisha={750000} occupiedSeats={10} capacity={100} />);
     expect(screen.getByText("Save BDT 5,000 (40% off)")).toBeTruthy();
-    expect(screen.getByText("10 seats filled or held")).toBeTruthy();
-    expect(screen.getByText("Includes confirmed seats and active holds.")).toBeTruthy();
+    expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.queryByText("10 seats filled or held")).toBeNull();
+    expect(screen.getAllByTestId("mto-campaign-projection")).toHaveLength(1);
     expect(screen.queryByText(/confirmed registrations/i)).toBeNull();
   });
 
