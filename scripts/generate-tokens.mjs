@@ -270,6 +270,12 @@ export function generateTokensCss(brand) {
       .map(([key, value]) => `  --mto-assessment-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
       .join("\n")}\n}\n`;
   }
+  // Section 07 only; no global or previously approved palette changes.
+  if (colors.mtoReviews) {
+    css += `\n[data-testid="mto-irgp-reviews"] {\n${Object.entries(colors.mtoReviews)
+      .map(([key, value]) => `  --mto-reviews-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
   return css;
 }
 

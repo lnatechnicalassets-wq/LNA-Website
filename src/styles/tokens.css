@@ -316,3 +316,22 @@
   --mto-assessment-locked-text: #ffffff;
   --mto-assessment-warm: #fbefe0;
 }
+
+[data-testid="mto-irgp-reviews"] {
+  --mto-reviews-ink: #102742;
+  --mto-reviews-muted: #365a75;
+  --mto-reviews-teal: #009398;
+  --mto-reviews-teal-deep: #007e86;
+  --mto-reviews-pearl: #fcfaf7;
+  --mto-reviews-white: #ffffff;
+  --mto-reviews-gold: #f4ca65;
+  --mto-reviews-line: #e5e0dd;
+  --mto-reviews-aqua: #edf8f6;
+  --mto-reviews-blue: #eaf4fd;
+  --mto-reviews-warm: #fff6e6;
+  --mto-reviews-glass: #c7eaf3;
+  --mto-reviews-pink: #fdf0f1;
+  --mto-reviews-pink-deep: #f9dfe2;
+  --mto-reviews-red: #d83b50;
+  --mto-reviews-shadow: #23455a;
+}

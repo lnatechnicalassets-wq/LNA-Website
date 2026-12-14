@@ -25,12 +25,12 @@ const verifiedIrgp: Review = {
 };
 
 describe("MTO IRGP review section", () => {
-  it("shows explicit preview disclosure and demo identity when reviews are not verified", () => {
+  it("shows clearly labelled demo identities without duplicated marquee groups", () => {
     const { container } = render(<MtoIrgpReviews stories={[]} />);
     expect(screen.getByText(/Preview content/)).toBeTruthy();
-    expect(screen.getAllByText("Demo learner 01")).toHaveLength(4);
-    expect(container.querySelectorAll('[inert][aria-hidden="true"]')).toHaveLength(3);
-    expect(screen.getByRole("heading", { name: "What our IRGP learners say." })).toBeTruthy();
+    expect(screen.getAllByText("Demo learner 01")).toHaveLength(1);
+    expect(container.querySelectorAll('[inert][aria-hidden="true"]')).toHaveLength(0);
+    expect(screen.getByRole("heading", { name: "The experience, in their words." })).toBeTruthy();
   });
 
   it("uses approved IRGP content and excludes reviews from other programs", () => {
@@ -47,11 +47,21 @@ describe("MTO IRGP review section", () => {
     expect(screen.queryByText("Wrong course")).toBeNull();
   });
 
-  it("offers an operable pause and resume control for continuous motion", () => {
-    render(<MtoIrgpReviews stories={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Pause reviews" }));
-    expect(screen.getByRole("button", { name: "Resume reviews" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Resume reviews" }));
-    expect(screen.getByRole("button", { name: "Pause reviews" }).getAttribute("aria-pressed")).toBe("false");
+  it("pages through real records manually without automatic motion", () => {
+    const stories = Array.from({ length: 4 }, (_, index) => ({
+      ...verifiedIrgp, id: `approved-${index}`, author: `Approved learner ${index + 1}`,
+    }));
+    render(<MtoIrgpReviews stories={stories} />);
+    expect(screen.getByText("Approved learner 1")).toBeTruthy();
+    expect(screen.queryByText("Approved learner 4")).toBeNull();
+    expect(screen.getByRole("button", { name: "Previous reviews" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Next reviews" }));
+    expect(screen.getByText("Approved learner 4")).toBeTruthy();
+    expect(screen.queryByText("Approved learner 1")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("2 / 2");
+    expect(screen.getByRole("button", { name: "Next reviews" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Previous reviews" }));
+    expect(screen.getByText("Approved learner 1")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pause reviews" })).toBeNull();
   });
 });
