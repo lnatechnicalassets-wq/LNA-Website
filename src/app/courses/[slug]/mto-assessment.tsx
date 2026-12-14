@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Timer, UsersRound, Presentation, MessagesSquare, MessageCircle,
-  LockKeyhole, Check, ChevronRight, ChevronDown, CalendarDays, ArrowUpRight,
+  LockKeyhole, Check, ChevronRight, ChevronDown, CalendarDays,
 } from "lucide-react";
 import { mtoAssessmentCopy as copy } from "@/lib/content/course-assessment";
 import "@/styles/mto-assessment-reference-tokens.css";
@@ -14,21 +14,50 @@ const outcomeIcons = [MessageCircle, CalendarDays] as const;
 
 export function MtoAssessment() {
   const instanceId = useId();
+  const certRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
-  const [expandedTasks, setExpandedTasks] = useState<string[]>([]);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [activeTone, setActiveTone] = useState<string | null>(null);
+  const [selectedTask, setSelectedTask] = useState<string | null>(null);
   const [criteriaExpanded, setCriteriaExpanded] = useState(false);
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia("(max-width: 760px)");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setCompact(media.matches);
+    const syncMotion = () => setReducedMotion(motion.matches);
     sync();
+    syncMotion();
     media.addEventListener?.("change", sync);
-    return () => media.removeEventListener?.("change", sync);
+    motion.addEventListener?.("change", syncMotion);
+    return () => {
+      media.removeEventListener?.("change", sync);
+      motion.removeEventListener?.("change", syncMotion);
+    };
   }, []);
 
-  const toggleTask = (number: string) => setExpandedTasks((current) =>
-    current.includes(number) ? current.filter((item) => item !== number) : [...current, number]
+  const handleCertPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion || e.pointerType !== "mouse") return;
+    const el = certRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    el.style.setProperty("--cert-tilt-x", `${((0.5 - y) * 9).toFixed(2)}deg`);
+    el.style.setProperty("--cert-tilt-y", `${((x - 0.5) * 9).toFixed(2)}deg`);
+  };
+
+  const handleCertPointerLeave = () => {
+    const el = certRef.current;
+    if (!el) return;
+    el.style.setProperty("--cert-tilt-x", "0deg");
+    el.style.setProperty("--cert-tilt-y", "0deg");
+  };
+
+  const toggleTask = (number: string) => setSelectedTask((current) =>
+    current === number ? null : number
   );
 
   return (
@@ -59,8 +88,12 @@ export function MtoAssessment() {
               <span
                 className={styles.weightSegment}
                 data-tone={item.number}
+                data-active={(!compact && activeTone === item.number) || selectedTask === item.number || undefined}
                 key={item.number}
                 style={{ flex: item.demoWeight }}
+                onMouseEnter={() => { if (!compact) setActiveTone(item.number); }}
+                onMouseLeave={() => { if (!compact) setActiveTone(null); }}
+                onClick={() => toggleTask(item.number)}
               >
                 {item.demoWeight}%
               </span>
@@ -70,10 +103,17 @@ export function MtoAssessment() {
           <ol className={styles.assessmentList} role="list">
             {copy.assessments.map((item) => {
               const Icon = assessmentIcons[item.number];
-              const expanded = expandedTasks.includes(item.number);
+              const expanded = !compact || selectedTask === item.number;
               const detailId = `${instanceId}-assessment-${item.number}`;
               return (
-                <li className={styles.assessmentItem} key={item.number} data-tone={item.number}>
+                <li
+                  className={styles.assessmentItem}
+                  key={item.number}
+                  data-tone={item.number}
+                  data-active={(!compact && activeTone === item.number) || (compact && selectedTask === item.number) || undefined}
+                  onMouseEnter={() => { if (!compact) setActiveTone(item.number); }}
+                  onMouseLeave={() => { if (!compact) setActiveTone(null); }}
+                >
                   <div className={styles.itemHeading}>
                     <span className={styles.itemIcon} aria-hidden="true"><Icon size={35} strokeWidth={1.6} /></span>
                     <span className={styles.itemNumber} aria-hidden="true">{item.number}</span>
@@ -82,7 +122,7 @@ export function MtoAssessment() {
                         type="button"
                         className={styles.taskToggle}
                         disabled={!compact}
-                        aria-expanded={!compact || expanded}
+                        aria-expanded={expanded}
                         aria-controls={detailId}
                         onClick={() => toggleTask(item.number)}
                       >
@@ -101,14 +141,16 @@ export function MtoAssessment() {
         <aside className={styles.certificate} aria-labelledby="mto-certificate-title">
           <div className={styles.certificateHeading}>
             <h3 id="mto-certificate-title">{copy.certificateTitle}</h3>
-            <span className={styles.proposed}>{copy.demo.proposed}</span>
           </div>
           <p className={styles.certificateIntroduction}>{copy.certificateIntroduction}</p>
           <div
+            ref={certRef}
             className={styles.certificatePreview}
             role="img"
             aria-label={copy.demo.certificateDescription}
             title={copy.demo.certificateDescription}
+            onPointerMove={handleCertPointerMove}
+            onPointerLeave={handleCertPointerLeave}
           >
             <span className={styles.previewFrame} aria-hidden="true" />
             <span className={styles.previewCorner} data-corner="tl" aria-hidden="true" />
@@ -150,7 +192,6 @@ export function MtoAssessment() {
             <div className={styles.outcome} key={outcome.title}>
               <span className={styles.outcomeIcon} aria-hidden="true"><Icon size={44} strokeWidth={1.5} /></span>
               <div className={styles.outcomeContent}><h3>{outcome.title}</h3><p>{outcome.description}</p></div>
-              <ArrowUpRight className={styles.outcomeArrow} size={21} strokeWidth={1.6} aria-hidden="true" />
             </div>
           );
         })}

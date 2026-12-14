@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Tag, CalendarDays, Calendar, Laptop, MapPin, Check,
-  Video, Target, Layers, Award, ChevronDown, ArrowRight,
+  Video, Target, Layers, Award, ChevronDown, ArrowRight, Users,
 } from "lucide-react";
 import { formatPoishaToBDT } from "@/lib/money";
 import { getCampaignProgress, type CampaignProgress } from "@/lib/campaign-progress";
@@ -92,8 +92,6 @@ export function MtoTuitionBand({
     const tiltX = ((0.5 - y) * 10).toFixed(2);
     el.style.setProperty("--tilt-x", `${tiltX}deg`);
     el.style.setProperty("--tilt-y", `${tiltY}deg`);
-    el.style.setProperty("--glare-x", `${(x * 100).toFixed(1)}%`);
-    el.style.setProperty("--glare-y", `${(y * 100).toFixed(1)}%`);
   };
 
   const handleFeePointerLeave = () => {
@@ -131,7 +129,6 @@ export function MtoTuitionBand({
           onPointerMove={handleFeePointerMove}
           onPointerLeave={handleFeePointerLeave}
         >
-          <span className={styles.feeGlare} aria-hidden="true" />
           <div className={styles.feeTopRow}>
             <h3>{copy.feeLabel}</h3>
             {!isFreeBatch && (
@@ -175,7 +172,7 @@ export function MtoTuitionBand({
             aria-busy={showProjection && !projection}
           >
             <strong className={styles.seatsLeftLabel}>
-              <span className={styles.seatsDot} aria-hidden="true" />
+              <span className={styles.seatsBadge} aria-hidden="true"><Users size={15} strokeWidth={2.2} /></span>
               {seatsLeft} seats left
             </strong>
             <div className={styles.seatsTrack} aria-hidden="true">

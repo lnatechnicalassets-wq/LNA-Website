@@ -31,22 +31,22 @@ function ExcelMark() {
   );
 }
 
-function WeekBadgeIcon({ week }: { week: number }) {
+function WeekSemanticIcon({ week }: { week: number }) {
   switch (week) {
     case 1:
-      return <FileText size={17} strokeWidth={2} aria-hidden="true" />;
+      return <FileText size={16} strokeWidth={2} aria-hidden="true" />;
     case 2:
-      return <TrendingUp size={17} strokeWidth={2} aria-hidden="true" />;
+      return <TrendingUp size={16} strokeWidth={2} aria-hidden="true" />;
     case 3:
-      return <MailCheck size={17} strokeWidth={2} aria-hidden="true" />;
+      return <MailCheck size={16} strokeWidth={2} aria-hidden="true" />;
     case 5:
       return <ExcelMark />;
     case 6:
-      return <Mic size={17} strokeWidth={2} aria-hidden="true" />;
+      return <Mic size={16} strokeWidth={2} aria-hidden="true" />;
     case 7:
-      return <ClipboardCheck size={17} strokeWidth={2} aria-hidden="true" />;
+      return <ClipboardCheck size={16} strokeWidth={2} aria-hidden="true" />;
     default:
-      return <FileText size={17} strokeWidth={2} aria-hidden="true" />;
+      return <FileText size={16} strokeWidth={2} aria-hidden="true" />;
   }
 }
 
@@ -132,11 +132,11 @@ export function MtoCurriculum() {
                         <div className={styles.visitBand}>
                           <span className={styles.visitCode}>{weekCode}</span>
                           <strong>{item.label}</strong>
-                          <span className={styles.visitIcon} aria-hidden="true">
+                          <span className={styles.visitMark} aria-hidden="true">
                             {partIndex === 1 ? (
-                              <Landmark size={19} strokeWidth={1.9} />
+                              <Landmark size={18} strokeWidth={1.75} />
                             ) : (
-                              <Building2 size={19} strokeWidth={1.9} />
+                              <Building2 size={18} strokeWidth={1.75} />
                             )}
                           </span>
                         </div>
@@ -151,8 +151,8 @@ export function MtoCurriculum() {
                       <div className={styles.weekContent}>
                         <div className={styles.weekMain}>
                           <span className={styles.weekCode} aria-label={`${copy.weekLabel} ${item.week}`}>{weekCode}</span>
-                          <span className={styles.weekIcon} data-week={item.week} aria-hidden="true">
-                            <WeekBadgeIcon week={item.week} />
+                          <span className={styles.weekChip} data-week={item.week} aria-hidden="true">
+                            <WeekSemanticIcon week={item.week} />
                           </span>
                           <span className={styles.sessions}>{copy.sessionLabel} {item.sessions}</span>
                           <h3>

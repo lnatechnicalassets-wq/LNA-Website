@@ -69,6 +69,8 @@ export function CourseProgramGlance({
   const [visibleSection, setVisibleSection] = useState<SectionTarget>("overview");
   const [showStickyAction, setShowStickyAction] = useState(false);
   const [pageActionVisible, setPageActionVisible] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [selectedCard, setSelectedCard] = useState<number | null>(0);
   const cards: ProgramCard[] = [
     { ...copy.items.sessions, icon: Video },
     {
@@ -80,6 +82,15 @@ export function CourseProgramGlance({
     { ...copy.items.practice, icon: BriefcaseBusiness },
     { ...copy.items.career, icon: Target },
   ];
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(max-width: 599px)");
+    const sync = () => setCompact(media.matches);
+    sync();
+    media.addEventListener?.("change", sync);
+    return () => media.removeEventListener?.("change", sync);
+  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -216,20 +227,38 @@ export function CourseProgramGlance({
             <p className={styles.introduction}>{copy.introduction}</p>
           </div>
           <ul className={styles.cards}>
-            {cards.map(({ label, description, icon: Icon }, index) => (
-              <li key={label} className={styles.card} data-reveal-item>
-                <div className={styles.cardTop}>
-                  <span className={styles.cardIcon} aria-hidden="true">
-                    <Icon size={22} strokeWidth={1.9} />
-                  </span>
-                  <span className={styles.cardIndex} aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                </div>
-                <h3 className={styles.label}>{label}</h3>
-                <p className={styles.description}>{description}</p>
-              </li>
-            ))}
+            {cards.map(({ label, description, icon: Icon }, index) => {
+              const expanded = !compact || selectedCard === index;
+              return (
+                <li
+                  key={label}
+                  className={styles.card}
+                  data-reveal-item
+                  data-expanded={expanded}
+                >
+                  <button
+                    type="button"
+                    className={styles.cardHeaderButton}
+                    disabled={!compact}
+                    aria-expanded={expanded}
+                    onClick={() => setSelectedCard((current) => (current === index ? null : index))}
+                  >
+                    <div className={styles.cardTop}>
+                      <span className={styles.cardIcon} aria-hidden="true">
+                        <Icon size={22} strokeWidth={1.9} />
+                      </span>
+                      <span className={styles.cardIndex} aria-hidden="true">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <h3 className={styles.label}>{label}</h3>
+                  </button>
+                  <p className={styles.description} data-expanded={expanded}>
+                    {description}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         </section>
       </Reveal>
