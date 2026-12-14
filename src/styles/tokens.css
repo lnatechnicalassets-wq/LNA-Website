@@ -288,3 +288,31 @@
   --mto-journey-pink: #c51562;
   --mto-journey-canva: #007b95;
 }
+
+[data-testid="mto-assessment"] {
+  --mto-assessment-ink: #0b2445;
+  --mto-assessment-muted: #23405e;
+  --mto-assessment-pearl: #fcfaf7;
+  --mto-assessment-white: #ffffff;
+  --mto-assessment-teal: #008e9c;
+  --mto-assessment-teal-deep: #007f87;
+  --mto-assessment-gold: #e6b449;
+  --mto-assessment-gold-tint: #fff4de;
+  --mto-assessment-gold-deep: #af7100;
+  --mto-assessment-paper: #fffcf7;
+  --mto-assessment-paper-line: #dcc8aa;
+  --mto-assessment-certificate-text: #82745e;
+  --mto-assessment-line: #dde8ed;
+  --mto-assessment-blue: #1299ee;
+  --mto-assessment-blue-deep: #0077b9;
+  --mto-assessment-blue-tint: #eef8ff;
+  --mto-assessment-aqua: #12b7b2;
+  --mto-assessment-aqua-tint: #e8faf7;
+  --mto-assessment-mint: #5acbb3;
+  --mto-assessment-mint-deep: #008969;
+  --mto-assessment-mint-tint: #edf9f4;
+  --mto-assessment-progress-track: #e3e5e5;
+  --mto-assessment-locked: #292929;
+  --mto-assessment-locked-text: #ffffff;
+  --mto-assessment-warm: #fbefe0;
+}

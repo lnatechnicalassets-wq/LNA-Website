@@ -264,6 +264,12 @@ export function generateTokensCss(brand) {
       .map(([key, value]) => `  --mto-journey-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
       .join("\n")}\n}\n`;
   }
+  // Section 06 only: public illustrative demo, not learner-progress functionality.
+  if (colors.mtoAssessment) {
+    css += `\n[data-testid="mto-assessment"] {\n${Object.entries(colors.mtoAssessment)
+      .map(([key, value]) => `  --mto-assessment-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
   return css;
 }
 
