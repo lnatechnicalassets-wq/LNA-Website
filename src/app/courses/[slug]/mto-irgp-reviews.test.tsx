@@ -25,11 +25,12 @@ const verifiedIrgp: Review = {
 };
 
 describe("MTO IRGP review section", () => {
-  it("shows clearly labelled demo identities without duplicated marquee groups", () => {
+  it("renders 5 preview cards in a continuous marquee with company logos and no preview notice", () => {
     const { container } = render(<MtoIrgpReviews stories={[]} />);
-    expect(screen.getByText(/Preview content/)).toBeTruthy();
-    expect(screen.getAllByText("Demo learner 01")).toHaveLength(1);
-    expect(container.querySelectorAll('[inert][aria-hidden="true"]')).toHaveLength(0);
+    expect(screen.queryByText(/Preview content/)).toBeNull();
+    expect(screen.getAllByText("Tasnim Rahman").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByAltText("Grameenphone")).toBeTruthy();
+    expect(container.querySelectorAll('[inert][aria-hidden="true"]')).toHaveLength(1);
     expect(screen.getByRole("heading", { name: "The experience, in their words." })).toBeTruthy();
   });
 
