@@ -183,3 +183,47 @@
   --radius-xl: var(--radius-xl);
   --radius-2xl: var(--radius-2xl);
 }
+
+[data-testid="course-overview-hero"] {
+  --mto-hero-paper: #fef8f5;
+  --mto-hero-ink: #0c2435;
+  --mto-hero-teal: #007f8e;
+  --mto-hero-teal-deep: #005663;
+  --mto-hero-coral: #d92e40;
+  --mto-hero-muted: #50616c;
+  --mto-hero-stroke: #dcdfe0;
+  --mto-hero-glass: #81c8ca;
+  --mto-hero-glass-deep: #32939d;
+  --mto-hero-warm: #f9d8ce;
+  --mto-hero-white: #ffffff;
+  --mto-hero-green: #087e36;
+}
+
+[data-testid="course-sticky-nav"], #program-glance {
+  --mto-course-ink: #0c2939;
+  --mto-course-muted: #28485a;
+  --mto-course-teal: #007b8f;
+  --mto-course-pearl: #fcfaf7;
+  --mto-course-white: #ffffff;
+  --mto-course-stroke: #e6e8e7;
+  --mto-course-active: #c8e9e9;
+  --mto-course-aqua: #d9eeee;
+  --mto-course-gold-wash: #faf0dc;
+  --mto-course-underline: #eec267;
+  --mto-course-blue-tint: #eff7fb;
+  --mto-course-blue-edge: #cce4ef;
+  --mto-course-blue-accent: #007c96;
+  --mto-course-blue-glow: #00c2d6;
+  --mto-course-mint-tint: #eff9f5;
+  --mto-course-mint-edge: #cee9df;
+  --mto-course-mint-accent: #13785f;
+  --mto-course-mint-glow: #35d4b0;
+  --mto-course-gold-tint: #fcf7ed;
+  --mto-course-gold-edge: #f1e4c9;
+  --mto-course-gold-accent: #987035;
+  --mto-course-gold-glow: #edc66b;
+  --mto-course-lilac-tint: #f6f1fa;
+  --mto-course-lilac-edge: #e5d8ef;
+  --mto-course-lilac-accent: #7850a6;
+  --mto-course-lilac-glow: #b58be7;
+}

@@ -500,7 +500,7 @@ export function CourseDetailView({
 
   return (
     <div
-      className={`w-full text-[#172E35] min-h-screen ${isMto ? "bg-[#F7F6F2]" : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
+      className={`w-full text-[#172E35] min-h-screen ${isMto ? "bg-[#F7F6F2] pb-24 sm:pb-0" : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
     >
       <div className="max-w-7xl xl:max-w-340 mx-auto px-4 sm:px-6 lg:px-8">
         {/* ============================================================ */}
@@ -547,6 +547,7 @@ export function CourseDetailView({
                 : undefined
             }
             onMeetMentors={() => scrollToMtoSection("mentors")}
+            onViewCurriculum={() => scrollToMtoSection("curriculum")}
           />
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pb-2">

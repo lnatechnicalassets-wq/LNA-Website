@@ -16,6 +16,34 @@
     "badgeText": "DEMO BRANDING"
   },
   "colors": {
+    "mtoCourse": {
+      "ink": "#0c2939",
+      "muted": "#28485a",
+      "teal": "#007b8f",
+      "pearl": "#fcfaf7",
+      "white": "#ffffff",
+      "stroke": "#e6e8e7",
+      "active": "#c8e9e9",
+      "aqua": "#d9eeee",
+      "goldWash": "#faf0dc",
+      "underline": "#eec267",
+      "blueTint": "#eff7fb",
+      "blueEdge": "#cce4ef",
+      "blueAccent": "#007c96",
+      "blueGlow": "#00c2d6",
+      "mintTint": "#eff9f5",
+      "mintEdge": "#cee9df",
+      "mintAccent": "#13785f",
+      "mintGlow": "#35d4b0",
+      "goldTint": "#fcf7ed",
+      "goldEdge": "#f1e4c9",
+      "goldAccent": "#987035",
+      "goldGlow": "#edc66b",
+      "lilacTint": "#f6f1fa",
+      "lilacEdge": "#e5d8ef",
+      "lilacAccent": "#7850a6",
+      "lilacGlow": "#b58be7"
+    },
     "primary": {
       "50": "#f0f7f8",
       "100": "#d9edef",
@@ -90,6 +118,20 @@
         "text": "#075985",
         "solid": "#0284c7"
       }
+    },
+    "mtoHero": {
+      "paper": "#fef8f5",
+      "ink": "#0c2435",
+      "teal": "#007f8e",
+      "tealDeep": "#005663",
+      "coral": "#d92e40",
+      "muted": "#50616c",
+      "stroke": "#dcdfe0",
+      "glass": "#81c8ca",
+      "glassDeep": "#32939d",
+      "warm": "#f9d8ce",
+      "white": "#ffffff",
+      "green": "#087e36"
     }
   },
   "typography": {

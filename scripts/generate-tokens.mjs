@@ -223,6 +223,26 @@ export function generateTokensCss(brand) {
 }
 `;
 
+  // Reference-derived tokens are scoped to the MTO hero, not the global brand.
+  if (colors.mtoHero) {
+    css += `\n[data-testid="course-overview-hero"] {\n${Object.entries(colors.mtoHero)
+      .map(
+        ([key, value]) =>
+          `  --mto-hero-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`
+      )
+      .join("\n")}\n}\n`;
+  }
+  // Course navigation and Glance only: never override the approved hero palette.
+  if (colors.mtoCourse) {
+    css += `\n[data-testid="course-sticky-nav"], #program-glance {\n${Object.entries(
+      colors.mtoCourse
+    )
+      .map(
+        ([key, value]) =>
+          `  --mto-course-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`
+      )
+      .join("\n")}\n}\n`;
+  }
   return css;
 }
 

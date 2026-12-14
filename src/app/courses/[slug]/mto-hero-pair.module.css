@@ -1,0 +1,199 @@
+/* Arrangement-only refinement: hero palette, background, copy and actions remain in
+   mto-hero-art.module.css. Each portrait and its label belong to an independent cell. */
+.faculty {
+  min-width: 0;
+}
+.stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 22px;
+  width: 100%;
+  min-width: 0;
+}
+.mentor {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+/* Right is higher. Margin participates in layout, so controls follow the lower card. */
+.mentor[data-position="0"] {
+  margin-top: 36px;
+}
+.backplate {
+  position: absolute;
+  z-index: 0;
+  left: 12%;
+  top: 10%;
+  width: 78%;
+  height: 70%;
+  border-radius: 30px 12px 32px 14px;
+  transform: skewY(-10deg) rotate(4deg);
+  background: linear-gradient(150deg, var(--mto-hero-glass), var(--mto-hero-glass-deep));
+  opacity: 0.8;
+  pointer-events: none;
+}
+.photo {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 0.78;
+  overflow: hidden;
+}
+.identity {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  margin-top: -44px;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in srgb, var(--mto-hero-ink) 7%, transparent);
+  border-left: 4px solid var(--mto-hero-teal);
+  border-radius: 13px;
+  background: var(--mto-hero-white);
+  box-shadow: 0 12px 20px color-mix(in srgb, var(--mto-hero-ink) 11%, transparent);
+}
+.mentorLabel {
+  display: block;
+  color: var(--mto-hero-muted);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.identity h2 {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+}
+.role {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.employer {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--mto-hero-stroke);
+}
+.employer img {
+  width: auto !important;
+  height: auto !important;
+  max-width: 40px !important;
+  max-height: 30px !important;
+  min-width: 0;
+  object-fit: contain;
+}
+.employer span {
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.faculty .controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  width: 100%;
+  margin-top: 18px;
+}
+.controls > div {
+  flex: 0 0 auto;
+}
+.controls .directory {
+  flex: 0 1 auto;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.3;
+}
+.faculty[data-count="1"] .stage {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 330px;
+  margin-inline: auto;
+}
+.faculty[data-count="1"] .mentor {
+  margin-top: 0;
+}
+@media (min-width: 1024px) and (max-width: 1150px) {
+  .stage {
+    gap: 16px;
+  }
+  .identity {
+    padding: 11px;
+  }
+  .identity h2 {
+    font-size: 16px;
+  }
+  .role {
+    font-size: 11px;
+  }
+}
+@media (max-width: 599px) {
+  .stage {
+    gap: 12px;
+  }
+  .mentor[data-position="0"] {
+    margin-top: 20px;
+  }
+  .backplate {
+    top: 8%;
+    border-radius: 23px 9px 24px 10px;
+  }
+  .photo {
+    aspect-ratio: 0.76;
+  }
+  .identity {
+    margin-top: -26px;
+    padding: 9px;
+    border-left-width: 3px;
+    border-radius: 10px;
+  }
+  .mentorLabel {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+  .identity h2 {
+    font-size: 13px;
+    margin-top: 3px;
+    line-height: 1.2;
+  }
+  .role {
+    display: none;
+  }
+  .employer {
+    gap: 5px;
+    margin-top: 6px;
+    padding-top: 5px;
+  }
+  .employer img {
+    max-width: 23px !important;
+    max-height: 23px !important;
+  }
+  .employer span {
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  .faculty .controls {
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .controls .directory {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .controls .directory svg {
+    flex: 0 0 auto;
+  }
+}
