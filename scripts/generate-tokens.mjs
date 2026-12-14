@@ -252,6 +252,12 @@ export function generateTokensCss(brand) {
       )
       .join("\n")}\n}\n`;
   }
+  // Section 04 only: keep all previously approved section/global colors unchanged.
+  if (colors.mtoCurriculum) {
+    css += `\n[data-testid="mto-curriculum"] {\n${Object.entries(colors.mtoCurriculum)
+      .map(([key, value]) => `  --mto-curriculum-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
   return css;
 }
 

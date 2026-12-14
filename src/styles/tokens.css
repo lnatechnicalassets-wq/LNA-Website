@@ -245,3 +245,23 @@
   --mto-mentors-warm: #fbeddc;
   --mto-mentors-line: #d8dfe2;
 }
+
+[data-testid="mto-curriculum"] {
+  --mto-curriculum-ink: #09203c;
+  --mto-curriculum-muted: #203d59;
+  --mto-curriculum-pearl: #fcfaf7;
+  --mto-curriculum-white: #ffffff;
+  --mto-curriculum-teal: #008ba3;
+  --mto-curriculum-teal-dark: #007e95;
+  --mto-curriculum-aqua: #ddf6f7;
+  --mto-curriculum-aqua-deep: #b5eef0;
+  --mto-curriculum-gold: #d4971d;
+  --mto-curriculum-gold-wash: #fff5df;
+  --mto-curriculum-gold-deep: #fbe7ba;
+  --mto-curriculum-underline: #f2c956;
+  --mto-curriculum-line: #dce3e8;
+  --mto-curriculum-navy: #1e4c72;
+  --mto-curriculum-navy-deep: #173e60;
+  --mto-curriculum-visit: #0098a9;
+  --mto-curriculum-visit-deep: #007e92;
+}
