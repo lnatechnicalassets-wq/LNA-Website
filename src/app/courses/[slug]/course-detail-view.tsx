@@ -502,9 +502,7 @@ export function CourseDetailView({
     <div
       className={`w-full text-[#172E35] min-h-screen ${isMto ? "bg-[#F7F6F2]" : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
     >
-      <div
-        className={isMto ? "lna-home-rail" : "max-w-7xl xl:max-w-340 mx-auto px-4 sm:px-6 lg:px-8"}
-      >
+      <div className="max-w-7xl xl:max-w-340 mx-auto px-4 sm:px-6 lg:px-8">
         {/* ============================================================ */}
         {/* 1. COMPACT COURSE INTRODUCTION (Title, Subtitle, CTA)         */}
         {/* ============================================================ */}

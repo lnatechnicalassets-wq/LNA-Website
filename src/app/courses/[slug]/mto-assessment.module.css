@@ -6,9 +6,8 @@
   --warm: #fff;
   --brass: #c1a06b;
   position: relative;
-  left: 50%;
-  width: min(var(--lna-home-rail-max, 148rem), calc(100vw - 64px));
-  max-width: none;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
   margin-block: 64px 104px;
   padding: clamp(32px, 2.8vw, 64px);
@@ -20,7 +19,6 @@
   font-family: "LNA Manrope", sans-serif;
   scroll-margin-top: 160px;
   box-shadow: 0 12px 28px rgba(16, 36, 60, 0.07);
-  transform: translateX(-50%);
 }
 
 .intro { min-width: 0; }
@@ -272,11 +270,8 @@
 
 @media (max-width: 700px) {
   .section {
-    left: auto;
-    width: 100%;
     margin-block: 32px 64px;
     padding: 24px 20px 32px;
-    transform: none;
   }
   .intro h2 { font-size: clamp(36px, 8.8vw, 52px); }
   .introduction { font-size: 16px; }

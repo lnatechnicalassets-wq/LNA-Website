@@ -2,11 +2,10 @@
   --faq-navy: #102b40;
   --faq-teal: #087b88;
   position: relative;
-  left: 50%;
   display: grid;
   grid-template-columns: minmax(0, 0.35fr) minmax(0, 0.65fr);
   gap: clamp(48px, 5vw, 100px);
-  width: min(var(--lna-home-rail-max, 148rem), calc(100vw - 64px));
+  width: 100%;
   margin-block: 64px 28px;
   padding: clamp(32px, 3vw, 64px);
   border: 1px solid var(--border-subtle);
@@ -17,7 +16,6 @@
   color: var(--faq-navy);
   font-family: "LNA Manrope", sans-serif;
   scroll-margin-top: 160px;
-  transform: translateX(-50%);
 }
 .intro { display: flex; flex-direction: column; justify-content: space-between; gap: 64px; min-width: 0; }
 .eyebrow {
@@ -104,7 +102,7 @@
   .intro { gap: 18px; }
 }
 @media (max-width: 600px) {
-  .section { width: calc(100vw - 24px); margin-block: 40px 24px; padding: 24px; }
+  .section { margin-block: 40px 24px; padding: 24px; }
   .intro h2 { font-size: 36px; }
   .question { grid-template-columns: 46px minmax(0, 1fr) 24px; gap: 12px; min-height: 80px; padding: 18px 0; }
   .number { padding-right: 8px; font-size: 24px; }

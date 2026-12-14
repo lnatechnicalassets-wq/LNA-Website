@@ -124,6 +124,12 @@ describe("CourseDetailPage", () => {
     });
     render(Component);
 
+    // MTO and IRGP use the same centered, max-width course content rail.
+    const courseRail = screen.getByTestId("course-overview-hero").parentElement;
+    expect(courseRail?.className).toContain("max-w-7xl");
+    expect(courseRail?.className).toContain("xl:max-w-340");
+    expect(courseRail?.className).not.toContain("lna-home-rail");
+
     expect(
       screen.getByRole("heading", {
         level: 1,
