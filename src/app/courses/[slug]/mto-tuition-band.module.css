@@ -12,10 +12,10 @@
   font-weight: 700;
   font-display: swap;
 }
-.section { position: relative; isolation: isolate; container-type: inline-size; min-width: 0; margin-block: 48px 64px; padding: 64px clamp(20px, 3vw, 40px) 72px; color: var(--mto-tuition-ink); background: var(--mto-tuition-pearl); font-family: "LNA MTO Tuition", sans-serif; scroll-margin-top: 160px; }
-.backdrop { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
-.backdrop::before { position: absolute; top: -380px; right: -7%; width: 80%; height: 570px; border: 75px solid color-mix(in srgb, var(--mto-tuition-glass) 60%, transparent); border-radius: 50%; content: ""; transform: rotate(-27deg); }
-.backdrop::after { position: absolute; bottom: -240px; left: -18%; width: 130%; height: 280px; border-radius: 50%; background: linear-gradient(115deg, var(--mto-tuition-warm), transparent 60%); content: ""; }
+.section { position: relative; isolation: isolate; container-type: inline-size; min-width: 0; margin-block: 0; padding: clamp(64px, 6vw, 88px) clamp(20px, 3vw, 40px); color: var(--mto-tuition-ink); background: transparent; font-family: "LNA MTO Tuition", sans-serif; scroll-margin-top: 160px; }
+.backdrop { position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); overflow: hidden; background: #ffffff; pointer-events: none; }
+.backdrop::before { position: absolute; inset: 0; background: radial-gradient(ellipse 46% 52% at 10% 88%, rgba(246, 192, 92, 0.09), transparent 65%); content: ""; }
+.backdrop::after { display: none; }
 .intro { padding-inline: 14px; }
 .eyebrow { display: flex; flex-direction: column; gap: 14px; margin: 0; color: var(--mto-tuition-muted); font-size: clamp(13px, 1.8cqw, 23px); font-weight: 700; line-height: 1.35; letter-spacing: 0.07em; text-transform: uppercase; }
 .eyebrow::before { width: 88px; height: 8px; border-radius: 8px; background: var(--mto-tuition-teal); content: ""; }
@@ -23,7 +23,7 @@
 .intro h2 em { position: relative; display: inline-block; color: var(--mto-tuition-teal); font-family: Georgia, serif; font-style: italic; font-weight: 700; }
 .intro h2 em::after { position: absolute; right: 3%; bottom: -9px; left: 6%; height: 9px; border-top: 4px solid var(--mto-tuition-gold); border-radius: 50%; content: ""; }
 .introduction { margin: 18px 0 0; color: var(--mto-tuition-muted); font-size: clamp(17px, 1.95cqw, 25px); line-height: 1.4; }
-.availability { display: flex; align-items: flex-start; gap: 20px; min-width: 0; margin-top: 30px; padding: 18px 20px; border: 1px solid var(--mto-tuition-gold-line); border-radius: 23px; background: color-mix(in srgb, var(--mto-tuition-white) 80%, transparent); box-shadow: 0 10px 20px color-mix(in srgb, var(--mto-tuition-gold) 6%, transparent); }
+.availability { display: flex; align-items: flex-start; gap: 20px; min-width: 0; margin-top: 30px; padding: 18px 20px; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 23px; background: #ffffff; box-shadow: 0 6px 16px rgba(16, 36, 60, 0.08), 0 1px 3px rgba(16, 36, 60, 0.04); }
 .availabilityIcon { display: grid; flex: 0 0 54px; width: 54px; height: 54px; place-items: center; border-radius: 50%; background: var(--mto-tuition-gold-tint); color: var(--mto-tuition-gold-deep); }
 .availabilityContent { flex: 1 1 auto; min-width: 0; }
 .availabilityHeading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 22px; }
@@ -33,13 +33,10 @@
 .occupancyTrack > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(var(--mto-tuition-gold), color-mix(in srgb, var(--mto-tuition-gold) 82%, var(--mto-tuition-gold-deep))); }
 .availabilityNote { margin: 6px 0 0; color: var(--mto-tuition-muted); font-size: 11px; line-height: 1.35; }
 .panels { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); align-items: stretch; gap: 4px; margin-top: 27px; perspective: 1100px; }
-.feePanel { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 32px 40px; overflow: hidden; border: 2px solid var(--mto-tuition-white); border-radius: 28px; background: linear-gradient(145deg, var(--mto-tuition-teal), var(--mto-tuition-teal-deep) 76%); box-shadow: 0 8px 15px color-mix(in srgb, var(--mto-tuition-shadow) 10%, transparent); color: var(--mto-tuition-white); transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateZ(0); transform-style: preserve-3d; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease; will-change: transform; }
-.feePanel:hover { box-shadow: 0 18px 34px -8px color-mix(in srgb, var(--mto-tuition-shadow) 22%, transparent); }
-.feeGlare { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.16), transparent 56%); transition: opacity 220ms ease; }
-.feePanel:hover .feeGlare { opacity: 1; }
+.feePanel { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 32px 40px; overflow: hidden; border: 2px solid var(--mto-tuition-white); border-radius: 28px; background: linear-gradient(145deg, var(--mto-tuition-teal), var(--mto-tuition-teal-deep) 76%); box-shadow: 0 18px 36px -10px rgba(8, 124, 153, 0.34); color: var(--mto-tuition-white); transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateZ(0); transform-style: preserve-3d; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease; will-change: transform; }
+.feePanel:hover { box-shadow: 0 24px 44px -10px rgba(8, 124, 153, 0.42); }
 @media (prefers-reduced-motion: reduce) {
   .feePanel { transform: none; transition: none; will-change: auto; }
-  .feeGlare { display: none; }
 }
 .feePanel::before { position: absolute; z-index: -1; top: -28%; right: -36%; width: 60%; height: 70%; border-radius: 50%; background: color-mix(in srgb, var(--mto-tuition-teal-light) 45%, transparent); content: ""; }
 .feePanel::after { position: absolute; z-index: -1; right: -28%; bottom: -85%; width: 70%; height: 130%; border-radius: 50%; background: color-mix(in srgb, var(--mto-tuition-teal-light) 55%, transparent); content: ""; transform: rotate(-25deg); }
@@ -52,7 +49,7 @@
 .savings { display: inline-flex; align-self: flex-start; align-items: center; gap: 10px; max-width: 100%; margin: 18px 0 0; padding: 10px 18px; border-radius: 12px; background: #f6c953; color: #10243c; font-size: clamp(15px, 1.7cqw, 20px); font-weight: 700; line-height: 1.3; letter-spacing: -0.02em; }
 .savings svg { flex: 0 0 22px; }
 .pricingNote { margin: 12px 0 0; color: var(--mto-tuition-white); font-size: 15px; line-height: 1.4; }
-.termsPanel { position: relative; isolation: isolate; min-width: 0; padding: 24px 34px; overflow: hidden; border-radius: 28px; background: linear-gradient(130deg, var(--mto-tuition-white), var(--mto-tuition-warm)); box-shadow: 0 6px 12px color-mix(in srgb, var(--mto-tuition-shadow) 8%, transparent); }
+.termsPanel { position: relative; isolation: isolate; min-width: 0; padding: 24px 34px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 28px; background: linear-gradient(130deg, var(--mto-tuition-white), var(--mto-tuition-warm)); box-shadow: 0 6px 16px rgba(16, 36, 60, 0.08), 0 1px 3px rgba(16, 36, 60, 0.04); }
 .termsPanel::before { position: absolute; z-index: -1; top: -80px; right: -65px; width: 150px; height: 150px; border-radius: 50%; background: var(--mto-tuition-glass); opacity: 0.7; content: ""; }
 .termsPanel h3 { margin: 0; color: var(--mto-tuition-ink); font-size: clamp(24px, 2.7cqw, 33px); font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; text-transform: capitalize; }
 .batchMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 8px; color: var(--mto-tuition-muted); font-size: 12px; line-height: 1.35; }
@@ -68,7 +65,7 @@
 .termsPanel dl > .seatsDetail { display: flex; justify-content: space-between; min-height: 0; gap: 12px; padding-block: 8px; }
 .seatsDetail dt { display: block; color: var(--mto-tuition-muted); font-size: 13px; }
 .seatsDetail dd { font-size: 14px; }
-.includesPanel { display: grid; grid-template-columns: minmax(170px, 0.8fr) minmax(0, 3fr); align-items: stretch; gap: 24px; margin-top: 16px; padding: 20px 24px; border: 1px solid #d5e5e2; border-radius: 24px; background: #ffffff; box-shadow: 0 6px 14px color-mix(in srgb, var(--mto-tuition-shadow) 7%, transparent); }
+.includesPanel { display: grid; grid-template-columns: minmax(170px, 0.8fr) minmax(0, 3fr); align-items: stretch; gap: 24px; margin-top: 16px; padding: 20px 24px; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 24px; background: #ffffff; box-shadow: 0 6px 16px rgba(16, 36, 60, 0.08), 0 1px 3px rgba(16, 36, 60, 0.04); }
 .includesPanel h3 { display: flex; align-items: center; margin: 0; font-size: clamp(22px, 2.2cqw, 28px); font-weight: 700; line-height: 1.15; letter-spacing: -0.035em; }
 .includesToggle { display: flex; width: 100%; align-items: center; gap: 16px; padding: 0; border: 0; background: transparent; color: var(--mto-tuition-ink); font: inherit; text-align: left; letter-spacing: inherit; }
 .includesToggle:disabled { opacity: 1; cursor: default; }
@@ -81,9 +78,11 @@
 .inclusionBadge[data-tone="2"] { background: #0f6b3d; }
 .inclusionBadge[data-tone="3"] { background: #10243c; }
 .actionArea { display: flex; justify-content: center; margin-top: 24px; }
-.actionPanel { display: inline-flex; align-items: center; justify-content: center; gap: 22px; min-height: 70px; min-width: min(480px, 100%); max-width: 100%; padding: 16px 34px; border: 2px solid var(--mto-tuition-white); border-radius: 999px; background: linear-gradient(145deg, var(--mto-tuition-teal-light), var(--mto-tuition-teal-deep)); box-shadow: 0 10px 20px color-mix(in srgb, var(--mto-tuition-shadow) 15%, transparent); color: var(--mto-tuition-white); font-size: clamp(24px, 2.55cqw, 33px); font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; text-align: center; text-decoration: none; }
-.actionPanel svg { flex: 0 0 30px; }
-.actionPanel:hover { background: var(--mto-tuition-teal-deep); }
+.actionPanel { display: inline-flex; align-items: center; justify-content: center; gap: 22px; min-height: 70px; min-width: min(480px, 100%); max-width: 100%; padding: 16px 34px; border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 999px; background: linear-gradient(135deg, #0a93af 0%, #076c84 55%, #0a3c58 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 12px 24px -6px color-mix(in srgb, var(--mto-tuition-shadow) 22%, transparent); color: var(--mto-tuition-white); font-size: clamp(24px, 2.55cqw, 33px); font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; text-align: center; text-decoration: none; transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, filter 200ms ease; }
+.actionPanel svg { flex: 0 0 30px; transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.actionPanel:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 32px -8px color-mix(in srgb, var(--mto-tuition-shadow) 28%, transparent); }
+.actionPanel:hover svg { transform: translateX(4px); }
+.actionPanel:active { transform: scale(0.985); }
 .actionPanel:focus-visible, .includesToggle:focus-visible { outline: 3px solid var(--mto-tuition-teal-deep); outline-offset: 4px; }
 .closedPanel { display: flex; flex-direction: column; gap: 8px; max-width: 700px; width: 100%; padding: 20px 24px; border-radius: 20px; background: var(--mto-tuition-glass); color: var(--mto-tuition-ink); text-align: center; }
 .closedPanel strong { font-size: 23px; font-weight: 700; line-height: 1.2; }
@@ -160,33 +159,68 @@
 
 /* Seats remaining bar placed directly above Program includes. */
 .seatsBar {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: auto minmax(80px, 1fr) auto;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
   min-width: 0;
-  min-height: 52px;
+  min-height: 58px;
   margin-top: 20px;
-  padding: 12px 20px;
-  border: 1px solid var(--mto-tuition-gold-line);
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--mto-tuition-gold) 10%, transparent);
+  padding: 14px 22px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 18px;
+  background: linear-gradient(118deg, #06738c 0%, #0989a6 50%, #0f5680 100%);
+  box-shadow: 0 14px 30px -10px rgba(8, 124, 153, 0.42), 0 4px 12px -4px rgba(15, 86, 128, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-.seatsLeftLabel { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--mto-tuition-gold-deep); font-size: 16px; font-weight: 700; line-height: 1.25; }
-.seatsDot { flex: 0 0 8px; width: 8px; height: 8px; margin-inline: 2px; border-radius: 50%; background: #efb21e; box-shadow: 0 0 0 6px var(--mto-tuition-gold-tint); }
-.seatsTrack { height: 9px; min-width: 0; overflow: hidden; border-radius: 999px; background: var(--mto-tuition-occupancy-track); }
-.seatsTrack > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f3ba29, #e59e0d); }
-.seatsTakenMeta { min-width: 0; color: var(--mto-tuition-muted); font-size: 14px; font-weight: 400; line-height: 1.3; text-align: right; font-variant-numeric: tabular-nums; }
+.seatsBar::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(ellipse 46% 85% at 96% 10%, rgba(246, 201, 83, 0.28), transparent 64%);
+  pointer-events: none;
+  content: "";
+}
+.seatsLeftLabel { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: #ffffff; font-size: 16px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(6, 40, 56, 0.24); }
+.seatsBadge { display: grid; flex: 0 0 28px; width: 28px; height: 28px; place-items: center; border-radius: 9px; background: linear-gradient(135deg, #ffe08a 0%, #f6c953 55%, #d99b1e 100%); color: #0b253c; box-shadow: 0 4px 12px rgba(246, 201, 83, 0.4); }
+.seatsTrack { position: relative; height: 10px; min-width: 0; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 1px 2px rgba(6, 40, 56, 0.22); }
+.seatsTrack > span {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e5a928 0%, #f6c953 55%, #ffe69c 100%);
+  box-shadow: 0 0 12px rgba(246, 201, 83, 0.52);
+}
+.seatsTrack > span::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.6) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: seatOrganicShimmer 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  content: "";
+}
+@keyframes seatOrganicShimmer {
+  0% { transform: translateX(-120%); }
+  65%, 100% { transform: translateX(140%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seatsTrack > span::after { animation: none; display: none; }
+}
+.seatsTakenMeta { min-width: 0; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.92); font-size: 13px; font-weight: 600; line-height: 1.3; text-align: right; font-variant-numeric: tabular-nums; }
 .campaignAccessibleNote { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) {
-  .seatsBar { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; }
-  .seatsLeftLabel { font-size: 14px; gap: 8px; }
-  .seatsTakenMeta { grid-column: 2; grid-row: 1; font-size: 12px; }
-  .seatsTrack { grid-column: 1 / -1; grid-row: 2; height: 8px; }
+  .seatsBar { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; margin-top: 14px; padding: 14px 16px; border-radius: 16px; }
+  .seatsLeftLabel { font-size: 14.5px; gap: 9px; }
+  .seatsBadge { flex-basis: 26px; width: 26px; height: 26px; border-radius: 8px; }
+  .seatsTakenMeta { grid-column: 2; grid-row: 1; padding: 3px 9px; font-size: 11.5px; }
+  .seatsTrack { grid-column: 1 / -1; grid-row: 2; height: 9px; }
 }
 @media (max-width: 359px) {
-  .seatsBar { gap: 10px 8px; padding-inline: 12px; }
-  .seatsLeftLabel { font-size: 13px; }
-  .seatsTakenMeta { font-size: 11px; }
+  .seatsBar { gap: 10px 8px; padding-inline: 14px; }
+  .seatsLeftLabel { font-size: 13.5px; }
+  .seatsTakenMeta { font-size: 10.5px; }
 }
