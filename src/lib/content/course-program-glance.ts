@@ -1,38 +1,45 @@
 import { courseDetailHeroCopy } from "./course-detail-hero";
 
-/** MTO course detail copy. Dynamic roster counts are supplied by the page. */
+/** Approved MTO section copy; counts come from campaign facts and the current roster. */
 export const courseProgramGlanceCopy = {
+  navigationLabel: "On this course page",
+  feeLabel: "Program fee",
+  enrollmentUnavailable: "Enrollment unavailable",
+  navigation: {
+    overview: "Overview",
+    program: "At a glance",
+    mentors: "Mentors",
+    curriculum: "Curriculum",
+    "how-it-works": "How it works",
+    assessment: "Assessment",
+    stories: "Stories",
+    faq: "FAQ",
+    fee: "Fee",
+  },
   eyebrow: "Program at a glance",
   title: "Practice for the work ahead.",
-  introduction: "A focused path for graduates preparing for corporate roles.",
+  titleLead: "Practice for the",
+  titleAccent: "work ahead.",
+  introduction:
+    "A focused, practical program to build the skills, confidence and evidence for corporate roles.",
   items: {
     sessions: {
-      label: "Sessions",
-      value: courseDetailHeroCopy.sessions.value,
-      subtitle: "live sessions",
-      note: "90 minutes each",
-      description: "Learn in focused sessions with time to practise each topic.",
+      label: "Guided sessions",
+      description: `${courseDetailHeroCopy.sessions.value} focused, 90-minute sessions with practical learning and feedback.`,
     },
     mentors: {
-      label: "Industry mentors",
-      subtitle: "industry mentors",
-      note: "Real-world perspective",
-      description: "Hear from mentors working across industry roles.",
-      pending: "Mentors to be announced",
+      label: "Industry insight",
+      description: (count: number) =>
+        `Learn from ${count} working ${count === 1 ? "professional" : "professionals"} across relevant roles and sectors.`,
+      pending: "Industry mentors to be announced.",
     },
     practice: {
-      label: "Practical learning",
-      value: "Casework",
-      subtitle: "learn by doing",
-      note: "Practise, present, refine",
-      description: "Work through role plays, group cases and presentations.",
+      label: "Applied casework",
+      description: "Work through role plays, group cases and real workplace scenarios.",
     },
     career: {
-      label: "Career readiness",
-      value: "Ready",
-      subtitle: "for what comes next",
-      note: "Prepare with evidence",
-      description: "Build CV and interview evidence, then use feedback to improve.",
+      label: "Career evidence",
+      description: "Build a stronger CV, practise interviews and use feedback to improve.",
     },
   },
 } as const;

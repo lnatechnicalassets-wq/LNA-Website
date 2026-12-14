@@ -183,3 +183,198 @@
   --radius-xl: var(--radius-xl);
   --radius-2xl: var(--radius-2xl);
 }
+
+[data-testid="course-overview-hero"] {
+  --mto-hero-paper: #fef8f5;
+  --mto-hero-ink: #0c2435;
+  --mto-hero-teal: #007f8e;
+  --mto-hero-teal-deep: #005663;
+  --mto-hero-coral: #d92e40;
+  --mto-hero-muted: #50616c;
+  --mto-hero-stroke: #dcdfe0;
+  --mto-hero-glass: #81c8ca;
+  --mto-hero-glass-deep: #32939d;
+  --mto-hero-warm: #f9d8ce;
+  --mto-hero-white: #ffffff;
+  --mto-hero-green: #087e36;
+}
+
+[data-testid="course-sticky-nav"], #program-glance {
+  --mto-course-ink: #0c2939;
+  --mto-course-muted: #28485a;
+  --mto-course-teal: #007b8f;
+  --mto-course-pearl: #fcfaf7;
+  --mto-course-white: #ffffff;
+  --mto-course-stroke: #e6e8e7;
+  --mto-course-active: #c8e9e9;
+  --mto-course-aqua: #d9eeee;
+  --mto-course-gold-wash: #faf0dc;
+  --mto-course-underline: #eec267;
+  --mto-course-blue-tint: #eff7fb;
+  --mto-course-blue-edge: #cce4ef;
+  --mto-course-blue-accent: #007c96;
+  --mto-course-blue-glow: #00c2d6;
+  --mto-course-mint-tint: #eff9f5;
+  --mto-course-mint-edge: #cee9df;
+  --mto-course-mint-accent: #13785f;
+  --mto-course-mint-glow: #35d4b0;
+  --mto-course-gold-tint: #fcf7ed;
+  --mto-course-gold-edge: #f1e4c9;
+  --mto-course-gold-accent: #987035;
+  --mto-course-gold-glow: #edc66b;
+  --mto-course-lilac-tint: #f6f1fa;
+  --mto-course-lilac-edge: #e5d8ef;
+  --mto-course-lilac-accent: #7850a6;
+  --mto-course-lilac-glow: #b58be7;
+}
+
+[data-testid="course-mentor-showcase"] {
+  --mto-mentors-ink: #092b45;
+  --mto-mentors-muted: #49647d;
+  --mto-mentors-teal: #008da5;
+  --mto-mentors-bar: #009792;
+  --mto-mentors-label: #007b7e;
+  --mto-mentors-pearl: #fcfaf7;
+  --mto-mentors-white: #ffffff;
+  --mto-mentors-aqua: #b9e9ed;
+  --mto-mentors-turquoise: #57b0bd;
+  --mto-mentors-blue: #286d8b;
+  --mto-mentors-navy: #173e60;
+  --mto-mentors-gold: #f8ca62;
+  --mto-mentors-gold-light: #fff0c5;
+  --mto-mentors-warm: #fbeddc;
+  --mto-mentors-line: #d8dfe2;
+}
+
+[data-testid="mto-curriculum"] {
+  --mto-curriculum-ink: #09203c;
+  --mto-curriculum-muted: #203d59;
+  --mto-curriculum-pearl: #fcfaf7;
+  --mto-curriculum-white: #ffffff;
+  --mto-curriculum-teal: #008ba3;
+  --mto-curriculum-teal-dark: #007e95;
+  --mto-curriculum-aqua: #ddf6f7;
+  --mto-curriculum-aqua-deep: #b5eef0;
+  --mto-curriculum-gold: #d4971d;
+  --mto-curriculum-gold-wash: #fff5df;
+  --mto-curriculum-gold-deep: #fbe7ba;
+  --mto-curriculum-underline: #f2c956;
+  --mto-curriculum-line: #dce3e8;
+  --mto-curriculum-navy: #1e4c72;
+  --mto-curriculum-navy-deep: #173e60;
+  --mto-curriculum-visit: #0098a9;
+  --mto-curriculum-visit-deep: #007e92;
+}
+
+[data-testid="mto-how-it-works"] {
+  --mto-journey-ink: #15243e;
+  --mto-journey-muted: #536480;
+  --mto-journey-teal: #168d98;
+  --mto-journey-pearl: #fcfaf8;
+  --mto-journey-white: #ffffff;
+  --mto-journey-line: #dde3eb;
+  --mto-journey-gold: #f3c661;
+  --mto-journey-blue: #0078bc;
+  --mto-journey-blue-tint: #eef6ff;
+  --mto-journey-blue-deep: #cfe5fa;
+  --mto-journey-green: #00855b;
+  --mto-journey-green-tint: #eef8f3;
+  --mto-journey-green-deep: #d3eee2;
+  --mto-journey-orange: #b75b00;
+  --mto-journey-orange-tint: #fff6e9;
+  --mto-journey-orange-deep: #f9e5c5;
+  --mto-journey-warm: #fbefdf;
+  --mto-journey-aqua: #e4f2f5;
+  --mto-journey-pink: #c51562;
+  --mto-journey-canva: #007b95;
+}
+
+[data-testid="mto-assessment"] {
+  --mto-assessment-ink: #0b2445;
+  --mto-assessment-muted: #23405e;
+  --mto-assessment-pearl: #fcfaf7;
+  --mto-assessment-white: #ffffff;
+  --mto-assessment-teal: #008e9c;
+  --mto-assessment-teal-deep: #007f87;
+  --mto-assessment-gold: #e6b449;
+  --mto-assessment-gold-tint: #fff4de;
+  --mto-assessment-gold-deep: #af7100;
+  --mto-assessment-paper: #fffcf7;
+  --mto-assessment-paper-line: #dcc8aa;
+  --mto-assessment-certificate-text: #82745e;
+  --mto-assessment-line: #dde8ed;
+  --mto-assessment-blue: #1299ee;
+  --mto-assessment-blue-deep: #0077b9;
+  --mto-assessment-blue-tint: #eef8ff;
+  --mto-assessment-aqua: #12b7b2;
+  --mto-assessment-aqua-tint: #e8faf7;
+  --mto-assessment-mint: #5acbb3;
+  --mto-assessment-mint-deep: #008969;
+  --mto-assessment-mint-tint: #edf9f4;
+  --mto-assessment-progress-track: #e3e5e5;
+  --mto-assessment-locked: #292929;
+  --mto-assessment-locked-text: #ffffff;
+  --mto-assessment-warm: #fbefe0;
+}
+
+[data-testid="mto-irgp-reviews"] {
+  --mto-reviews-ink: #102742;
+  --mto-reviews-muted: #365a75;
+  --mto-reviews-teal: #009398;
+  --mto-reviews-teal-deep: #007e86;
+  --mto-reviews-pearl: #fcfaf7;
+  --mto-reviews-white: #ffffff;
+  --mto-reviews-gold: #f4ca65;
+  --mto-reviews-line: #e5e0dd;
+  --mto-reviews-aqua: #edf8f6;
+  --mto-reviews-blue: #eaf4fd;
+  --mto-reviews-warm: #fff6e6;
+  --mto-reviews-glass: #c7eaf3;
+  --mto-reviews-pink: #fdf0f1;
+  --mto-reviews-pink-deep: #f9dfe2;
+  --mto-reviews-red: #d83b50;
+  --mto-reviews-shadow: #23455a;
+}
+
+[data-testid="mto-faq"] {
+  --mto-faq-ink: #0b253f;
+  --mto-faq-muted: #3e5770;
+  --mto-faq-teal: #008d87;
+  --mto-faq-teal-deep: #00796f;
+  --mto-faq-pearl: #fcf9f6;
+  --mto-faq-white: #ffffff;
+  --mto-faq-aqua: #edf7f3;
+  --mto-faq-aqua-deep: #d2eee6;
+  --mto-faq-line: #e3dfdc;
+  --mto-faq-gold: #f2ca61;
+  --mto-faq-warm: #fff4e0;
+  --mto-faq-blue: #006ecf;
+  --mto-faq-blue-tint: #eaf4ff;
+  --mto-faq-green: #079a29;
+  --mto-faq-green-tint: #edf9ef;
+  --mto-faq-brown: #805500;
+  --mto-faq-symbol: #f3f0e9;
+  --mto-faq-shadow: #28445a;
+}
+
+[data-testid="mto-tuition"] {
+  --mto-tuition-ink: #0b2542;
+  --mto-tuition-muted: #435d74;
+  --mto-tuition-pearl: #fcfaf7;
+  --mto-tuition-white: #ffffff;
+  --mto-tuition-teal: #008e89;
+  --mto-tuition-teal-deep: #00576a;
+  --mto-tuition-teal-light: #00a29a;
+  --mto-tuition-glass: #e4f4ed;
+  --mto-tuition-gold: #f6c953;
+  --mto-tuition-gold-deep: #8c5600;
+  --mto-tuition-gold-tint: #fff4db;
+  --mto-tuition-gold-line: #efd399;
+  --mto-tuition-line: #e3ded9;
+  --mto-tuition-warm: #faf5ee;
+  --mto-tuition-saving: #087b28;
+  --mto-tuition-saving-tint: #edfff2;
+  --mto-tuition-occupancy-track: #ebe7e2;
+  --mto-tuition-shadow: #23455b;
+  --mto-tuition-closed: #3d5b6b;
+}

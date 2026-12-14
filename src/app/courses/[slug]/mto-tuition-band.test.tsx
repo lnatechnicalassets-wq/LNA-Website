@@ -36,4 +36,28 @@ describe("MTO tuition band", () => {
     expect(screen.queryByRole("link", { name: /Confirm your seat/ })).toBeNull();
     expect(screen.getByText("Enrollment Closed")).toBeTruthy();
   });
+
+  it("retains integer-poisha savings and real remaining seats with one compact projection row", () => {
+    render(<MtoTuitionBand {...base} hasDiscount originalFee="BDT 12,500" baseFeePoisha={1250000} payablePoisha={750000} occupiedSeats={10} capacity={100} />);
+    expect(screen.getByText("Save BDT 5,000 (40% off)")).toBeTruthy();
+    expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.queryByText("10 seats filled or held")).toBeNull();
+    expect(screen.getAllByTestId("mto-campaign-projection")).toHaveLength(1);
+    expect(screen.queryByText(/confirmed registrations/i)).toBeNull();
+  });
+
+  it("does not invent occupancy or a percentage for missing capacity and fractional discounts", () => {
+    render(<MtoTuitionBand {...base} hasCapacity={false} hasDiscount originalFee="BDT 10" baseFeePoisha={1000} payablePoisha={667} />);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText("Save BDT 3.33")).toBeTruthy();
+    expect(screen.queryByText(/% off/)).toBeNull();
+  });
+
+  it("retains batch selection and does not promise unconfirmed recordings", () => {
+    render(<MtoTuitionBand {...base} multipleBatches enrollmentHref="#available-batches" />);
+    expect(screen.getByRole("link", { name: /Choose your batch/i }).getAttribute("href")).toBe("#available-batches");
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByText(/Class recordings/i)).toBeNull();
+  });
+
 });

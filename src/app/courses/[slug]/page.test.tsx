@@ -151,10 +151,11 @@ describe("CourseDetailPage", () => {
     const glance = screen.getByRole("region", { name: "Practice for the work ahead." });
     expect(hero.compareDocumentPosition(glance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(glance).getAllByRole("listitem")).toHaveLength(4);
-    expect(within(glance).getByText("16")).toBeDefined();
-    expect(within(glance).getByText("5")).toBeDefined();
-    expect(within(glance).getByText("Casework")).toBeDefined();
-    expect(within(glance).getByText("Ready")).toBeDefined();
+    expect(within(glance).getByRole("heading", { name: "Guided sessions" })).toBeDefined();
+    expect(within(glance).getByText(/16 focused, 90-minute sessions/)).toBeDefined();
+    expect(within(glance).getByText(/Learn from 5 working professionals/)).toBeDefined();
+    expect(within(glance).getByRole("heading", { name: "Applied casework" })).toBeDefined();
+    expect(within(glance).getByRole("heading", { name: "Career evidence" })).toBeDefined();
   });
 
   it("offers only eligible live free batches when paid checkout is closed", async () => {
@@ -298,7 +299,9 @@ describe("CourseDetailPage", () => {
 
     const nav = screen.getByRole("navigation", { name: "On this course page" });
     const curriculum = screen.getByTestId("mto-curriculum");
-    expect(within(curriculum).getByRole("heading", { name: /The work ahead, week by week/i })).toBeDefined();
+    expect(
+      within(curriculum).getByRole("heading", { name: /The work ahead, week by week/i })
+    ).toBeDefined();
     expect(within(curriculum).getAllByRole("listitem")).toHaveLength(8);
     expect(within(curriculum).getByText("Sessions 10–12")).toBeDefined();
     expect(within(curriculum).getByText(/Excel analysis and a decision brief/i)).toBeDefined();
@@ -307,9 +310,14 @@ describe("CourseDetailPage", () => {
     expect(document.getElementById("course-stories")).not.toBeNull();
     expect(document.getElementById("course-faq")).not.toBeNull();
     expect(document.getElementById("course-fee")).not.toBeNull();
-    expect(within(nav).getAllByRole("button").map((button) => button.textContent).slice(-3)).toEqual([
-      "Stories", "FAQ", "Fee",
-    ]);
+    expect(document.getElementById("course-stories")!.compareDocumentPosition(document.getElementById("course-fee")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.getElementById("course-fee")!.compareDocumentPosition(document.getElementById("course-faq")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      within(nav)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+        .slice(-3)
+    ).toEqual(["Stories", "Fee", "FAQ"]);
     expect(within(nav).queryByRole("button", { name: "Enroll" })).toBeNull();
     for (const name of ["Mentors", "Stories", "FAQ", "Fee"]) {
       fireEvent.click(within(nav).getByRole("button", { name }));
@@ -354,6 +362,70 @@ describe("CourseDetailPage", () => {
 });
 
 describe("CourseOverviewHero", () => {
+  it("normalizes each known source portrait independently without changing the underlying file", async () => {
+    const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
+    for (const mentor of mentors) {
+      render(
+        <CourseOverviewHero
+          course={mtoCourseFixture}
+          mentors={[mentor]}
+          fee="BDT 7,500"
+          status={null}
+          enrollment={null}
+          schedule="16 Sessions"
+          venue="Dhaka"
+          onMeetMentors={vi.fn()}
+        />
+      );
+      const card = screen.getByTestId("course-hero-portrait");
+      expect(card.querySelector(`[data-portrait-framing="${mentor.id}"]`)).not.toBeNull();
+      expect(card.getAttribute("aria-label")).toBe(mentor.name);
+      cleanup();
+    }
+  });
+
+  it("does not show a stale Nagad override for the known ASI mentor", async () => {
+    const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
+    const mentor = mentors.find((item) => item.id === "mentor-syed-himyanuddin-ahmed")!;
+    render(
+      <CourseOverviewHero
+        course={mtoCourseFixture}
+        mentors={[{ ...mentor, companyLogoSrc: "/images/partners/nagad.png" }]}
+        fee="BDT 7,500"
+        status={null}
+        enrollment={null}
+        schedule="16 Sessions"
+        venue="Dhaka"
+        onMeetMentors={vi.fn()}
+      />
+    );
+    const card = screen.getByTestId("course-hero-portrait");
+    expect(
+      card.querySelector('img[src="/images/mto-campaign/adam-smith-international.webp"]')
+    ).not.toBeNull();
+    expect(card.querySelector('img[src="/images/partners/nagad.png"]')).toBeNull();
+  });
+
+  it("uses a safe fallback if the source portrait is replaced with an uncalibrated path", async () => {
+    const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
+    const mentor = { ...mentors[0], portraitSrc: "/images/mentors/owner-replacement.png" };
+    render(
+      <CourseOverviewHero
+        course={mtoCourseFixture}
+        mentors={[mentor]}
+        fee="BDT 7,500"
+        status={null}
+        enrollment={null}
+        schedule="16 Sessions"
+        venue="Dhaka"
+        onMeetMentors={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByTestId("course-hero-portrait").querySelector("[data-portrait-framing]")
+    ).toBeNull();
+  });
+
   it("resolves Syed's official ASI logo even when a published record omits the image path", () => {
     expect(
       getMentorCompanyLogo({
@@ -363,15 +435,18 @@ describe("CourseOverviewHero", () => {
     ).toBe("/images/mto-campaign/adam-smith-international.webp");
   });
 
-  it("keeps two active portraits and three distinct real mentor avatars, then swaps only one slot per tick", async () => {
+  it("keeps the approved pair and three distinct remaining mentors, then swaps only one slot per tick", async () => {
     const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
     expect(mentors).toHaveLength(5);
     const ordered = [
-      mentors.find((mentor) => mentor.id === "mentor-syed-himyanuddin-ahmed")!,
+      mentors.find((mentor) => mentor.id === "mentor-anubhab-rahman")!,
       mentors.find((mentor) => mentor.id === "mentor-mir-hasib")!,
+      mentors.find((mentor) => mentor.id === "mentor-mohammad-salekeen-ibrahim")!,
       ...mentors.filter(
         (mentor) =>
-          mentor.id !== "mentor-syed-himyanuddin-ahmed" && mentor.id !== "mentor-mir-hasib"
+          mentor.id !== "mentor-anubhab-rahman" &&
+          mentor.id !== "mentor-mir-hasib" &&
+          mentor.id !== "mentor-mohammad-salekeen-ibrahim"
       ),
     ];
     vi.useFakeTimers();
@@ -399,11 +474,11 @@ describe("CourseOverviewHero", () => {
         within(screen.getByTestId("course-overview-hero")).queryByText("Dates to be announced")
       ).toBeNull();
       expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(3);
-      expect(screen.getByText("Adam Smith International (ASI)")).toBeDefined();
+      expect(screen.getByText("Nagad Ltd.")).toBeDefined();
       expect(
         screen
           .getAllByTestId("course-hero-portrait")[0]
-          .querySelector('img[src="/images/mto-campaign/adam-smith-international.webp"]')
+          .querySelector('img[src="/images/partners/nagad.png"]')
       ).not.toBeNull();
       act(() => vi.advanceTimersByTime(3000));
       expect(activeNames()).toEqual([ordered[2].name, ordered[1].name]);
@@ -423,7 +498,7 @@ describe("CourseOverviewHero", () => {
 
   it("never auto-rotates with reduced motion, but allows manual mentor selection", async () => {
     const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
-    const firstMentor = mentors.find((mentor) => mentor.id === "mentor-syed-himyanuddin-ahmed")!;
+    const firstMentor = mentors.find((mentor) => mentor.id === "mentor-anubhab-rahman")!;
     const matchMedia = vi.stubGlobal(
       "matchMedia",
       vi.fn().mockReturnValue({
@@ -464,7 +539,7 @@ describe("CourseOverviewHero", () => {
     }
   });
 
-  it("shows one feature and four selectable mentors at phone width", async () => {
+  it("shows two featured and three selectable mentors at phone width", async () => {
     const mentors = getCourseMentorRoster(await getHomeRepository().getMentors(), "mto-readiness");
     const originalWidth = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
@@ -481,13 +556,13 @@ describe("CourseOverviewHero", () => {
           onMeetMentors={vi.fn()}
         />
       );
-      expect(screen.getAllByTestId("course-hero-portrait")).toHaveLength(1);
-      expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(4);
-      fireEvent.click(screen.getByRole("button", { name: `Show mentor: ${mentors[0].name}` }));
-      expect(screen.getByTestId("course-hero-portrait").getAttribute("aria-label")).toBe(
-        mentors[0].name
+      expect(screen.getAllByTestId("course-hero-portrait")).toHaveLength(2);
+      expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(3);
+      fireEvent.click(screen.getByRole("button", { name: `Show mentor: ${mentors[1].name}` }));
+      expect(screen.getAllByTestId("course-hero-portrait")[0].getAttribute("aria-label")).toBe(
+        mentors[1].name
       );
-      expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(4);
+      expect(screen.getAllByRole("button", { name: /^Show mentor:/ })).toHaveLength(3);
     } finally {
       cleanup();
       Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });

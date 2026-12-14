@@ -1,0 +1,29 @@
+/* Section 06 reference palette only. Unique names leave shared/earlier tokens untouched. */
+[data-testid="mto-assessment"] {
+  --assessment-ref-ink: #10243c;
+  --assessment-ref-muted: #45596b;
+  --assessment-ref-pearl: #fbf8f6;
+  --assessment-ref-panel: #ffffff;
+  --assessment-ref-white: #ffffff;
+  --assessment-ref-line: #d6d9de;
+  --assessment-ref-shadow: #10243c;
+  --assessment-ref-green: #0f766e;
+  --assessment-ref-green-deep: #0b5a47;
+  --assessment-ref-mint-tint: #eef8f4;
+  --assessment-ref-mint: #0e7c66;
+  --assessment-ref-mint-ink: #ffffff;
+  --assessment-ref-peach-tint: #fff6ed;
+  --assessment-ref-peach: #c9580c;
+  --assessment-ref-peach-ink: #ffffff;
+  --assessment-ref-blue-tint: #eff5fb;
+  --assessment-ref-blue: #1a5b8c;
+  --assessment-ref-blue-ink: #ffffff;
+  --assessment-ref-rose-tint: #fdf1f4;
+  --assessment-ref-rose: #a82846;
+  --assessment-ref-rose-ink: #ffffff;
+  --assessment-ref-paper: #faf9f4;
+  --assessment-ref-paper-line: #adb7a8;
+  --assessment-ref-locked: #29323c;
+  --assessment-ref-progress: #0e7c66;
+  --assessment-ref-track: #e1e5e8;
+}

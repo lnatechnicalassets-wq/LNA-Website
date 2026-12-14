@@ -2,6 +2,10 @@
 export const mtoCurriculumCopy = {
   eyebrow: "Proposed delivery plan",
   title: "The work ahead, week by week.",
+  titleLead: "The",
+  titleAccent: "work ahead",
+  titleTail: ", week by week.",
+  weeksLabel: "Weeks",
   facts: "8 weeks · 16 live sessions · 2 industry visits",
   sessionLabel: "Sessions",
   weekLabel: "Week",
@@ -10,6 +14,7 @@ export const mtoCurriculumCopy = {
     {
       label: "Part one",
       range: "01–04",
+      caption: "Weeks 1 to 4",
       start: 1,
       weeks: [
         {
@@ -39,6 +44,7 @@ export const mtoCurriculumCopy = {
     {
       label: "Part two",
       range: "05–08",
+      caption: "Weeks 5 to 8",
       start: 5,
       weeks: [
         {

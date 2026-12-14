@@ -247,7 +247,7 @@ describe("MTO remaining sections", () => {
       curriculum.remove();
     }
   });
-  it("shows the rendered Stories, FAQ and Fee sections in order, even with preview content", () => {
+  it("shows the rendered Stories, Fee and FAQ sections in order, even with preview content", () => {
     render(
       <CourseProgramGlance
         mentorCount={5}
@@ -264,5 +264,69 @@ describe("MTO remaining sections", () => {
     expect(within(nav).getByRole("button", { name: /^Assessment$/i })).toBeDefined();
     expect(within(nav).getByRole("button", { name: /^Fee$/i })).toBeDefined();
     expect(within(nav).queryByRole("button", { name: /^Enroll$/i })).toBeNull();
+    expect(within(nav).getAllByRole("button").slice(-3).map((button) => button.textContent)).toEqual(["Stories", "Fee", "FAQ"]);
   });
+
+  it.each([
+    { mentorCount: 0, description: "Industry mentors to be announced." },
+    { mentorCount: 1, description: "Learn from 1 working professional across relevant roles and sectors." },
+    { mentorCount: 3, description: "Learn from 3 working professionals across relevant roles and sectors." },
+  ])("uses the real roster count ($mentorCount) in the four Glance benefits", ({ mentorCount, description }) => {
+    render(
+      <CourseProgramGlance
+        mentorCount={mentorCount}
+        fee="BDT 7,500"
+        canEnroll={false}
+        enrollmentHref="/enroll"
+        enrollmentLabel="Enroll now"
+      />
+    );
+    const glance = screen.getByRole("region", { name: "Practice for the work ahead." });
+    const cards = within(glance).getAllByRole("listitem");
+    expect(cards).toHaveLength(4);
+    expect(cards.map((card) => within(card).getByRole("heading", { level: 3 }).textContent)).toEqual([
+      "Guided sessions", "Industry insight", "Applied casework", "Career evidence",
+    ]);
+    expect(within(glance).getByText(description)).toBeDefined();
+    expect(within(glance).queryByText(/5\+/)).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "On this course page" });
+    expect(within(nav).getAllByRole("button")).toHaveLength(9);
+    expect(within(nav).getByRole("button", { name: "Overview" }).getAttribute("aria-current")).toBe("location");
+    expect(within(nav).getByRole("button", { name: "Fee" })).toBeDefined();
+  });
+
+  it("keeps the sticky action eligible-only and suppresses it at the final tuition action", () => {
+    const hero = document.createElement("section");
+    hero.dataset.testid = "course-overview-hero";
+    const fee = document.createElement("strong");
+    fee.dataset.testid = "course-payable-fee";
+    hero.append(fee);
+    document.body.append(hero);
+    vi.spyOn(fee, "getBoundingClientRect").mockReturnValue({ bottom: -1 } as DOMRect);
+    const props = {
+      mentorCount: 5, fee: "BDT 7,500", canEnroll: true,
+      enrollmentHref: "/enroll?course=mto-readiness&batch=batch-1", enrollmentLabel: "Enroll now",
+    };
+    const tuition = document.createElement("section");
+    tuition.dataset.testid = "mto-tuition";
+    const finalAction = document.createElement("a");
+    tuition.append(finalAction);
+    try {
+      const first = render(<CourseProgramGlance {...props} />);
+      expect(within(screen.getByTestId("course-sticky-action")).getByRole("link", { name: "Enroll now" }).getAttribute("href")).toBe(props.enrollmentHref);
+      first.unmount();
+      const closed = render(<CourseProgramGlance {...props} canEnroll={false} />);
+      expect(within(screen.getByTestId("course-sticky-action")).queryByRole("link")).toBeNull();
+      expect(screen.getByText("Enrollment unavailable")).toBeDefined();
+      closed.unmount();
+      document.body.append(tuition);
+      vi.spyOn(finalAction, "getBoundingClientRect").mockReturnValue({ top: 0 } as DOMRect);
+      render(<CourseProgramGlance {...props} />);
+      expect(screen.queryByTestId("course-sticky-action")).toBeNull();
+    } finally {
+      hero.remove();
+      tuition.remove();
+    }
+  });
+
 });

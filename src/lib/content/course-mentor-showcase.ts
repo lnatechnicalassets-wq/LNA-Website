@@ -1,0 +1,20 @@
+/** Section 03 interface copy. Names, roles, photographs and employers use the live roster. */
+export const courseMentorShowcaseCopy = {
+  initialMentorId: "mentor-anubhab-rahman",
+  eyebrow: "Our mentors",
+  titleLead: "Meet the",
+  titleAccent: "mentors",
+  introduction: "Learn from industry professionals who bring real-world experience to the program.",
+  directoryTrigger: "All mentors",
+  directoryLabel: "Choose a mentor",
+  directoryHeading: "Explore our faculty",
+  carouselLabel: "MTO mentor carousel",
+  mentorLabel: "Industry mentor",
+  previous: "Previous mentor",
+  next: "Next mentor",
+  selectLabel: "Select a mentor",
+  showMentor: (name: string) => `Show ${name}`,
+  selected: (name: string) => `${name} selected`,
+  pause: "Pause mentor rotation",
+  resume: "Resume mentor rotation",
+} as const;

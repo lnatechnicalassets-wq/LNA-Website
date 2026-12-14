@@ -4,11 +4,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { ArrowRight, Pause, Play } from "lucide-react";
 import type { Course, Mentor } from "@/lib/content";
-import { courseDetailHeroCopy as copy } from "@/lib/content/course-detail-hero";
+import {
+  courseDetailHeroCopy as copy,
+  courseHeroPortraitFrames,
+} from "@/lib/content/course-detail-hero";
 import { getMentorCompanyLogo } from "@/lib/mentors";
 import { usesMentorMediaSource } from "@/lib/mentor-media";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
 import styles from "./course-overview-hero.module.css";
+import art from "./mto-hero-art.module.css";
+import pair from "./mto-hero-pair.module.css";
 
 interface Props {
   course: Course;
@@ -22,11 +27,20 @@ interface Props {
   venue: string;
   dates?: string;
   onMeetMentors: () => void;
+  onViewCurriculum?: () => void;
 }
 
 const ROTATION_MS = 3000;
 
-function MentorImage({ mentor, avatar = false }: { mentor: Mentor; avatar?: boolean }) {
+function MentorImage({
+  mentor,
+  avatar = false,
+  hero = false,
+}: {
+  mentor: Mentor;
+  avatar?: boolean;
+  hero?: boolean;
+}) {
   const src = mentor.portraitSrc;
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
@@ -45,10 +59,16 @@ function MentorImage({ mentor, avatar = false }: { mentor: Mentor; avatar?: bool
       src={src}
       alt=""
       fill
-      sizes={avatar ? "80px" : "(max-width: 899px) 45vw, (max-width: 1600px) 25vw, 560px"}
+      sizes={
+        avatar
+          ? "80px"
+          : hero
+            ? "(max-width: 599px) 55vw, (max-width: 1023px) 40vw, 30vw"
+            : "(max-width: 899px) 45vw, (max-width: 1600px) 25vw, 560px"
+      }
       loading={avatar ? "lazy" : "eager"}
       unoptimized={usesMentorMediaSource(src)}
-      className={styles.portraitImage}
+      className={hero ? art.portraitImage : styles.portraitImage}
       onError={() => setFailed(true)}
     />
   );
@@ -67,7 +87,13 @@ export function HeroMentorCard({
   const logo = getMentorCompanyLogo(mentor);
   return (
     <article
-      className={showcase ? styles.showcasePortrait : secondary ? styles.secondaryPortrait : styles.primaryPortrait}
+      className={
+        showcase
+          ? styles.showcasePortrait
+          : secondary
+            ? styles.secondaryPortrait
+            : styles.primaryPortrait
+      }
       data-testid={showcase ? "course-mentor-card" : "course-hero-portrait"}
       aria-label={mentor.name}
     >
@@ -89,7 +115,7 @@ export function HeroMentorCard({
   );
 }
 
-/** Two featured faculty slots plus the remaining roster, with no duplicated mentor. */
+/** Two real faculty slots on both desktop and phone; all roster members remain selectable. */
 export function CourseOverviewHero({
   course,
   mentors,
@@ -99,6 +125,7 @@ export function CourseOverviewHero({
   enrollmentOpen = false,
   enrollment,
   onMeetMentors,
+  onViewCurriculum,
 }: Props) {
   const distinctMentors = mentors.filter(
     (mentor, index) => mentors.findIndex((other) => other.id === mentor.id) === index
@@ -112,63 +139,150 @@ export function CourseOverviewHero({
     if (bIndex === -1) return -1;
     return aIndex - bIndex;
   });
-  const rosterKey = roster.map((mentor) => mentor.id).join("|");
   const titleWords = course.title.trim().split(/\s+/);
   const finalWord = titleWords.pop();
   return (
     <section
-      className={styles.hero}
+      className={art.hero}
       data-no-faculty={roster.length === 0 || undefined}
       aria-labelledby="course-hero-title"
       data-testid="course-overview-hero"
     >
-      <div className={styles.copy}>
-        <div className={styles.cover}>
-          <div className={styles.kicker}>{course.category}</div>
-          <h1 id="course-hero-title" className={styles.title}>
-            {titleWords.join(" ")}
-            {titleWords.length > 0 && " "}
-            <span>{finalWord}</span>
-          </h1>
-          <p className={styles.subtitle}>{course.subtitle || course.summary}</p>
-          <dl className={styles.facts} aria-label={copy.facts} data-testid="course-hero-stats">
-            <div>
-              <dt>{copy.sessions.label}</dt>
-              <dd>{copy.sessions.value}</dd>
-            </div>
-            <div>
-              <dt>{copy.visits.label}</dt>
-              <dd>{copy.visits.value}</dd>
-            </div>
-            {roster.length > 0 && (
-              <div>
-                <dt>{copy.mentors}</dt>
-                <dd>{roster.length}</dd>
-              </div>
-            )}
-          </dl>
-        </div>
-        <div className={styles.actionRow}>
-          <div className={styles.fee}>
-            <span>{copy.fee}</span>
-            <div className={styles.feeValues}>
-              {originalFee && <s aria-label={copy.originalFee}>{originalFee}</s>}
-              <strong data-testid="course-payable-fee">{fee}</strong>
-            </div>
-          </div>
-          <div className={styles.enrollmentArea}>
-            <div className={styles.status} data-open={enrollmentOpen || undefined}>
-              {enrollmentOpen && <span className={styles.bookTab}>{copy.openNow}</span>}
-              <span className={styles.statusText}>{status}</span>
-            </div>
-            <div className={styles.enrollment}>{enrollment}</div>
-          </div>
-        </div>
+      <div className={art.intro}>
+        <p className={art.kicker}>{course.category}</p>
+        <h1 id="course-hero-title" className={art.title}>
+          <span className={art.titleLead}>{titleWords.join(" ")}</span>
+          {titleWords.length > 0 && " "}
+          <span>{finalWord}</span>
+        </h1>
+        <p className={art.subtitle}>{course.subtitle || course.summary}</p>
+        <p className={art.description}>{copy.description}</p>
       </div>
       {roster.length > 0 && (
-        <Faculty key={rosterKey} mentors={roster} onMeetMentors={onMeetMentors} />
+        <Faculty
+          key={roster.map((mentor) => mentor.id).join("|")}
+          mentors={roster}
+          onMeetMentors={onMeetMentors}
+        />
       )}
+      <div className={art.actionRow}>
+        <div className={art.fee}>
+          <span>{copy.fee}</span>
+          {originalFee && <s aria-label={copy.originalFee}>{originalFee}</s>}
+          <strong
+            data-testid="course-payable-fee"
+            data-standard-price={
+              (/^(?:BDT\s*|৳)[\d,]+$/.test(fee) && fee.length <= 14) || fee.trim().length <= 4
+            }
+          >
+            {fee}
+          </strong>
+        </div>
+        <div className={art.status} data-open={enrollmentOpen || undefined}>
+          {enrollmentOpen && <span className={art.openNow}>{copy.openNow}</span>}
+          <span className={art.statusText}>{status}</span>
+        </div>
+        <div className={art.enrollment}>{enrollment}</div>
+        {onViewCurriculum && (
+          <button type="button" className={art.curriculum} onClick={onViewCurriculum}>
+            {copy.viewCurriculum} <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <dl className={art.facts} aria-label={copy.facts} data-testid="course-hero-stats">
+        <div>
+          <dt>{copy.sessions.label}</dt>
+          <dd>{copy.sessions.value}</dd>
+        </div>
+        <div>
+          <dt>{copy.visits.label}</dt>
+          <dd>{copy.visits.value}</dd>
+        </div>
+        {roster.length > 0 && (
+          <div>
+            <dt>{copy.mentors}</dt>
+            <dd>{roster.length}</dd>
+          </div>
+        )}
+      </dl>
     </section>
+  );
+}
+
+/** Only source-matched originals receive measured canvas/crop normalization. */
+function HeroPortrait({ mentor }: { mentor: Mentor }) {
+  const frame = courseHeroPortraitFrames[mentor.id];
+  const calibrated = frame && mentor.portraitSrc && frame.sources.includes(mentor.portraitSrc);
+  const [failed, setFailed] = useState(false);
+  if (!calibrated || failed) return <MentorImage key={mentor.portraitSrc} mentor={mentor} hero />;
+  const [x, y, width, height] = frame.crop;
+  return (
+    <div
+      className={art.portraitCrop}
+      data-portrait-framing={mentor.id}
+      style={{ aspectRatio: `${width} / ${height}` }}
+    >
+      <Image
+        src={mentor.portraitSrc!}
+        alt=""
+        width={frame.sourceWidth}
+        height={frame.sourceHeight}
+        loading="eager"
+        sizes="(max-width: 599px) 65vw, (max-width: 1023px) 46vw, 440px"
+        className={art.normalizedImage}
+        style={{
+          position: "absolute",
+          width: `${(frame.sourceWidth / width) * 100}%`,
+          height: `${(frame.sourceHeight / height) * 100}%`,
+          left: `${(-x / width) * 100}%`,
+          top: `${(-y / height) * 100}%`,
+          right: "auto",
+          bottom: "auto",
+          maxWidth: "none",
+        }}
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
+
+function FeaturedMentorCard({ mentor, position }: { mentor: Mentor; position: number }) {
+  // Known roster IDs resolve their canonical employer mark instead of trusting a stale
+  // per-record override. Scope this safeguard to this hero; shared mentor UI is unchanged.
+  const logo = getMentorCompanyLogo(
+    courseHeroPortraitFrames[mentor.id]
+      ? { id: mentor.id, organization: mentor.organization }
+      : mentor
+  );
+  return (
+    <article
+      className={pair.mentor}
+      data-position={position}
+      data-mentor-id={mentor.id}
+      data-testid="course-hero-portrait"
+      aria-label={mentor.name}
+    >
+      <div className={pair.backplate} aria-hidden="true" />
+      <div className={pair.photo}>
+        <HeroPortrait key={`${mentor.id}:${mentor.portraitSrc}`} mentor={mentor} />
+      </div>
+      <div className={pair.identity}>
+        <span className={pair.mentorLabel}>{copy.mentorLabel}</span>
+        <h2>{mentor.name}</h2>
+        <p className={pair.role}>{mentor.role}</p>
+        <div className={pair.employer}>
+          {logo && (
+            <OfficialCompanyLogo
+              key={`${mentor.id}:${logo.src}`}
+              src={logo.src}
+              alt=""
+              size="card"
+            />
+          )}
+          <span>{mentor.organization}</span>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -176,36 +290,31 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
   const [order, setOrder] = useState(() => mentors.map((mentor) => mentor.id));
   const [slot, setSlot] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [mobile, setMobile] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(true);
   const [visible, setVisible] = useState(typeof IntersectionObserver === "undefined");
   const [documentVisible, setDocumentVisible] = useState(true);
   const section = useRef<HTMLDivElement>(null);
   const byId = new Map(mentors.map((mentor) => [mentor.id, mentor]));
-  const canRotate = order.length > (mobile ? 1 : 2);
+  const slotCount = Math.min(2, order.length);
+  const canRotate = order.length > slotCount;
   const rotate = (nextId: string) => {
     setOrder((current) => {
       const inactiveIndex = current.indexOf(nextId);
-      if (inactiveIndex < (mobile ? 1 : 2)) return current;
+      if (inactiveIndex < slotCount) return current;
       const next = [...current];
-      const target = mobile ? 0 : slot;
-      [next[target], next[inactiveIndex]] = [next[inactiveIndex], next[target]];
+      [next[slot], next[inactiveIndex]] = [next[inactiveIndex], next[slot]];
       return next;
     });
-    if (!mobile) setSlot((current) => 1 - current);
+    setSlot((current) => (current + 1) % slotCount);
   };
-
   useEffect(() => {
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const syncMotion = () => setReducedMotion(Boolean(motion?.matches));
     const syncVisibility = () => setDocumentVisible(document.visibilityState !== "hidden");
-    const syncLayout = () => setMobile(window.innerWidth <= 520);
     syncMotion();
     syncVisibility();
-    syncLayout();
-    window.addEventListener("resize", syncLayout);
     motion?.addEventListener?.("change", syncMotion);
     document.addEventListener("visibilitychange", syncVisibility);
     const observer =
@@ -218,27 +327,22 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
     return () => {
       motion?.removeEventListener?.("change", syncMotion);
       document.removeEventListener("visibilitychange", syncVisibility);
-      window.removeEventListener("resize", syncLayout);
       observer?.disconnect();
     };
   }, []);
-
   useEffect(() => {
     if (!canRotate || paused || hovered || focused || reducedMotion || !visible || !documentVisible)
       return;
     const timer = window.setTimeout(() => {
-      // Move the oldest inactive mentor into the next slot; the outgoing mentor
-      // joins the back of the queue, making every mentor visible in turn.
       setOrder((current) => {
         const next = [...current];
-        const incoming = next.splice(mobile ? 1 : 2, 1)[0];
-        const target = mobile ? 0 : slot;
-        const outgoing = next[target];
-        next[target] = incoming;
+        const incoming = next.splice(slotCount, 1)[0];
+        const outgoing = next[slot];
+        next[slot] = incoming;
         next.push(outgoing);
         return next;
       });
-      if (!mobile) setSlot((current) => 1 - current);
+      setSlot((current) => (current + 1) % slotCount);
     }, ROTATION_MS);
     return () => window.clearTimeout(timer);
   }, [
@@ -251,15 +355,13 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
     documentVisible,
     order,
     slot,
-    mobile,
+    slotCount,
   ]);
-
   return (
     <div
       ref={section}
-      className={styles.faculty}
-      data-single={order.length === 1 || undefined}
-      data-mobile={mobile || undefined}
+      className={`${art.faculty} ${pair.faculty}`}
+      data-count={slotCount}
       role="group"
       aria-label={copy.faculty}
       onPointerEnter={(event) => {
@@ -271,58 +373,58 @@ function Faculty({ mentors, onMeetMentors }: { mentors: Mentor[]; onMeetMentors:
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
     >
-      <HeroMentorCard mentor={byId.get(order[0])!} />
-      {order.length === 1 && (
-        <button type="button" onClick={onMeetMentors} className={styles.textAction}>
-          {copy.meetMentors} <ArrowRight size={15} aria-hidden="true" />
-        </button>
-      )}
-      {order.length > 1 && (
-        <div className={styles.secondColumn}>
-          {!mobile && <HeroMentorCard mentor={byId.get(order[1])!} secondary />}
-          <div className={styles.roster}>
-            {canRotate && (
-              <div className={styles.avatars} role="group" aria-label={copy.showMentor}>
-                {order.slice(mobile ? 1 : 2).map((id, index) => {
-                  const mentor = byId.get(id)!;
-                  return (
-                    <button
-                      key={index}
-                      type="button"
-                      className={styles.avatar}
-                      aria-label={`${copy.showMentor}: ${mentor.name}`}
-                      title={mentor.name}
-                      onClick={() => rotate(id)}
-                    >
-                      <MentorImage mentor={mentor} avatar />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <div className={styles.rosterControls}>
-              <button type="button" onClick={onMeetMentors} className={styles.textAction}>
-                {copy.meetMentors} <ArrowRight size={15} aria-hidden="true" />
-              </button>
-              {canRotate && !reducedMotion && (
+      <div className={pair.stage}>
+        {order.slice(0, slotCount).map((id, position) => (
+          <FeaturedMentorCard
+            key={`${position}:${id}`}
+            mentor={byId.get(id)!}
+            position={position}
+          />
+        ))}
+      </div>
+      <div className={`${art.roster} ${pair.controls}`}>
+        {canRotate && (
+          <div className={art.avatars} role="group" aria-label={copy.showMentor}>
+            {order.slice(slotCount).map((id, index) => {
+              const mentor = byId.get(id)!;
+              return (
                 <button
+                  key={index}
                   type="button"
-                  className={styles.pause}
-                  onClick={() => setPaused(!paused)}
-                  aria-label={paused ? copy.play : copy.pause}
-                  title={paused ? copy.play : copy.pause}
+                  className={art.avatar}
+                  aria-label={`${copy.showMentor}: ${mentor.name}`}
+                  title={mentor.name}
+                  onClick={() => rotate(id)}
                 >
-                  {paused ? (
-                    <Play size={16} aria-hidden="true" />
-                  ) : (
-                    <Pause size={16} aria-hidden="true" />
-                  )}
+                  <MentorImage mentor={mentor} avatar hero />
                 </button>
-              )}
-            </div>
+              );
+            })}
           </div>
-        </div>
-      )}
+        )}
+        <button
+          type="button"
+          onClick={onMeetMentors}
+          className={`${art.textAction} ${pair.directory}`}
+        >
+          {copy.meetMentors} <ArrowRight size={16} aria-hidden="true" />
+        </button>
+        {canRotate && !reducedMotion && (
+          <button
+            type="button"
+            className={art.pause}
+            onClick={() => setPaused(!paused)}
+            aria-label={paused ? copy.play : copy.pause}
+            aria-pressed={paused}
+          >
+            {paused ? (
+              <Play size={16} aria-hidden="true" />
+            ) : (
+              <Pause size={16} aria-hidden="true" />
+            )}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

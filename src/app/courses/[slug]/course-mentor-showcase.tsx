@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import Image from "next/image";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Mentor } from "@/lib/content";
-import { HeroMentorCard } from "./course-overview-hero";
+import { OfficialCompanyLogo } from "@/components/home/company-logo";
+import { courseHeroPortraitFrames } from "@/lib/content/course-detail-hero";
+import { courseMentorShowcaseCopy as copy } from "@/lib/content/course-mentor-showcase";
+import { getMentorCompanyLogo } from "@/lib/mentors";
+import { usesMentorMediaSource } from "@/lib/mentor-media";
 import styles from "./course-mentor-showcase.module.css";
 
 const ROTATION_MS = 3000;
@@ -12,17 +17,104 @@ interface CourseMentorShowcaseProps {
   mentors: Mentor[];
 }
 
-/** Concept B: compact ivory editorial panel and angled, overlapping faculty portraits. */
+/** Section-local card: do not restyle the previously approved hero or shared portrait UI. */
+function ShowcaseMentorCard({ mentor }: { mentor: Mentor }) {
+  const [failed, setFailed] = useState(false);
+  const frame = courseHeroPortraitFrames[mentor.id];
+  const calibrated = frame && mentor.portraitSrc && frame.sources.includes(mentor.portraitSrc);
+  const logo = getMentorCompanyLogo(
+    frame ? { id: mentor.id, organization: mentor.organization } : mentor
+  );
+  return (
+    <article
+      className={styles.mentorCard}
+      data-testid="course-mentor-card"
+      aria-label={mentor.name}
+    >
+      <div className={styles.photo}>
+        {!mentor.portraitSrc || failed ? (
+          <span className={styles.initials} aria-hidden="true">
+            {mentor.name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("")}
+          </span>
+        ) : calibrated ? (
+          <div
+            className={styles.portraitCanvas}
+            style={{ aspectRatio: `${frame.crop[2]} / ${frame.crop[3]}` }}
+            data-portrait-framing={mentor.id}
+          >
+            <Image
+              src={mentor.portraitSrc}
+              alt=""
+              width={frame.sourceWidth}
+              height={frame.sourceHeight}
+              sizes="(max-width: 599px) 100vw, 560px"
+              unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
+              className={styles.normalizedImage}
+              style={{
+                position: "absolute",
+                width: `${(frame.sourceWidth / frame.crop[2]) * 100}%`,
+                height: `${(frame.sourceHeight / frame.crop[3]) * 100}%`,
+                left: `${(-frame.crop[0] / frame.crop[2]) * 100}%`,
+                top: `${(-frame.crop[1] / frame.crop[3]) * 100}%`,
+                maxWidth: "none",
+              }}
+              onError={() => setFailed(true)}
+            />
+          </div>
+        ) : (
+          <Image
+            src={mentor.portraitSrc}
+            alt=""
+            fill
+            sizes="(max-width: 599px) 76vw, (max-width: 1023px) 50vw, 360px"
+            unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
+            className={styles.unframedImage}
+            onError={() => setFailed(true)}
+          />
+        )}
+      </div>
+      <div className={styles.identity}>
+        <span className={styles.mentorLabel}>{copy.mentorLabel}</span>
+        <h3>{mentor.name}</h3>
+        <p className={styles.role}>{mentor.role}</p>
+        {Boolean(logo || mentor.organization) && (
+          <div className={styles.employer}>
+            {logo && (
+              <span className={styles.employerLogo}>
+                <OfficialCompanyLogo src={logo.src} alt="" size="card" />
+              </span>
+            )}
+            <span className={styles.organization}>{mentor.organization}</span>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** Reference s3: an editorial introduction beside a single sharp portrait and glass fan. */
 export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
   const roster = useMemo(
-    () => mentors.filter((mentor, index) => mentors.findIndex((item) => item.id === mentor.id) === index),
+    () =>
+      mentors.filter(
+        (mentor, index) => mentors.findIndex((item) => item.id === mentor.id) === index
+      ),
     [mentors]
   );
   const sectionRef = useRef<HTMLElement>(null);
   const keyboardFocusRef = useRef(false);
   const directoryTriggerRef = useRef<HTMLButtonElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [userPaused, setUserPaused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(() =>
+    Math.max(
+      0,
+      roster.findIndex((mentor) => mentor.id === copy.initialMentorId)
+    )
+  );
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [hovered, setHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const [directoryOpen, setDirectoryOpen] = useState(false);
@@ -31,10 +123,16 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
   const [documentVisible, setDocumentVisible] = useState(true);
   const [announcement, setAnnouncement] = useState("");
   const count = roster.length;
+  const currentIndex = count ? activeIndex % count : 0;
   const canRotate = count > 1;
   const playing =
-    canRotate && !userPaused && !hovered && !focusWithin && !directoryOpen &&
-    !reducedMotion && inView && documentVisible;
+    canRotate &&
+    !hovered &&
+    !focusWithin &&
+    !directoryOpen &&
+    !reducedMotion &&
+    inView &&
+    documentVisible;
 
   useEffect(() => {
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -60,34 +158,26 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
 
   useEffect(() => {
     if (!playing) return;
-    const timer = window.setTimeout(() => setActiveIndex((current) => (current + 1) % count), ROTATION_MS);
+    const timer = window.setTimeout(() => {
+      setDirection(1);
+      setActiveIndex((current) => (current + 1) % count);
+    }, ROTATION_MS);
     return () => window.clearTimeout(timer);
   }, [activeIndex, count, playing]);
 
-  const showMentor = (next: number) => {
+  const showMentor = (next: number, dir: 1 | -1 = 1) => {
     if (!count) return;
     const index = ((next % count) + count) % count;
+    setDirection(dir);
     setActiveIndex(index);
     setDirectoryOpen(false);
-    setAnnouncement(`${roster[index].name} selected`);
+    setAnnouncement(copy.selected(roster[index].name));
   };
 
-  // Keep the current mentor centered and the previous/next mentors behind.
-  // Two-mentor rosters show a single right-hand preview; one shows only the hero.
-  const visibleMentors = count === 1
-    ? [{ mentor: roster[activeIndex], position: 1 }]
-    : count === 2
-      ? [
-          { mentor: roster[activeIndex], position: 1 },
-          { mentor: roster[(activeIndex + 1) % count], position: 2 },
-        ]
-      : [
-          { mentor: roster[(activeIndex - 1 + count) % count], position: 0 },
-          { mentor: roster[activeIndex], position: 1 },
-          { mentor: roster[(activeIndex + 1) % count], position: 2 },
-        ];
-
   if (!count) return null;
+
+  const prevIndex = (currentIndex - 1 + count) % count;
+  const nextIndex = (currentIndex + 1) % count;
 
   return (
     <section
@@ -100,8 +190,12 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
         if (event.pointerType === "mouse") setHovered(true);
       }}
       onPointerLeave={() => setHovered(false)}
-      onPointerDownCapture={() => { keyboardFocusRef.current = false; }}
-      onKeyDownCapture={() => { keyboardFocusRef.current = true; }}
+      onPointerDownCapture={() => {
+        keyboardFocusRef.current = false;
+      }}
+      onKeyDownCapture={() => {
+        keyboardFocusRef.current = true;
+      }}
       onFocusCapture={() => setFocusWithin(keyboardFocusRef.current)}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
@@ -113,15 +207,15 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
         }
       }}
     >
+      <div className={styles.backdrop} aria-hidden="true">
+        <span className={styles.warmSweep} />
+      </div>
       <div className={styles.intro}>
-        <p className={styles.eyebrow}>
-          <span aria-hidden="true" className={styles.slash}>/</span> OUR
-        </p>
-        <h2 id="course-mentors-heading">Mentors</h2>
-        <p className={styles.lead}>
-          Learn from professionals who build, lead and ship real-world solutions.
-        </p>
-        <p className={styles.introDetail}>Perspective from the field</p>
+        <p className={styles.eyebrow}>{copy.eyebrow}</p>
+        <h2 id="course-mentors-heading">
+          {copy.titleLead} <em>{copy.titleAccent}</em>
+        </h2>
+        <p className={styles.lead}>{copy.introduction}</p>
         <div className={styles.directoryWrap}>
           <button
             ref={directoryTriggerRef}
@@ -131,19 +225,24 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
             className={styles.directoryTrigger}
             onClick={() => setDirectoryOpen((open) => !open)}
           >
-            All Mentors <ArrowRight size={16} aria-hidden="true" />
+            {copy.directoryTrigger} <ArrowRight size={16} aria-hidden="true" />
           </button>
           {directoryOpen && (
-            <div id="mto-mentor-directory" className={styles.directory} role="group" aria-label="Choose a mentor">
-              <p className={styles.directoryHeading}>EXPLORE OUR FACULTY</p>
+            <div
+              id="mto-mentor-directory"
+              className={styles.directory}
+              role="group"
+              aria-label={copy.directoryLabel}
+            >
+              <p className={styles.directoryHeading}>{copy.directoryHeading}</p>
               {roster.map((mentor, index) => (
                 <button
                   type="button"
                   key={mentor.id}
-                  aria-pressed={index === activeIndex}
+                  aria-pressed={index === currentIndex}
                   className={styles.directoryItem}
                   onClick={() => {
-                    showMentor(index);
+                    showMentor(index, index >= currentIndex ? 1 : -1);
                     directoryTriggerRef.current?.focus();
                   }}
                 >
@@ -156,70 +255,57 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
         </div>
       </div>
 
-      <div className={styles.stage} role="group" aria-roledescription="carousel" aria-label="MTO mentor carousel">
-        <div className={styles.stageLabel}>The people behind the program</div>
-        <div className={styles.cardTrack} aria-live="off" data-count={visibleMentors.length}>
-          {visibleMentors.map(({ mentor, position }) => (
-            <div
-              key={`${mentor.id}-${position}`}
-              className={styles.cardSlot}
-              data-position={position}
-              aria-hidden={position !== 1 ? "true" : undefined}
-            >
-              <HeroMentorCard mentor={mentor} showcase />
+      <div
+        className={styles.stage}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={copy.carouselLabel}
+      >
+        <div className={styles.cardTrack} aria-live="off">
+          {canRotate && (
+            <div className={`${styles.sideCard} ${styles.sideCardPrev}`} aria-hidden="true">
+              <ShowcaseMentorCard
+                key={`prev-${roster[prevIndex].id}`}
+                mentor={roster[prevIndex]}
+              />
             </div>
-          ))}
+          )}
+          <div
+            key={`${roster[currentIndex].id}:${roster[currentIndex].portraitSrc}`}
+            className={styles.activeCardSlot}
+            data-direction={direction}
+          >
+            <ShowcaseMentorCard mentor={roster[currentIndex]} />
+          </div>
+          {canRotate && (
+            <div className={`${styles.sideCard} ${styles.sideCardNext}`} aria-hidden="true">
+              <ShowcaseMentorCard
+                key={`next-${roster[nextIndex].id}`}
+                mentor={roster[nextIndex]}
+              />
+            </div>
+          )}
         </div>
         {canRotate && (
           <>
             <button
               type="button"
-              aria-label="Previous mentor"
+              aria-label={copy.previous}
               className={`${styles.stageArrow} ${styles.stageArrowPrev}`}
-              onClick={() => showMentor(activeIndex - 1)}
+              onClick={() => showMentor(currentIndex - 1, -1)}
             >
               <ArrowLeft size={19} aria-hidden="true" />
             </button>
             <button
               type="button"
-              aria-label="Next mentor"
+              aria-label={copy.next}
               className={`${styles.stageArrow} ${styles.stageArrowNext}`}
-              onClick={() => showMentor(activeIndex + 1)}
+              onClick={() => showMentor(currentIndex + 1, 1)}
             >
               <ArrowRight size={19} aria-hidden="true" />
             </button>
           </>
         )}
-        <div className={styles.toolbar}>
-          <div className={styles.progress} role="group" aria-label="Select a mentor">
-            {roster.map((mentor, index) => (
-              <button
-                key={mentor.id}
-                type="button"
-                className={styles.progressButton}
-                aria-label={`Show ${mentor.name}`}
-                aria-pressed={index === activeIndex}
-                onClick={() => showMentor(index)}
-                data-playing={index === activeIndex && playing ? "true" : undefined}
-              >
-                <span className={styles.progressFill} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-          <div className={styles.controls}>
-            {canRotate && !reducedMotion && (
-              <button
-                type="button"
-                className={styles.pauseControl}
-                aria-label={userPaused ? "Resume mentor rotation" : "Pause mentor rotation"}
-                aria-pressed={userPaused}
-                onClick={() => setUserPaused((value) => !value)}
-              >
-                {userPaused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-              </button>
-            )}
-          </div>
-        </div>
       </div>
       <span className={styles.screenReaderOnly} role="status" aria-live="polite" aria-atomic="true">
         {announcement}

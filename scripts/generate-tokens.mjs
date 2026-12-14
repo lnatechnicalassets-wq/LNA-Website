@@ -223,6 +223,71 @@ export function generateTokensCss(brand) {
 }
 `;
 
+  // Reference-derived tokens are scoped to the MTO hero, not the global brand.
+  if (colors.mtoHero) {
+    css += `\n[data-testid="course-overview-hero"] {\n${Object.entries(colors.mtoHero)
+      .map(
+        ([key, value]) =>
+          `  --mto-hero-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`
+      )
+      .join("\n")}\n}\n`;
+  }
+  // Course navigation and Glance only: never override the approved hero palette.
+  if (colors.mtoCourse) {
+    css += `\n[data-testid="course-sticky-nav"], #program-glance {\n${Object.entries(
+      colors.mtoCourse
+    )
+      .map(
+        ([key, value]) =>
+          `  --mto-course-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`
+      )
+      .join("\n")}\n}\n`;
+  }
+  // Section 03 only; previously approved sections keep their existing palette.
+  if (colors.mtoMentors) {
+    css += `\n[data-testid="course-mentor-showcase"] {\n${Object.entries(colors.mtoMentors)
+      .map(
+        ([key, value]) =>
+          `  --mto-mentors-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`
+      )
+      .join("\n")}\n}\n`;
+  }
+  // Section 04 only: keep all previously approved section/global colors unchanged.
+  if (colors.mtoCurriculum) {
+    css += `\n[data-testid="mto-curriculum"] {\n${Object.entries(colors.mtoCurriculum)
+      .map(([key, value]) => `  --mto-curriculum-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
+  // Section 05 only; previously approved sections retain their palette.
+  if (colors.mtoJourney) {
+    css += `\n[data-testid="mto-how-it-works"] {\n${Object.entries(colors.mtoJourney)
+      .map(([key, value]) => `  --mto-journey-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
+  // Section 06 only: public illustrative demo, not learner-progress functionality.
+  if (colors.mtoAssessment) {
+    css += `\n[data-testid="mto-assessment"] {\n${Object.entries(colors.mtoAssessment)
+      .map(([key, value]) => `  --mto-assessment-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
+  // Section 07 only; no global or previously approved palette changes.
+  if (colors.mtoReviews) {
+    css += `\n[data-testid="mto-irgp-reviews"] {\n${Object.entries(colors.mtoReviews)
+      .map(([key, value]) => `  --mto-reviews-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
+  // FAQ section only; tuition and all previously approved palettes stay unchanged.
+  if (colors.mtoFaq) {
+    css += `\n[data-testid="mto-faq"] {\n${Object.entries(colors.mtoFaq)
+      .map(([key, value]) => `  --mto-faq-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
+  // Tuition presentation only; fee/payment behavior and other section palettes stay unchanged.
+  if (colors.mtoTuition) {
+    css += `\n[data-testid="mto-tuition"] {\n${Object.entries(colors.mtoTuition)
+      .map(([key, value]) => `  --mto-tuition-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
   return css;
 }
 

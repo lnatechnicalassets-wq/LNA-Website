@@ -500,7 +500,7 @@ export function CourseDetailView({
 
   return (
     <div
-      className={`w-full text-[#172E35] min-h-screen ${isMto ? "bg-[#F7F6F2]" : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
+      className={`w-full text-[#172E35] min-h-screen ${isMto ? "bg-[#F7F6F2] pb-24 sm:pb-0" : "bg-[#F6FAFA] py-8 sm:py-10 lg:py-12"}`}
     >
       <div className="max-w-7xl xl:max-w-340 mx-auto px-4 sm:px-6 lg:px-8">
         {/* ============================================================ */}
@@ -547,6 +547,7 @@ export function CourseDetailView({
                 : undefined
             }
             onMeetMentors={() => scrollToMtoSection("mentors")}
+            onViewCurriculum={() => scrollToMtoSection("curriculum")}
           />
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pb-2">
@@ -724,13 +725,16 @@ export function CourseDetailView({
             <MtoHowItWorks />
             <MtoAssessment />
             <MtoIrgpReviews stories={verifiedStories} />
-            <MtoEditorialFaq faqs={verifiedFaqs} courseId={course.id} />
             <MtoTuitionBand
               fee={formattedPayableFee}
               originalFee={hasDiscount ? formattedBaseFee : undefined}
               hasDiscount={hasDiscount}
               hasBatchFee={hasBatchFee}
               isFreeBatch={payablePoisha === 0}
+              baseFeePoisha={baseFeePoisha}
+              payablePoisha={payablePoisha}
+              occupiedSeats={batch?.enrolledCount}
+              capacity={batch?.capacity}
               batchName={batch?.name}
               batchNumber={batch?.batchNumber}
               multipleBatches={multipleBatches}
@@ -745,6 +749,7 @@ export function CourseDetailView({
               unavailableTitle={unavailableTitle}
               unavailableDescription={unavailableDescription}
             />
+            <MtoEditorialFaq faqs={verifiedFaqs} courseId={course.id} />
           </>
         )}
         {!isMto && <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
