@@ -19,10 +19,10 @@
   isolation: isolate;
   container-type: inline-size;
   min-width: 0;
-  margin-block: 48px 56px;
-  padding: 64px clamp(20px, 3vw, 40px) 72px;
+  margin-block: 0;
+  padding: clamp(64px, 6vw, 88px) clamp(20px, 3vw, 40px);
   color: var(--assessment-ref-ink);
-  background: var(--assessment-ref-pearl);
+  background: transparent;
   font-family: "LNA MTO Assessment", sans-serif;
   scroll-margin-top: 160px;
 }
@@ -30,38 +30,25 @@
 .backdrop {
   position: absolute;
   z-index: -1;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
   overflow: hidden;
+  background: #ffffff;
   pointer-events: none;
 }
 
 .backdrop::before {
   position: absolute;
-  top: -190px;
-  right: -14%;
-  width: 76%;
-  height: 440px;
-  border-radius: 0 0 65% 45%;
-  background: linear-gradient(
-    155deg,
-    transparent 22%,
-    color-mix(in srgb, #d4f1ec 58%, transparent) 52%,
-    color-mix(in srgb, #b8e6dd 44%, transparent) 76%,
-    transparent
-  );
+  inset: 0;
+  background: radial-gradient(ellipse 46% 52% at 88% 12%, rgba(15, 107, 61, 0.06), transparent 68%);
   content: "";
-  transform: rotate(-12deg);
 }
 
 .backdrop::after {
-  position: absolute;
-  bottom: -210px;
-  left: -14%;
-  width: 118%;
-  height: 280px;
-  border-radius: 50% 50% 0 0;
-  background: linear-gradient(115deg, color-mix(in srgb, #f3e2c7 52%, transparent), transparent 58%);
-  content: "";
+  display: none;
 }
 
 .intro { padding-inline: 16px; }
@@ -121,7 +108,7 @@
   border: 1px solid var(--assessment-ref-white);
   border-radius: 22px;
   background: var(--assessment-ref-panel);
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--assessment-ref-shadow) 8%, transparent);
+  box-shadow: 0 6px 16px rgba(16, 36, 60, 0.08), 0 1px 3px rgba(16, 36, 60, 0.04);
 }
 .assessmentPanel { display: flex; flex-direction: column; padding: 26px 24px 24px; }
 .panelHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-inline: 10px 2px; }
@@ -149,10 +136,14 @@
   background: #0f6b3d;
 }
 .assessmentIntroduction { margin: 10px 10px 38px; color: var(--assessment-ref-muted); font-size: clamp(16px, 1.5cqw, 21px); line-height: 1.5; }
-.weightStrip { display: flex; min-height: 51px; margin-inline: 3px; overflow: hidden; border-radius: 19px; }
-.weightSegment { display: flex; align-items: center; justify-content: center; min-width: 0; background: var(--activity-fill); color: var(--activity-color); font-size: 22px; font-weight: 700; letter-spacing: -0.04em; }
+.weightStrip { display: flex; min-height: 51px; margin-inline: 3px; border-radius: 16px; gap: 0; }
+.weightSegment { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; background: var(--activity-fill); color: var(--activity-color); font-size: 20px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; cursor: pointer; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-radius 220ms ease; }
+.weightSegment:first-child { border-radius: 16px 0 0 16px; }
+.weightSegment:last-child { border-radius: 0 16px 16px 0; }
+.weightSegment:not(:first-child):not(:last-child) { border-radius: 0; }
+.weightSegment[data-active="true"] { z-index: 2; transform: scale(1.06); border-radius: 10px; box-shadow: 0 10px 20px -4px color-mix(in srgb, var(--activity-fill) 48%, transparent); }
 .demoNote { margin: 8px 4px 18px; color: var(--assessment-ref-muted); font-size: 11px; line-height: 1.4; }
-.assessmentList { display: grid; flex: 1 1 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.assessmentList { display: grid; flex: 1 1 auto; align-items: stretch; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .assessmentItem[data-tone="01"], .weightSegment[data-tone="01"] {
   --activity-color: var(--assessment-ref-mint-ink);
   --activity-fill: var(--assessment-ref-mint);
@@ -174,24 +165,50 @@
   --activity-surface: var(--assessment-ref-rose-tint);
 }
 .assessmentItem {
+  position: relative;
+  overflow: hidden;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 180px;
-  padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--activity-fill) 28%, transparent);
-  border-radius: 18px;
-  background: var(--activity-surface);
+  min-height: 176px;
+  padding: 20px 18px 18px;
+  border: 1px solid rgba(16, 36, 60, 0.08);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(16, 36, 60, 0.08), 0 1px 3px rgba(16, 36, 60, 0.04);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
 }
-.itemHeading { display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; align-items: center; gap: 3px 18px; min-width: 0; }
-.itemIcon { display: grid; grid-column: 1; grid-row: 1 / span 2; align-self: start; width: 66px; height: 66px; margin-top: 5px; place-items: center; border-radius: 18px; background: var(--activity-fill); color: var(--activity-color); }
-.itemNumber { grid-column: 2; grid-row: 1; align-self: end; color: var(--assessment-ref-muted); font-size: 18px; font-weight: 400; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.itemHeading h4 { grid-column: 2 / -1; grid-row: 2; min-width: 0; margin: 0; font-size: clamp(20px, 1.6cqw, 23px); font-weight: 700; line-height: 1.25; letter-spacing: -0.04em; }
+.assessmentItem::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3.5px;
+  background: var(--activity-fill);
+  content: "";
+}
+.assessmentItem:hover,
+.assessmentItem[data-active="true"] {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--activity-fill) 42%, rgba(255, 255, 255, 0.9));
+  box-shadow:
+    0 14px 28px -8px color-mix(in srgb, var(--activity-fill) 28%, transparent),
+    0 4px 10px rgba(16, 36, 60, 0.06);
+}
+.itemHeading { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 3px 14px; min-width: 0; }
+.itemIcon { display: grid; grid-column: 1; grid-row: 1 / span 2; align-self: start; width: 52px; height: 52px; margin-top: 2px; place-items: center; border-radius: 14px; background: var(--activity-fill); color: var(--activity-color); box-shadow: 0 6px 14px -4px color-mix(in srgb, var(--activity-fill) 36%, transparent); }
+.itemIcon svg { width: 26px; height: 26px; }
+.itemNumber { grid-column: 2; grid-row: 1; align-self: end; color: var(--assessment-ref-muted); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.itemHeading h4 { grid-column: 2 / -1; grid-row: 2; min-width: 0; margin: 0; font-size: clamp(19px, 1.5cqw, 22px); font-weight: 700; line-height: 1.25; letter-spacing: -0.03em; }
 .taskToggle { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; letter-spacing: inherit; line-height: inherit; }
 .taskToggle:disabled, .criteriaToggle:disabled { opacity: 1; cursor: default; }
 .taskChevron { display: none; }
-.weight { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; padding: 5px 13px; border-radius: 999px; background: var(--activity-fill); color: var(--activity-color); font-size: 17px; font-weight: 700; line-height: 1.3; }
-.taskDescription { margin: 5px 0 6px 84px; color: var(--assessment-ref-muted); font-size: clamp(15px, 1.2cqw, 17px); line-height: 1.4; }
-.certificate { padding: 25px 26px 26px; }
+.weight { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; padding: 4px 11px; border-radius: 999px; background: var(--activity-fill); color: var(--activity-color); font-size: 13px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.taskDescription { margin: 12px 0 0; padding-top: 11px; border-top: 1px solid rgba(16, 36, 60, 0.08); color: var(--assessment-ref-muted); font-size: clamp(14px, 1.15cqw, 16px); line-height: 1.48; }
+.section[data-compact="true"] .taskDescription[data-expanded="false"] { display: none; }
+.certificate { padding: 25px 26px 26px; perspective: 1000px; }
 .certificateHeading { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .certificate h3 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: clamp(23px, 2.15cqw, 31px); font-weight: 700; line-height: 1.18; letter-spacing: -0.04em; text-transform: capitalize; }
 .proposed {
@@ -200,7 +217,8 @@
 }
 .certificateIntroduction { margin: 10px 6px 16px; color: var(--assessment-ref-muted); font-size: clamp(15px, 1.35cqw, 19px); line-height: 1.45; }
 /* Blank, unissued decorative paper: no learner name, certificate text or seal. */
-.certificatePreview { position: relative; isolation: isolate; display: grid; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; aspect-ratio: 2.2; min-height: 175px; place-items: center; overflow: hidden; border: 1px solid color-mix(in srgb, var(--assessment-ref-paper-line) 24%, var(--assessment-ref-paper)); border-radius: 18px; background: var(--assessment-ref-paper); box-shadow: 0 3px 6px color-mix(in srgb, var(--assessment-ref-shadow) 5%, transparent); }
+.certificatePreview { position: relative; isolation: isolate; display: grid; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; aspect-ratio: 2.2; min-height: 175px; place-items: center; overflow: hidden; border: 1px solid color-mix(in srgb, var(--assessment-ref-paper-line) 24%, var(--assessment-ref-paper)); border-radius: 18px; background: var(--assessment-ref-paper); box-shadow: 0 4px 12px color-mix(in srgb, var(--assessment-ref-shadow) 7%, transparent); transform: rotateX(var(--cert-tilt-x, 0deg)) rotateY(var(--cert-tilt-y, 0deg)) translateZ(0); transform-style: preserve-3d; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease; will-change: transform; }
+.certificatePreview:hover { box-shadow: 0 14px 26px -6px color-mix(in srgb, var(--assessment-ref-shadow) 14%, transparent); }
 .certificatePreview::before { position: absolute; z-index: -1; inset: 16px; background: repeating-radial-gradient(ellipse at 20% -110%, transparent 0 8px, color-mix(in srgb, var(--assessment-ref-paper-line) 26%, transparent) 8.3px 8.8px, transparent 9.1px 15px), repeating-radial-gradient(ellipse at 90% 180%, transparent 0 9px, color-mix(in srgb, var(--assessment-ref-paper-line) 23%, transparent) 9.3px 9.8px, transparent 10.1px 17px); mask-image: linear-gradient(to bottom, var(--assessment-ref-ink), transparent 38%, transparent 62%, var(--assessment-ref-ink)); content: ""; }
 .previewFrame { position: absolute; z-index: -1; inset: 13px 16px; border: 3px double color-mix(in srgb, var(--assessment-ref-paper-line) 78%, transparent); }
 .previewFrame::after { position: absolute; inset: 5px; border: 1px solid color-mix(in srgb, var(--assessment-ref-paper-line) 60%, transparent); content: ""; }
@@ -214,7 +232,29 @@
 .progressLabels > span { color: var(--assessment-ref-ink); font-weight: 700; }
 .progressLabels strong { color: var(--assessment-ref-muted); font-weight: 400; }
 .progressTrack { height: 17px; margin-top: 10px; overflow: hidden; border-radius: 999px; background: var(--assessment-ref-track); }
-.progressTrack span { display: block; height: 100%; border-radius: inherit; background: var(--assessment-ref-progress); }
+.progressTrack span { position: relative; display: block; height: 100%; overflow: hidden; border-radius: inherit; background: linear-gradient(90deg, #0b663a 0%, #138e53 55%, #17a862 100%); }
+.progressTrack span::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.34) 48%,
+    transparent 76%
+  );
+  transform: translateX(-100%);
+  animation: progressShimmer 2.8s ease-in-out infinite;
+  content: "";
+}
+@keyframes progressShimmer {
+  0% { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .weightSegment, .assessmentItem, .certificatePreview { transition: none; transform: none; will-change: auto; }
+  .weightSegment[data-active="true"], .assessmentItem:hover, .assessmentItem[data-active="true"] { transform: none; }
+  .progressTrack span::after { animation: none; display: none; }
+}
 .criteriaPanel { margin-top: 26px; padding: 11px 22px 15px; border: 1px solid var(--assessment-ref-line); border-radius: 13px; }
 .criteriaPanel h4 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; }
 .criteriaToggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 0; border: 0; background: transparent; color: var(--assessment-ref-ink); font: inherit; text-align: left; }
@@ -223,13 +263,19 @@
 .criteriaList li { display: flex; align-items: center; gap: 14px; color: var(--assessment-ref-ink); font-size: 17px; line-height: 1.4; }
 .criteriaList li svg { box-sizing: border-box; flex: 0 0 32px; width: 32px; height: 32px; padding: 7px; border-radius: 50%; background: var(--assessment-ref-mint); color: var(--assessment-ref-mint-ink); }
 .outcomes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 25px; }
-.outcome { position: relative; display: flex; align-items: center; gap: 27px; min-width: 0; padding: 29px 32px 29px 38px; border: 1px solid var(--assessment-ref-white); border-radius: 22px; background: var(--assessment-ref-panel); box-shadow: 0 6px 14px color-mix(in srgb, var(--assessment-ref-shadow) 8%, transparent); }
+.outcome { position: relative; display: flex; align-items: center; gap: 27px; min-width: 0; padding: 29px 32px 29px 38px; border: 1px solid var(--assessment-ref-white); border-radius: 22px; background: var(--assessment-ref-panel); box-shadow: 0 6px 14px color-mix(in srgb, var(--assessment-ref-shadow) 8%, transparent); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease; }
+.outcome:hover { transform: translateY(-2px); box-shadow: 0 14px 26px -8px color-mix(in srgb, var(--assessment-ref-shadow) 14%, transparent); }
 .outcomeIcon { display: grid; flex: 0 0 84px; width: 84px; height: 84px; place-items: center; border-radius: 20px; background: var(--assessment-ref-mint); color: var(--assessment-ref-white); }
 .outcome + .outcome .outcomeIcon { background: var(--assessment-ref-peach); color: var(--assessment-ref-white); }
 .outcomeContent { flex: 1 1 auto; min-width: 0; padding-left: 27px; border-left: 1px solid var(--assessment-ref-line); }
 .outcome h3 { margin: 0; padding-right: 14px; font-size: clamp(22px, 2cqw, 29px); font-weight: 700; line-height: 1.2; letter-spacing: -0.04em; }
 .outcome p { margin: 7px 0 0; color: var(--assessment-ref-muted); font-size: clamp(15px, 1.35cqw, 19px); line-height: 1.45; }
-.outcomeArrow { position: absolute; top: 34px; right: 28px; color: var(--assessment-ref-muted); }
+.outcomeArrow { position: absolute; top: 34px; right: 28px; color: var(--assessment-ref-muted); transition: transform 200ms ease; }
+.outcome:hover .outcomeArrow { transform: translate(2px, -2px); }
+@media (prefers-reduced-motion: reduce) {
+  .assessmentItem, .outcome, .outcomeArrow { transition: none; }
+  .assessmentItem:hover, .outcome:hover, .outcome:hover .outcomeArrow { transform: none; }
+}
 .taskToggle:focus-visible, .criteriaToggle:focus-visible { outline: 3px solid var(--assessment-ref-green); outline-offset: 4px; border-radius: 3px; }
 
 @container (min-width: 1051px) and (max-width: 1250px) {
@@ -261,7 +307,7 @@
   .contentGrid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .panelHeading h3 { font-size: clamp(26px, 4cqw, 36px); }
   .assessmentIntroduction { margin-bottom: 24px; }
-  .assessmentItem { min-height: 180px; }
+  .assessmentItem { min-height: 0; }
   .certificate { padding: 25px; }
   .certificate h3 { font-size: clamp(24px, 3.6cqw, 30px); }
   .certificatePreview { min-height: 190px; max-height: 310px; }

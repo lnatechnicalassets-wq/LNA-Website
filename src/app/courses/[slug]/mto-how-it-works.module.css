@@ -19,9 +19,9 @@
   isolation: isolate;
   container-type: inline-size;
   min-width: 0;
-  margin-block: 48px 56px;
-  padding: 64px clamp(20px, 3vw, 40px) 84px;
-  background: var(--mto-journey-pearl);
+  margin-block: 0;
+  padding: clamp(64px, 6vw, 88px) clamp(20px, 3vw, 40px);
+  background: transparent;
   color: var(--mto-journey-ink);
   font-family: "LNA MTO Journey", sans-serif;
   scroll-margin-top: 160px;
@@ -30,35 +30,25 @@
 .backdrop {
   position: absolute;
   z-index: -1;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
   overflow: hidden;
+  background: #f8f7f4;
   pointer-events: none;
 }
 
 .backdrop::before {
   position: absolute;
-  top: -390px;
-  right: -320px;
-  width: 720px;
-  height: 560px;
-  border: 64px solid color-mix(in srgb, var(--mto-journey-aqua) 58%, transparent);
-  border-radius: 50%;
-  background: linear-gradient(150deg, var(--mto-journey-aqua), transparent 85%);
-  transform: rotate(28deg);
+  inset: 0;
+  background: radial-gradient(ellipse 42% 48% at 10% 88%, rgba(242, 178, 76, 0.08), transparent 65%);
   content: "";
 }
 
 .backdrop::after {
-  position: absolute;
-  bottom: -335px;
-  left: -360px;
-  width: 1010px;
-  height: 415px;
-  border: 1px solid color-mix(in srgb, var(--mto-journey-gold) 14%, transparent);
-  border-radius: 50%;
-  background: linear-gradient(160deg, var(--mto-journey-warm), transparent 72%);
-  transform: rotate(13deg);
-  content: "";
+  display: none;
 }
 
 .intro { position: relative; padding-inline: 18px; }
@@ -133,6 +123,7 @@
 }
 
 .steps {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 18px;
@@ -141,26 +132,72 @@
   padding: 0;
   list-style: none;
 }
-
-.step {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 64px 56px minmax(0, 1fr) 96px;
-  align-items: center;
-  gap: 20px;
-  min-width: 0;
-  min-height: 128px;
-  padding: 20px 22px;
-  border: 1px solid rgba(16, 36, 60, 0.12);
-  border-left: 3.5px solid #087c99;
-  border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 2px 8px rgba(16, 36, 60, 0.04);
+.steps::before {
+  position: absolute;
+  top: 40px;
+  bottom: 40px;
+  left: 46px;
+  width: 1.5px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(16, 36, 60, 0.14) 0 5px,
+    transparent 5px 10px
+  );
+  content: "";
+  pointer-events: none;
 }
 
-.steps:first-child .step:nth-child(2) { border-left-color: #00855b; }
-.steps:first-child .step:nth-child(3) { border-left-color: #0078bc; }
-.steps:last-child .step:nth-child(2) { border-left-color: #b75b00; }
+.step {
+  --step-accent: #087c99;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 88px;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  min-height: 124px;
+  padding: 20px 22px 20px 24px;
+  border: 1px solid rgba(16, 36, 60, 0.08);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow:
+    0 6px 16px rgba(16, 36, 60, 0.08),
+    0 1px 3px rgba(16, 36, 60, 0.04);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+.step::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3.5px;
+  background: var(--step-accent);
+  content: "";
+}
+.step:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--step-accent) 28%, rgba(16, 36, 60, 0.08));
+  box-shadow:
+    0 12px 24px color-mix(in srgb, var(--step-accent) 14%, rgba(16, 36, 60, 0.08)),
+    0 2px 6px rgba(16, 36, 60, 0.05);
+}
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    transition: none;
+  }
+  .step:hover {
+    transform: none;
+  }
+}
+
+.steps:first-child .step:nth-child(2) { --step-accent: #00855b; }
+.steps:first-child .step:nth-child(3) { --step-accent: #0078bc; }
+.steps:last-child .step:nth-child(2) { --step-accent: #b75b00; }
 
 .steps:last-child { gap: 20px; }
 .steps:last-child .step { min-height: 148px; }
@@ -168,18 +205,19 @@
 .number {
   display: flex;
   align-items: center;
-  min-height: 58px;
-  padding-right: 12px;
-  border-right: 1px solid rgba(16, 36, 60, 0.1);
-  color: #087c99;
-  font-size: 32px;
+  justify-content: center;
+  width: 56px;
+  padding-right: 16px;
+  border-right: 1px solid rgba(16, 36, 60, 0.09);
+  color: var(--step-accent);
+  font-size: 28px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 
-.stepIcon { display: grid; place-items: center; color: var(--mto-journey-ink); }
+.stepIcon { display: none; }
 .stepIcon svg { display: block; width: 48px; height: 48px; }
 .stepText { min-width: 0; }
 
@@ -206,7 +244,12 @@
   min-width: 0;
   min-height: 58px;
   padding-left: 18px;
-  border-left: 1px solid rgba(16, 36, 60, 0.1);
+  border-left: 1px solid rgba(16, 36, 60, 0.09);
+}
+.stepBrand > * {
+  padding: 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--step-accent) 7%, #f8fafb);
 }
 
 .bkashLogo {
@@ -271,7 +314,7 @@
 
 @container (max-width: 1250px) {
   .journey { gap: 22px; }
-  .step { grid-template-columns: 44px 42px minmax(0, 1fr) 88px; gap: 14px; padding: 20px 18px; }
+  .step { grid-template-columns: 44px minmax(0, 1fr) 76px; gap: 14px; padding: 18px 18px 18px 20px; }
   .number { font-size: 32px; padding-right: 8px; }
   .stepIcon svg { width: 40px; height: 40px; }
   .stepText h3 { font-size: 20px; }
@@ -331,7 +374,7 @@
   .intro h2 { font-size: clamp(34px, 5.3cqw, 54px); }
   .journey { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 42px; }
   .steps, .steps:last-child { gap: 16px; }
-  .step, .steps:last-child .step { grid-template-columns: 56px 54px minmax(0, 1fr) 140px; gap: 20px; min-height: 124px; padding: 22px; }
+  .step, .steps:last-child .step { grid-template-columns: 48px minmax(0, 1fr) 96px; gap: 18px; min-height: 120px; padding: 20px 22px 20px 24px; }
   .stepText h3 { font-size: 23px; }
   .stepText p { font-size: 17px; }
   .stepIcon svg { width: 46px; height: 46px; }
@@ -392,77 +435,24 @@
   .journey { gap: 12px; margin-top: 32px; }
   .steps, .steps:last-child { gap: 12px; }
   .step, .steps:last-child .step {
-    grid-template-columns: 34px minmax(0, 1fr);
-    gap: 8px 14px;
+    grid-template-columns: 32px minmax(0, 1fr) 52px;
+    gap: 4px 12px;
     min-height: 0;
-    padding: 18px 16px;
-    border-radius: 15px;
+    padding: 16px 14px 16px 18px;
+    border-radius: 14px;
   }
-  .number { grid-column: 1; grid-row: 1; min-height: 26px; padding: 0; border: 0; font-size: 26px; }
-  .stepIcon { grid-column: 1; grid-row: 2; align-self: start; padding-top: 3px; }
-  .stepIcon svg { width: 29px; height: 29px; }
-  .stepText { grid-column: 2; grid-row: 1 / span 2; }
-  .stepText h3 { font-size: 19px; line-height: 1.25; }
-  .stepText p { margin-top: 6px; font-size: 15px; line-height: 1.45; }
-  .stepBrand { grid-column: 2; grid-row: 3; justify-content: flex-start; min-height: 0; margin-top: 4px; padding: 0; border: 0; }
-  .platformLogoOnly {
-  display: block;
-  width: 44px;
-  height: 44px;
-}
-
-.academyLogoOnly {
-  display: block;
-  width: 52px;
-  height: 52px;
-  object-fit: contain;
-}
-
-.platformBrand { justify-content: flex-start; gap: 6px; }
+  .steps::before { display: none; }
+  .number { grid-column: 1; grid-row: 1; align-self: start; width: auto; padding: 2px 0 0; border-right: 0; font-size: 19px; }
+  .stepText { grid-column: 2; grid-row: 1; }
+  .stepText h3 { font-size: 17px; line-height: 1.25; }
+  .stepText p { margin-top: 4px; font-size: 14px; line-height: 1.42; }
+  .stepBrand { grid-column: 3; grid-row: 1; justify-content: center; align-self: center; min-height: 44px; margin-top: 0; padding: 0 0 0 10px; border: 0; border-left: 1px solid rgba(16, 36, 60, 0.1); }
+  .platformBrand { justify-content: center; gap: 6px; }
   .platformMark { width: 18px; height: 18px; }
-  .bkashLogo { width: 38px; height: 38px; }
+  .bkashLogo { width: 38px; height: 38px; object-fit: contain; }
   .platformLogoOnly { width: 34px; height: 34px; }
-  .academyLogoOnly { width: 40px; height: 40px; }
+  .academyLogoOnly { width: 40px; height: 40px; object-fit: contain; }
   .brandBadgeIcon { width: 34px; height: 34px; }
-  .bkashLogo {
-  display: block;
-  width: 52px;
-  height: 52px;
-  object-fit: contain;
-}
-
-.brandBadgeIcon {
-  display: block;
-  width: 44px;
-  height: 44px;
-}
-
-.platformLogoOnly {
-  display: block;
-  width: 44px;
-  height: 44px;
-}
-
-.academyLogoOnly {
-  display: block;
-  width: 52px;
-  height: 52px;
-  object-fit: contain;
-}
-
-.platformBrand {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-width: 0;
-}
-
-.platformMark {
-  flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
-}
 
 .brandPlaceholder { font-size: 14px; text-align: left; }
   .bkash { font-size: 19px; }
