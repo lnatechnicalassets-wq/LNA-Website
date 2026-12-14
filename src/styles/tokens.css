@@ -227,3 +227,21 @@
   --mto-course-lilac-accent: #7850a6;
   --mto-course-lilac-glow: #b58be7;
 }
+
+[data-testid="course-mentor-showcase"] {
+  --mto-mentors-ink: #092b45;
+  --mto-mentors-muted: #49647d;
+  --mto-mentors-teal: #008da5;
+  --mto-mentors-bar: #009792;
+  --mto-mentors-label: #007b7e;
+  --mto-mentors-pearl: #fcfaf7;
+  --mto-mentors-white: #ffffff;
+  --mto-mentors-aqua: #b9e9ed;
+  --mto-mentors-turquoise: #57b0bd;
+  --mto-mentors-blue: #286d8b;
+  --mto-mentors-navy: #173e60;
+  --mto-mentors-gold: #f8ca62;
+  --mto-mentors-gold-light: #fff0c5;
+  --mto-mentors-warm: #fbeddc;
+  --mto-mentors-line: #d8dfe2;
+}

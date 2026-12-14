@@ -243,6 +243,15 @@ export function generateTokensCss(brand) {
       )
       .join("\n")}\n}\n`;
   }
+  // Section 03 only; previously approved sections keep their existing palette.
+  if (colors.mtoMentors) {
+    css += `\n[data-testid="course-mentor-showcase"] {\n${Object.entries(colors.mtoMentors)
+      .map(
+        ([key, value]) =>
+          `  --mto-mentors-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`
+      )
+      .join("\n")}\n}\n`;
+  }
   return css;
 }
 
