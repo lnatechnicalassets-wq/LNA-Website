@@ -356,3 +356,25 @@
   --mto-faq-symbol: #f3f0e9;
   --mto-faq-shadow: #28445a;
 }
+
+[data-testid="mto-tuition"] {
+  --mto-tuition-ink: #0b2542;
+  --mto-tuition-muted: #435d74;
+  --mto-tuition-pearl: #fcfaf7;
+  --mto-tuition-white: #ffffff;
+  --mto-tuition-teal: #008e89;
+  --mto-tuition-teal-deep: #00576a;
+  --mto-tuition-teal-light: #00a29a;
+  --mto-tuition-glass: #e4f4ed;
+  --mto-tuition-gold: #f6c953;
+  --mto-tuition-gold-deep: #8c5600;
+  --mto-tuition-gold-tint: #fff4db;
+  --mto-tuition-gold-line: #efd399;
+  --mto-tuition-line: #e3ded9;
+  --mto-tuition-warm: #faf5ee;
+  --mto-tuition-saving: #087b28;
+  --mto-tuition-saving-tint: #edfff2;
+  --mto-tuition-occupancy-track: #ebe7e2;
+  --mto-tuition-shadow: #23455b;
+  --mto-tuition-closed: #3d5b6b;
+}

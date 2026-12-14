@@ -16,6 +16,27 @@
     "badgeText": "DEMO BRANDING"
   },
   "colors": {
+    "mtoTuition": {
+      "ink": "#0b2542",
+      "muted": "#435d74",
+      "pearl": "#fcfaf7",
+      "white": "#ffffff",
+      "teal": "#008e89",
+      "tealDeep": "#00576a",
+      "tealLight": "#00a29a",
+      "glass": "#e4f4ed",
+      "gold": "#f6c953",
+      "goldDeep": "#8c5600",
+      "goldTint": "#fff4db",
+      "goldLine": "#efd399",
+      "line": "#e3ded9",
+      "warm": "#faf5ee",
+      "saving": "#087b28",
+      "savingTint": "#edfff2",
+      "occupancyTrack": "#ebe7e2",
+      "shadow": "#23455b",
+      "closed": "#3d5b6b"
+},
     "mtoFaq": {
       "ink": "#0b253f",
       "muted": "#3e5770",

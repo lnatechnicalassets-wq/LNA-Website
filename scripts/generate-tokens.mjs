@@ -282,6 +282,12 @@ export function generateTokensCss(brand) {
       .map(([key, value]) => `  --mto-faq-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
       .join("\n")}\n}\n`;
   }
+  // Tuition presentation only; fee/payment behavior and other section palettes stay unchanged.
+  if (colors.mtoTuition) {
+    css += `\n[data-testid="mto-tuition"] {\n${Object.entries(colors.mtoTuition)
+      .map(([key, value]) => `  --mto-tuition-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`)
+      .join("\n")}\n}\n`;
+  }
   return css;
 }
 

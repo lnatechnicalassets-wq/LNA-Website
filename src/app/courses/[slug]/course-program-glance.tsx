@@ -62,8 +62,8 @@ export function CourseProgramGlance({
     { id: "how-it-works", icon: Network },
     { id: "assessment", icon: ClipboardCheck },
     { id: "stories", icon: Star },
-    { id: "faq", icon: CircleHelp },
     { id: "fee", icon: CreditCard },
+    { id: "faq", icon: CircleHelp },
   ];
   const navRef = useRef<HTMLElement>(null);
   const [visibleSection, setVisibleSection] = useState<SectionTarget>("overview");
@@ -106,8 +106,8 @@ export function CourseProgramGlance({
       );
 
       const orderedTargets: Array<{ id: SectionTarget; domId: string }> = [
-        { id: "fee", domId: "course-fee" },
         { id: "faq", domId: "course-faq" },
+        { id: "fee", domId: "course-fee" },
         { id: "stories", domId: "course-stories" },
         { id: "assessment", domId: "course-assessment" },
         { id: "how-it-works", domId: "course-how-it-works" },

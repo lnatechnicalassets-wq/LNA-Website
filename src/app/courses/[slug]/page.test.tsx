@@ -310,12 +310,14 @@ describe("CourseDetailPage", () => {
     expect(document.getElementById("course-stories")).not.toBeNull();
     expect(document.getElementById("course-faq")).not.toBeNull();
     expect(document.getElementById("course-fee")).not.toBeNull();
+    expect(document.getElementById("course-stories")!.compareDocumentPosition(document.getElementById("course-fee")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.getElementById("course-fee")!.compareDocumentPosition(document.getElementById("course-faq")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
       within(nav)
         .getAllByRole("button")
         .map((button) => button.textContent)
         .slice(-3)
-    ).toEqual(["Stories", "FAQ", "Fee"]);
+    ).toEqual(["Stories", "Fee", "FAQ"]);
     expect(within(nav).queryByRole("button", { name: "Enroll" })).toBeNull();
     for (const name of ["Mentors", "Stories", "FAQ", "Fee"]) {
       fireEvent.click(within(nav).getByRole("button", { name }));

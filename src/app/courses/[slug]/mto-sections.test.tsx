@@ -247,7 +247,7 @@ describe("MTO remaining sections", () => {
       curriculum.remove();
     }
   });
-  it("shows the rendered Stories, FAQ and Fee sections in order, even with preview content", () => {
+  it("shows the rendered Stories, Fee and FAQ sections in order, even with preview content", () => {
     render(
       <CourseProgramGlance
         mentorCount={5}
@@ -264,6 +264,7 @@ describe("MTO remaining sections", () => {
     expect(within(nav).getByRole("button", { name: /^Assessment$/i })).toBeDefined();
     expect(within(nav).getByRole("button", { name: /^Fee$/i })).toBeDefined();
     expect(within(nav).queryByRole("button", { name: /^Enroll$/i })).toBeNull();
+    expect(within(nav).getAllByRole("button").slice(-3).map((button) => button.textContent)).toEqual(["Stories", "Fee", "FAQ"]);
   });
 
   it.each([

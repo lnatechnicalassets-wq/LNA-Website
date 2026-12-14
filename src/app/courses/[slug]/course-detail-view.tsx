@@ -725,13 +725,16 @@ export function CourseDetailView({
             <MtoHowItWorks />
             <MtoAssessment />
             <MtoIrgpReviews stories={verifiedStories} />
-            <MtoEditorialFaq faqs={verifiedFaqs} courseId={course.id} />
             <MtoTuitionBand
               fee={formattedPayableFee}
               originalFee={hasDiscount ? formattedBaseFee : undefined}
               hasDiscount={hasDiscount}
               hasBatchFee={hasBatchFee}
               isFreeBatch={payablePoisha === 0}
+              baseFeePoisha={baseFeePoisha}
+              payablePoisha={payablePoisha}
+              occupiedSeats={batch?.enrolledCount}
+              capacity={batch?.capacity}
               batchName={batch?.name}
               batchNumber={batch?.batchNumber}
               multipleBatches={multipleBatches}
@@ -746,6 +749,7 @@ export function CourseDetailView({
               unavailableTitle={unavailableTitle}
               unavailableDescription={unavailableDescription}
             />
+            <MtoEditorialFaq faqs={verifiedFaqs} courseId={course.id} />
           </>
         )}
         {!isMto && <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
