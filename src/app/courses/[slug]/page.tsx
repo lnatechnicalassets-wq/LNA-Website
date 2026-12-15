@@ -22,6 +22,13 @@ const getCourseDetailCatalog = cache(() =>
   getPublicCatalogFromSupabase().catch(() => ({ courses: [], batches: [] }))
 );
 
+// Use an explicit public URL so social crawlers can resolve the MTO preview image.
+const MTO_PAGE_URL = "https://www.lnabd.org/courses/mto-readiness";
+const MTO_PREVIEW_IMAGE_URL = "https://www.lnabd.org/images/social/mto-readiness-og.jpg";
+const MTO_META_TITLE = "MTO Readiness Program | Lead Nation Academy";
+const MTO_META_DESCRIPTION =
+  "Prepare for Management Trainee Officer roles with 16 live sessions, 2 industry visits, aptitude-test practice, case interviews and industry mentorship.";
+
 interface CoursePageProps {
   params: Promise<{ slug: string }>;
   searchParams?: Promise<{ tab?: string | string[] }>;
@@ -51,6 +58,38 @@ export async function generateMetadata({ params }: CoursePageProps): Promise<Met
   if (archived.courses.has(slug) || !course || course.status !== "published") {
     return {
       title: "Course Not Found — Lead Nation Academy",
+    };
+  }
+
+  if (slug === "mto-readiness") {
+    return {
+      title: MTO_META_TITLE,
+      description: MTO_META_DESCRIPTION,
+      alternates: { canonical: MTO_PAGE_URL },
+      robots: { index: true, follow: true },
+      openGraph: {
+        title: MTO_META_TITLE,
+        description: MTO_META_DESCRIPTION,
+        url: MTO_PAGE_URL,
+        siteName: "Lead Nation Academy",
+        locale: "en_US",
+        type: "website",
+        images: [
+          {
+            url: MTO_PREVIEW_IMAGE_URL,
+            width: 1200,
+            height: 630,
+            type: "image/jpeg",
+            alt: "MTO Readiness Program by Lead Nation Academy featuring five industry mentors",
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: MTO_META_TITLE,
+        description: MTO_META_DESCRIPTION,
+        images: [MTO_PREVIEW_IMAGE_URL],
+      },
     };
   }
 
