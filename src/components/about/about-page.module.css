@@ -1,0 +1,228 @@
+.page {
+  --about-navy: #0b2344;
+  --about-navy-deep: #071f33;
+  --about-teal: #007d85;
+  --about-teal-card: #066d74;
+  --about-aqua: #8cd4dc;
+  --about-gold: #eeb238;
+  --about-ivory: #faf8f4;
+  --about-ink-muted: #485e6a;
+  color: var(--about-navy);
+  background: var(--about-ivory);
+}
+
+/* Shared container aligned to global LNA max-width gutters */
+.container {
+  position: relative;
+  z-index: 1;
+  width: min(var(--lna-home-rail-max, 1280px), calc(100% - var(--lna-home-rail-gutter, 48px)));
+  margin-inline: auto;
+}
+
+.ruleTeal {
+  display: block;
+  width: 3.25rem;
+  height: 0.3rem;
+  margin-bottom: 0.85rem;
+  border-radius: 999px;
+  background: var(--about-teal);
+}
+
+.ruleGold {
+  display: block;
+  width: 3.25rem;
+  height: 0.3rem;
+  margin-bottom: 0.85rem;
+  border-radius: 999px;
+  background: var(--about-gold);
+}
+
+.eyebrow {
+  margin: 0 0 0.75rem;
+  color: var(--about-navy);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.eyebrowLight {
+  margin: 0 0 0.75rem;
+  color: #cfe4e8;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.emAccent {
+  position: relative;
+  display: inline-block;
+  color: var(--about-teal);
+  font-family: Georgia, Cambria, serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.emAccent::after {
+  position: absolute;
+  right: 0;
+  bottom: -0.14em;
+  left: 0;
+  height: 0.08em;
+  border-radius: 50%;
+  background: var(--about-gold);
+  transform: rotate(-1.5deg);
+  content: "";
+}
+
+.emAccentLight {
+  color: var(--about-aqua);
+  font-family: Georgia, Cambria, serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   SECTION 1 — ABOUT LNA (Introduction)
+   ========================================================================== */
+.heroSection {
+  position: relative;
+  overflow-x: clip;
+  overflow-y: hidden;
+  padding-block: clamp(3.5rem, 6.5vw, 5.75rem);
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 15% 20%,
+      rgb(255 255 255 / 90%) 0%,
+      rgb(250 248 244 / 55%) 55%,
+      transparent 100%
+    ),
+    #f6f4ef;
+  border-bottom: 1px solid rgb(11 35 68 / 8%);
+}
+
+.heroSweep {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(64%, 56rem);
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.25rem, 4vw, 3.75rem);
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  }
+}
+
+.heroTitle {
+  margin: 0 0 1.35rem;
+  max-width: 14ch;
+  color: var(--about-navy);
+  font-family: var(--lna-public-font-heading);
+  font-size: clamp(2.35rem, 4.1vw, 3.75rem);
+  font-weight: 760;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.heroCopy {
+  margin: 0 0 2rem;
+  max-width: 34ch;
+  color: var(--about-ink-muted);
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  line-height: 1.6;
+}
+
+.heroCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.45rem;
+  border-radius: 10px;
+  background: var(--about-teal);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+  box-shadow: 0 10px 24px -10px rgb(0 125 133 / 45%);
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.heroCta:hover {
+  background: #066369;
+  transform: translateY(-1px);
+}
+
+.heroCta:focus-visible {
+  outline: 2px solid var(--about-navy);
+  outline-offset: 3px;
+}
+
+.heroMedia {
+  margin: 0;
+}
+
+.heroFrame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  background: #0a3642;
+  box-shadow: 0 24px 48px -18px rgb(7 31 51 / 38%);
+}
+
+.heroImage {
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.heroCaption {
+  margin-top: 0.85rem;
+  text-align: right;
+  color: #e4f2f4;
+  font-size: 0.9375rem;
+  font-style: italic;
+}
+
+@media (max-width: 959px) {
+  .heroSweep {
+    width: 100%;
+    height: 46%;
+    top: auto;
+    bottom: 0;
+    opacity: 0.92;
+  }
+
+  .heroCaption {
+    color: var(--about-ink-muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCta {
+    transition: none;
+  }
+
+  .heroCta:hover {
+    transform: none;
+  }
+}
