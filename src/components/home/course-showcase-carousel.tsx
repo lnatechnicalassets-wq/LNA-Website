@@ -1,9 +1,16 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Building2, CalendarDays, UsersRound, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CalendarDays,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
 import type { Batch, Course, Mentor } from "@/lib/content";
 import { formatPoishaToBDT } from "@/lib/money";
 import campaign from "../../../content/home/mto-campaign.json";
@@ -13,11 +20,7 @@ import styles from "./course-showcase-carousel.module.css";
 type Entry = { course: Course; batch?: Batch; mentors: Mentor[] };
 type Fact = { label: string; Icon: LucideIcon };
 
-const mtoPortraitOrder = ["syed", "anubhab", "manik", "salekeen", "hasib"] as const;
-const mtoPortraits = mtoPortraitOrder.flatMap((id) => {
-  const mentor = campaign.mentors.find((item) => item.id === id);
-  return mentor ? [{ id, source: mentor.portrait }] : [];
-});
+const CAROUSEL_INTERVAL_MS = 3500;
 
 function courseStatus(entry: Entry) {
   const { course, batch } = entry;
@@ -30,7 +33,13 @@ function courseStatus(entry: Entry) {
   return {
     completed,
     open,
-    label: completed ? copy.completed : full ? "Batch full" : open ? "Applications open" : copy.upcoming,
+    label: completed
+      ? copy.completed
+      : full
+        ? "Batch full"
+        : open
+          ? "Applications open"
+          : copy.upcoming,
   };
 }
 
@@ -38,7 +47,10 @@ function courseFacts(entry: Entry): Fact[] {
   const { course, batch, mentors } = entry;
   if (course.id === "mto-readiness") {
     return [
-      { label: `${campaign.sessionCount} · ${campaign.sessionDuration.replace(/^of /, "")}`, Icon: CalendarDays },
+      {
+        label: `${campaign.sessionCount} · ${campaign.sessionDuration.replace(/^of /, "")}`,
+        Icon: CalendarDays,
+      },
       { label: campaign.visits, Icon: Building2 },
       { label: `${mentors.length} ${copy.mentors.toLowerCase()}`, Icon: UsersRound },
     ];
@@ -55,32 +67,12 @@ function CourseVisual({ entry, preview = false }: { entry: Entry; preview?: bool
   const imageSource = copy.artwork[entry.course.id as keyof typeof copy.artwork];
 
   return (
-    <div className={styles.visual} data-mto={flagship || undefined} data-preview={preview || undefined}>
-      {flagship ? (
-        <>
-          <Image
-            src="/images/mto-campaign/teal-facets.webp"
-            alt=""
-            fill
-            sizes={preview ? "160px" : "(max-width: 700px) 100vw, 800px"}
-            className={styles.facets}
-            unoptimized
-          />
-          <div className={styles.portraitLine} aria-hidden="true">
-            {mtoPortraits.map((person) => (
-              <div key={person.id} className={styles.portrait} data-mentor={person.id}>
-                <Image
-                  src={person.source}
-                  alt=""
-                  fill
-                  sizes={preview ? "100px" : "(max-width: 700px) 24vw, 180px"}
-                  unoptimized
-                />
-              </div>
-            ))}
-          </div>
-        </>
-      ) : imageSource ? (
+    <div
+      className={styles.visual}
+      data-mto={flagship || undefined}
+      data-preview={preview || undefined}
+    >
+      {imageSource ? (
         <Image
           src={imageSource}
           alt=""
@@ -96,11 +88,45 @@ function CourseVisual({ entry, preview = false }: { entry: Entry; preview?: bool
 }
 
 export function CourseShowcaseCarousel({ entries }: { entries: [Entry, Entry] }) {
-  const [index, setIndex] = useState(0);
+  const [slide, setSlide] = useState({ index: 0, direction: 1, turn: 0 });
+  const { index, direction, turn } = slide;
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [touchActive, setTouchActive] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const touch = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const current = entries[index];
   const next = entries[(index + 1) % entries.length];
   const { course, batch } = current;
+
+  useEffect(() => {
+    const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const syncVisibility = () => setPageVisible(!document.hidden);
+    const syncMotion = () => setReducedMotion(preference?.matches ?? false);
+    syncVisibility();
+    syncMotion();
+    document.addEventListener("visibilitychange", syncVisibility);
+    preference?.addEventListener?.("change", syncMotion);
+    return () => {
+      document.removeEventListener("visibilitychange", syncVisibility);
+      preference?.removeEventListener?.("change", syncMotion);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hovered || focused || touchActive || !pageVisible || reducedMotion || entries.length < 2) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setSlide((previous) => ({
+        index: (previous.index + 1) % entries.length,
+        direction: 1,
+        turn: previous.turn + 1,
+      }));
+    }, CAROUSEL_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [hovered, focused, touchActive, pageVisible, reducedMotion, entries.length]);
   const status = courseStatus(current);
   const baseFee = batch?.feePoisha;
   const reducedFee = batch?.discountFeePoisha;
@@ -118,16 +144,22 @@ export function CourseShowcaseCarousel({ entries }: { entries: [Entry, Entry] })
       ? "Prepare for aptitude tests, case interviews and assessment centres."
       : course.subtitle || course.summary || course.description;
 
-  function navigate(direction: number) {
-    setIndex((previous) => (previous + direction + entries.length) % entries.length);
+  function navigate(step: number) {
+    setSlide((previous) => ({
+      index: (previous.index + step + entries.length) % entries.length,
+      direction: step >= 0 ? 1 : -1,
+      turn: previous.turn + 1,
+    }));
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "touch" || !event.isPrimary) return;
+    setTouchActive(true);
     touch.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   }
 
   function onPointerUp(event: PointerEvent<HTMLDivElement>) {
+    setTouchActive(false);
     const start = touch.current;
     touch.current = null;
     if (!start || start.pointerId !== event.pointerId) return;
@@ -151,6 +183,10 @@ export function CourseShowcaseCarousel({ entries }: { entries: [Entry, Entry] })
           <button type="button" aria-label={copy.previous} onClick={() => navigate(-1)}>
             <ArrowLeft size={23} strokeWidth={1.7} aria-hidden="true" />
           </button>
+          <p className={styles.counter} aria-live="polite" aria-atomic="true">
+            <strong>{String(index + 1).padStart(2, "0")}</strong>
+            <span> / {String(entries.length).padStart(2, "0")}</span>
+          </p>
           <button type="button" aria-label={copy.next} onClick={() => navigate(1)}>
             <ArrowRight size={23} strokeWidth={1.7} aria-hidden="true" />
           </button>
@@ -162,16 +198,32 @@ export function CourseShowcaseCarousel({ entries }: { entries: [Entry, Entry] })
         role="region"
         aria-roledescription="carousel"
         aria-label="Featured LNA courses"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={(event) => {
+          if (event.target.matches(":focus-visible")) setFocused(true);
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        }}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => { touch.current = null; }}
+        onPointerCancel={() => {
+          setTouchActive(false);
+          touch.current = null;
+        }}
         onKeyDown={(event) => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
           event.preventDefault();
           navigate(event.key === "ArrowRight" ? 1 : -1);
         }}
       >
-        <div className={styles.heroRow} key={course.id}>
+        <div
+          className={styles.heroRow}
+          key={course.id}
+          data-direction={direction}
+          data-animated={turn > 0 || undefined}
+        >
           <div className={styles.copyColumn}>
             <span
               className={styles.status}
@@ -200,7 +252,11 @@ export function CourseShowcaseCarousel({ entries }: { entries: [Entry, Entry] })
           </div>
         </div>
 
-        <div className={styles.detailsRow}>
+        <div
+          className={styles.detailsRow}
+          key={`${course.id}-details`}
+          data-animated={turn > 0 || undefined}
+        >
           <ul className={styles.facts} aria-label="Program at a glance">
             {courseFacts(current).map(({ label, Icon }, itemIndex) => (
               <li key={`${course.id}-${itemIndex}`}>
@@ -221,16 +277,6 @@ export function CourseShowcaseCarousel({ entries }: { entries: [Entry, Entry] })
               <ArrowRight size={22} aria-hidden="true" />
             </Link>
           </div>
-        </div>
-      </div>
-
-      <div className={styles.pagination} aria-label="Carousel position">
-        <p aria-live="polite" aria-atomic="true">
-          <strong>{String(index + 1).padStart(2, "0")}</strong>
-          <span> / {String(entries.length).padStart(2, "0")}</span>
-        </p>
-        <div className={styles.track} aria-hidden="true">
-          <span style={{ width: `${((index + 1) / entries.length) * 100}%` }} />
         </div>
       </div>
     </div>
