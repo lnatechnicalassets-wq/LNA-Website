@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Search } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { OfficialCompanyLogo } from "./company-logo";
@@ -27,6 +27,80 @@ const flagshipOrder = [
   "mentor-mir-hasib",
 ];
 
+type DropdownOption = { value: string; label: string };
+
+function EditorialSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: DropdownOption[];
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const activeOption = options.find((item) => item.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={styles.dropdown} data-open={open || undefined}>
+      <button
+        type="button"
+        role="combobox"
+        aria-label={label}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        className={styles.dropdownTrigger}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span>{activeOption?.label}</span>
+        <ChevronDown className={styles.dropdownChevron} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul role="listbox" aria-label={label} className={styles.dropdownMenu}>
+          {options.map((option) => {
+            const selected = option.value === value;
+            return (
+              <li key={option.value} role="option" aria-selected={selected}>
+                <button
+                  type="button"
+                  data-selected={selected || undefined}
+                  className={styles.dropdownOption}
+                  onClick={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                >
+                  <span>{option.label}</span>
+                  {selected && <Check size={14} aria-hidden="true" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 type MentorTileProps = {
   mentor: Mentor;
   slot: number;
@@ -36,6 +110,7 @@ type MentorTileProps = {
 
 function MentorTile({ mentor, slot, current, onSelect }: MentorTileProps) {
   const portrait = getMentorAvatar(mentor);
+  const company = !current ? getMentorCompanyLogo(mentor) : null;
   return (
     <button
       type="button"
@@ -47,6 +122,11 @@ function MentorTile({ mentor, slot, current, onSelect }: MentorTileProps) {
       className={styles.portraitCard}
     >
       <span className={styles.portraitArtwork} aria-hidden="true" />
+      {company && (
+        <span className={styles.sideLogo} aria-hidden="true">
+          <OfficialCompanyLogo src={company.src} alt="" size="card" />
+        </span>
+      )}
       <Image
         src={portrait}
         alt=""
@@ -97,6 +177,7 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
   const [hasNavigated, setHasNavigated] = useState(false);
   const [swiped, setSwiped] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const directoryRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const mentors = useMemo(() => {
@@ -132,6 +213,18 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
     if (manual) setHasNavigated(true);
     setSelectedId(filtered[wrap(position)].id);
   }
+
+  useEffect(() => {
+    if (!directoryOpen) return;
+    const frame = window.requestAnimationFrame(() => {
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      directoryRef.current?.scrollIntoView?.({
+        behavior: reduced ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [directoryOpen]);
 
   useEffect(() => {
     const element = stage.current;
@@ -232,16 +325,6 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
             Meet the <em>mentors</em> who
             <br className={styles.desktopBreak} /> guide your journey.
           </h2>
-          <button
-            type="button"
-            onClick={() => setDirectoryOpen((open) => !open)}
-            aria-expanded={directoryOpen}
-            aria-controls="home-mentor-editorial-directory"
-            className={styles.viewAll}
-          >
-            {directoryOpen ? "Close mentor directory" : "View all mentors"}
-            <ArrowUpRight aria-hidden="true" />
-          </button>
           <div className={styles.filters}>
             <label className={styles.search}>
               <Search aria-hidden="true" />
@@ -257,28 +340,24 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
                 }}
               />
             </label>
-            <label className={styles.category}>
-              <ChevronDown aria-hidden="true" />
-              <span className={styles.srOnly}>Filter by expertise</span>
-              <select
-                aria-label="Expertise"
-                value={activeCategory}
-                onChange={(event) => {
-                  setCategory(event.target.value);
-                  setSelectedId(undefined);
-                  setHasNavigated(true);
-                }}
-              >
-                <option value="all">Expertise</option>
-                {categories
+            <EditorialSelect
+              label="Expertise"
+              value={activeCategory}
+              options={[
+                { value: "all", label: "Expertise" },
+                ...categories
                   .filter((item) => item.id !== "all")
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name} ({item.count})
-                    </option>
-                  ))}
-              </select>
-            </label>
+                  .map((item) => ({
+                    value: item.id,
+                    label: `${item.name} (${item.count})`,
+                  })),
+              ]}
+              onChange={(nextValue) => {
+                setCategory(nextValue);
+                setSelectedId(undefined);
+                setHasNavigated(true);
+              }}
+            />
           </div>
         </header>
 
@@ -316,7 +395,7 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
                   const mentor = filtered[wrap(index + offset)];
                   return (
                     <MentorTile
-                      key={`${offset}-${mentor.id}`}
+                      key={mentor.id}
                       mentor={mentor}
                       slot={offset}
                       current={offset === 0}
@@ -336,29 +415,41 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
             <div className={styles.mobileIdentity}>
               <MentorIdentity mentor={active} />
             </div>
-            <div className={styles.navigation}>
+            <div className={styles.carouselFooter}>
+              <div className={styles.navigation}>
+                <button
+                  type="button"
+                  onClick={() => select(index - 1)}
+                  disabled={count < 2}
+                  aria-label="Previous mentor"
+                >
+                  <ArrowLeft aria-hidden="true" />
+                </button>
+                <p
+                  aria-live={desktopAutoplay && !hasNavigated ? "off" : "polite"}
+                  className={styles.counter}
+                >
+                  <strong>{String(index + 1).padStart(2, "0")}</strong> /{" "}
+                  {String(count).padStart(2, "0")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => select(index + 1)}
+                  disabled={count < 2}
+                  aria-label="Next mentor"
+                >
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              </div>
               <button
                 type="button"
-                onClick={() => select(index - 1)}
-                disabled={count < 2}
-                aria-label="Previous mentor"
+                onClick={() => setDirectoryOpen((open) => !open)}
+                aria-expanded={directoryOpen}
+                aria-controls="home-mentor-editorial-directory"
+                className={styles.viewAll}
               >
-                <ArrowLeft aria-hidden="true" />
-              </button>
-              <p
-                aria-live={desktopAutoplay && !hasNavigated ? "off" : "polite"}
-                className={styles.counter}
-              >
-                <strong>{String(index + 1).padStart(2, "0")}</strong> /{" "}
-                {String(count).padStart(2, "0")}
-              </p>
-              <button
-                type="button"
-                onClick={() => select(index + 1)}
-                disabled={count < 2}
-                aria-label="Next mentor"
-              >
-                <ArrowRight aria-hidden="true" />
+                {directoryOpen ? "Close mentor directory" : "View all mentors"}
+                <ArrowUpRight aria-hidden="true" />
               </button>
             </div>
           </>
@@ -369,48 +460,62 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
         )}
 
         {directoryOpen && (
-          <div id="home-mentor-editorial-directory" className={styles.directory}>
+          <div id="home-mentor-editorial-directory" ref={directoryRef} className={styles.directory}>
             <div className={styles.directoryHeader}>
               <h3>Explore our mentors</h3>
-              <label>
-                <span className={styles.srOnly}>Sort mentors</span>
-                <select
-                  value={sortBy}
-                  onChange={(event) => setSortBy(event.target.value as MentorSortOption)}
-                >
-                  {MENTOR_SORT_OPTIONS.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <EditorialSelect
+                label="Sort mentors"
+                value={sortBy}
+                options={MENTOR_SORT_OPTIONS.map((item) => ({
+                  value: item.id,
+                  label: item.label,
+                }))}
+                onChange={(nextValue) => setSortBy(nextValue as MentorSortOption)}
+              />
             </div>
             <div className={styles.directoryGrid}>
-              {sortMentors(filtered, sortBy).map((mentor) => (
-                <button
-                  type="button"
-                  key={mentor.id}
-                  className={styles.directoryCard}
-                  onClick={() => openQuickView(mentor)}
-                  aria-label={`View profile for ${mentor.name}`}
-                >
-                  <span className={styles.directoryPortrait}>
-                    <Image
-                      src={getMentorAvatar(mentor)}
-                      alt=""
-                      fill
-                      sizes="72px"
-                      unoptimized={usesMentorMediaSource(getMentorAvatar(mentor))}
-                    />
-                  </span>
-                  <span className={styles.directoryName}>
-                    <strong>{mentor.name}</strong>
-                    <small>{mentor.organization}</small>
-                  </span>
-                  <ArrowUpRight aria-hidden="true" />
-                </button>
-              ))}
+              {sortMentors(filtered, sortBy).map((mentor) => {
+                const company = getMentorCompanyLogo(mentor);
+                return (
+                  <button
+                    type="button"
+                    key={mentor.id}
+                    className={styles.directoryCard}
+                    onClick={() => openQuickView(mentor)}
+                    aria-label={`View profile for ${mentor.name}`}
+                  >
+                    <div className={styles.directoryMedia}>
+                      <span className={styles.directoryPortrait}>
+                        <Image
+                          src={getMentorAvatar(mentor)}
+                          alt=""
+                          fill
+                          sizes="(max-width: 680px) 90vw, (max-width: 1024px) 45vw, 320px"
+                          unoptimized={usesMentorMediaSource(getMentorAvatar(mentor))}
+                        />
+                      </span>
+                      {company && (
+                        <span className={styles.directoryLogo}>
+                          <OfficialCompanyLogo src={company.src} alt={company.alt} size="card" />
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.directoryBody}>
+                      <span className={styles.directoryName}>
+                        <strong>{mentor.name}</strong>
+                        <small>{mentor.role}</small>
+                      </span>
+                      <div className={styles.directoryBottom}>
+                        <span className={styles.directoryOrg}>{mentor.organization}</span>
+                        <span className={styles.directoryAction} aria-hidden="true">
+                          <span>Profile</span>
+                          <ArrowUpRight />
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

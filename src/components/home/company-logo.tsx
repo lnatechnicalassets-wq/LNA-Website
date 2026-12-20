@@ -355,11 +355,7 @@ export function OfficialCompanyLogo({
   if (src.includes("nagad.png")) {
     imgClass = isHero ? "h-8 sm:h-9" : isModal ? "h-11 sm:h-12" : "h-9 sm:h-10";
   } else if (src.includes("eastern-bank.png")) {
-    imgClass = isHero
-      ? "h-5.5 sm:h-6 max-w-[140px] sm:max-w-[175px]"
-      : isModal
-        ? "h-7 sm:h-8 max-w-[200px]"
-        : "h-6.5 sm:h-7.5 max-w-[190px]";
+    imgClass = isHero ? "h-8 sm:h-9" : isModal ? "h-11 sm:h-12" : "h-9 sm:h-10";
   } else if (src.includes("ecourier.png")) {
     imgClass = isHero
       ? "h-5.5 sm:h-6.5 max-w-[135px] sm:max-w-[160px]"

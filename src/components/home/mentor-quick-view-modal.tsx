@@ -74,7 +74,7 @@ export function MentorQuickViewModal({ mentor, onClose }: MentorQuickViewModalPr
     >
       <div
         ref={modalRef}
-        className="relative w-full max-w-[560px] sm:max-w-[580px] bg-[#FAF9F6] text-[#172E35] rounded-3xl p-6 sm:p-7 shadow-2xl border border-white/80 overflow-hidden max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 ease-out"
+        className="relative w-full max-w-[560px] sm:max-w-[600px] bg-[#FAF9F6] text-[#172E35] rounded-2xl shadow-[0_28px_70px_-18px_rgba(4,28,38,0.45)] border border-[#e4ddd0] overflow-hidden max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 ease-out"
       >
         <MentorQuickViewDetails
           mentor={mentor}
@@ -102,130 +102,133 @@ export function MentorQuickViewDetails({
 
   return (
     <>
-      {/* Top Header Row with Close Button */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex gap-4 sm:gap-5 flex-1 min-w-0">
-          {/* Portrait Thumbnail */}
-          <div className="relative w-24 h-28 sm:w-28 sm:h-32 rounded-2xl overflow-hidden bg-[#E8F2F4] ring-2 ring-white/90 shadow-md shrink-0">
-            <Image
-              src={avatarSrc}
-              unoptimized={usesMentorMediaSource(avatarSrc)}
-              alt={mentor.name}
-              fill
-              sizes="128px"
-              className="object-cover object-top"
-            />
-          </div>
-
-          {/* Mentor Info */}
-          <div className="flex-1 min-w-0">
-            <h3
-              id={titleId}
-              className="text-base sm:text-lg font-bold font-serif text-[#172E35] tracking-tight leading-snug"
-            >
-              {mentor.name}
-            </h3>
-            <p className="text-xs sm:text-[13px] font-semibold text-[#526E77] mt-0.5 leading-snug">
-              {formatMentorRoleWithCompany(mentor)}
-            </p>
-
-            {/* Complete biography */}
-            <p className="text-xs sm:text-[13px] text-[#526E77] leading-relaxed mt-2.5">
-              {mentor.bio}
-            </p>
-          </div>
-        </div>
-
-        {/* Close button */}
+      {/* Executive Petrol-Navy Header Band */}
+      <div className="relative bg-gradient-to-br from-[#062832] via-[#08424f] to-[#05232c] px-6 py-6 sm:px-7 sm:py-6 text-white">
         {onClose && (
           <button
             type="button"
             data-close-btn
             onClick={onClose}
             aria-label="Close mentor details"
-            className="p-1.5 rounded-full text-[#526E77] hover:text-[#172E35] hover:bg-[#E5ECEE] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#086477] cursor-pointer"
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white/85 hover:text-white hover:bg-white/20 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#f3ca52] cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         )}
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 pr-8">
+          {/* Portrait */}
+          <div className="relative w-24 h-28 sm:w-28 sm:h-32 rounded-xl overflow-hidden bg-gradient-to-b from-[#faf6ee] via-[#f3ebda] to-[#e8dcc4] ring-1 ring-[#e2c675]/80 shadow-[0_14px_30px_-10px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.9)] shrink-0">
+            <Image
+              src={avatarSrc}
+              unoptimized={usesMentorMediaSource(avatarSrc)}
+              alt={mentor.name}
+              fill
+              sizes="128px"
+              className="object-contain object-bottom pt-1.5"
+            />
+          </div>
+
+          {/* Mentor Identity */}
+          <div className="flex-1 min-w-0">
+            <span className="inline-block text-[10px] font-bold uppercase tracking-[0.18em] text-[#f3ca52] mb-1.5">
+              Industry Mentor
+            </span>
+            <h3
+              id={titleId}
+              className="text-xl sm:text-2xl font-bold font-serif text-white tracking-tight leading-snug"
+            >
+              {mentor.name}
+            </h3>
+            <p className="text-xs sm:text-[13px] font-medium text-[#cbe4e7] mt-1 leading-snug">
+              {formatMentorRoleWithCompany(mentor)}
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Companies & Experience Section */}
-      {(companyLogos.length > 0 || fallbackHistoryLogos.length > 0) && (
-        <div className="mt-5 pt-4 border-t border-[#E5ECEE]">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#526E77] block mb-2">
-            Companies &amp; Experience
-          </span>
-          <div className="flex flex-wrap items-center gap-4">
-            {companyLogos.length > 0
-              ? companyLogos.map((logo) => (
-                  <OfficialCompanyLogo
-                    key={logo.src}
-                    src={logo.src}
-                    alt={logo.alt}
-                    size="modal"
-                    compact={companyLogos.length > 1}
-                  />
-                ))
-              : fallbackHistoryLogos.map((item, idx) => (
-                  <CompanyLogo
-                    key={idx}
-                    name={item.company}
-                    logoIcon={item.logoIcon}
-                    className="text-[#172E35]"
-                  />
-                ))}
-          </div>
-        </div>
-      )}
+      {/* Editorial Body */}
+      <div className="p-6 sm:p-7">
+        {/* Biography */}
+        <p className="text-sm text-[#314a52] leading-relaxed">{mentor.bio}</p>
 
-      {/* Expertise Tags */}
-      {expertiseList.length > 0 && (
-        <div className="mt-4 pt-3.5 border-t border-[#E5ECEE]">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#526E77] block mb-2">
-            Expertise
-          </span>
-          <div className="flex flex-wrap gap-1.5 sm:gap-2">
-            {expertiseList.map((tag, idx) => (
-              <span
-                key={idx}
-                className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#E8F2F4] text-[#086477]"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Action Button: View on LinkedIn */}
-      <div className="mt-6 flex items-center justify-between gap-3">
-        {mentor.linkedInUrl ? (
-          <a
-            href={mentor.linkedInUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#086477] hover:bg-[#06505F] text-white text-xs font-semibold shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#086477]"
-          >
-            <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded bg-white text-[#086477] font-bold text-[9px] leading-none">
-              in
+        {/* Companies & Experience Section */}
+        {(companyLogos.length > 0 || fallbackHistoryLogos.length > 0) && (
+          <div className="mt-5 pt-4 border-t border-[#e6e2da]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#526E77] block mb-2.5">
+              Companies &amp; Experience
             </span>
-            <span>View on LinkedIn</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        ) : (
-          <span className="text-xs text-[#526E77] italic">LinkedIn profile not available</span>
+            <div className="inline-flex flex-wrap items-center gap-4 rounded-xl bg-white border border-[#e6e2da] px-4 py-2.5">
+              {companyLogos.length > 0
+                ? companyLogos.map((logo) => (
+                    <OfficialCompanyLogo
+                      key={logo.src}
+                      src={logo.src}
+                      alt={logo.alt}
+                      size="modal"
+                      compact={companyLogos.length > 1}
+                    />
+                  ))
+                : fallbackHistoryLogos.map((item, idx) => (
+                    <CompanyLogo
+                      key={idx}
+                      name={item.company}
+                      logoIcon={item.logoIcon}
+                      className="text-[#172E35]"
+                    />
+                  ))}
+            </div>
+          </div>
         )}
 
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-[#526E77] hover:text-[#172E35] hover:bg-[#E5ECEE] transition-colors cursor-pointer"
-          >
-            Close
-          </button>
+        {/* Expertise Tags */}
+        {expertiseList.length > 0 && (
+          <div className="mt-5 pt-4 border-t border-[#e6e2da]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#526E77] block mb-2.5">
+              Expertise
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {expertiseList.map((tag, idx) => (
+                <span
+                  key={idx}
+                  className="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold bg-[#f1efe9] text-[#172E35] border border-[#e4dfd4]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
         )}
+
+        {/* Footer Actions */}
+        <div className="mt-6 pt-4 border-t border-[#e6e2da] flex items-center justify-between gap-3">
+          {mentor.linkedInUrl ? (
+            <a
+              href={mentor.linkedInUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#086477] hover:bg-[#06505F] text-white text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#086477]"
+            >
+              <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded bg-white text-[#086477] font-bold text-[9px] leading-none">
+                in
+              </span>
+              <span>View on LinkedIn</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          ) : (
+            <span className="text-xs text-[#647b83]">LinkedIn profile unavailable</span>
+          )}
+
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-lg border border-[#d8d3c8] bg-white hover:bg-[#f1efe9] text-xs font-semibold text-[#172E35] transition-colors cursor-pointer"
+            >
+              Close
+            </button>
+          )}
+        </div>
       </div>
     </>
   );

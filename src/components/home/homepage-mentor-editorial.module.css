@@ -59,21 +59,55 @@
   transform: rotate(-2deg);
   content: "";
 }
+.carouselFooter {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.carouselFooter .navigation {
+  grid-column: 2;
+  margin-top: 0;
+}
+.carouselFooter .viewAll {
+  grid-column: 3;
+  justify-self: end;
+}
+@media (max-width: 680px) {
+  .carouselFooter {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+  }
+  .carouselFooter .navigation,
+  .carouselFooter .viewAll {
+    grid-column: 1;
+    justify-self: center;
+  }
+}
 .viewAll {
-  position: absolute;
-  top: 0;
-  right: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 44px;
-  background: transparent;
-  border: 0;
+  padding: 0.5rem 1.25rem;
+  background: #fff;
+  border: 1px solid #c8d6d7;
+  border-radius: 999px;
   color: var(--teal);
   cursor: pointer;
   font-size: 0.95rem;
   font-weight: 700;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.viewAll:hover {
+  border-color: var(--teal);
+  background: #f6fbfb;
 }
 .viewAll svg {
   width: 1.15rem;
@@ -126,6 +160,100 @@
   cursor: pointer;
   font-weight: 650;
 }
+.dropdown {
+  position: relative;
+  min-width: 0;
+}
+.dropdownTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 1rem 0 1.15rem;
+  border: 1px solid #d5ccbc;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.dropdownTrigger:hover,
+.dropdown[data-open="true"] .dropdownTrigger {
+  border-color: var(--teal);
+}
+.dropdownTrigger:focus-visible {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgb(0 139 146 / 14%);
+}
+.dropdownChevron {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: #506678;
+  transition: transform 180ms ease;
+}
+.dropdown[data-open="true"] .dropdownChevron {
+  transform: rotate(180deg);
+  color: var(--teal);
+}
+.dropdownMenu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  min-width: max(100%, 14.5rem);
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.375rem;
+  list-style: none;
+  border: 1px solid #e4ddd0;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 18px 36px -14px rgb(12 35 68 / 20%);
+}
+.dropdownOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.dropdownOption:hover {
+  background: #f2f8f8;
+  color: var(--teal);
+}
+.dropdownOption[data-selected="true"] {
+  background: #e6f4f5;
+  color: var(--teal);
+  font-weight: 700;
+}
+.dropdownOption svg {
+  flex: none;
+  color: var(--teal);
+}
 .stage {
   position: relative;
   touch-action: pan-y;
@@ -159,12 +287,26 @@
 }
 .portraitCard[data-slot="0"] {
   background: linear-gradient(138deg, #005969, #078a95 55%, #004b5a);
+  box-shadow:
+    inset 0 0 0 1px rgb(243 202 82 / 48%),
+    0 20px 44px -16px rgb(4 28 38 / 42%);
 }
 .portraitCard[data-slot="1"] {
   background: linear-gradient(155deg, #0c4765, #176d9a 55%, #10384e);
 }
 .portraitCard[data-slot="2"] {
   background: linear-gradient(155deg, #02513f, #098d65 55%, #084f57);
+  animation: mentor-enter-right 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes mentor-enter-right {
+  from {
+    opacity: 0.25;
+    transform: translateX(2.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 .portraitCard:hover {
   filter: saturate(1.12);
@@ -177,26 +319,96 @@
 .portraitArtwork {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      161deg,
-      transparent 22%,
-      rgb(255 255 255 / 0.14) 22.3%,
-      rgb(255 255 255 / 0.09) 44%,
-      transparent 44.3%
-    ),
-    linear-gradient(337deg, transparent 53%, rgb(1 23 39 / 0.28) 53.3%, transparent 81%);
+  pointer-events: none;
+  background: linear-gradient(
+    142deg,
+    transparent 28%,
+    rgb(255 255 255 / 7%) 28.4%,
+    rgb(255 255 255 / 3%) 48%,
+    transparent 48.4%
+  );
 }
 .portraitImage {
   z-index: 1;
   object-fit: contain;
   object-position: center bottom;
-  transform: scale(1.055);
+  transform: scale(1.03);
   transition: transform 220ms ease;
 }
-.portraitCard:hover .portraitImage {
-  transform: scale(1.075);
+.portraitCard[data-slot="0"] .portraitImage {
+  transform: none;
+  padding-top: 1.5rem;
 }
+.portraitCard:hover .portraitImage {
+  transform: scale(1.055);
+}
+.portraitCard[data-slot="0"]:hover .portraitImage {
+  transform: scale(1.025);
+}
+.sideLogo {
+  position: absolute;
+  z-index: 2;
+  top: 0.875rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgb(4 28 38 / 18%);
+  opacity: 0.88;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.portraitCard:hover .sideLogo {
+  opacity: 1;
+}
+@media (min-width: 681px) {
+  .stage[data-count="5"] .deck {
+    display: block;
+    --gap: 0.55rem;
+    --u: calc((100% - 4 * var(--gap)) / 6.25);
+  }
+  .stage[data-count="5"] .portraitCard {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    transition:
+      left 520ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 520ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 180ms ease,
+      background 420ms ease;
+  }
+  .stage[data-count="5"] .portraitCard[data-slot="-2"] {
+    left: 0;
+    width: var(--u);
+    z-index: 1;
+  }
+  .stage[data-count="5"] .portraitCard[data-slot="-1"] {
+    left: calc(var(--u) + var(--gap));
+    width: var(--u);
+    z-index: 1;
+  }
+  .stage[data-count="5"] .portraitCard[data-slot="0"] {
+    left: calc(2 * var(--u) + 2 * var(--gap));
+    width: calc(2.25 * var(--u));
+    z-index: 2;
+  }
+  .stage[data-count="5"] .portraitCard[data-slot="1"] {
+    left: calc(4.25 * var(--u) + 3 * var(--gap));
+    width: var(--u);
+    z-index: 1;
+  }
+  .stage[data-count="5"] .portraitCard[data-slot="2"] {
+    left: calc(5.25 * var(--u) + 4 * var(--gap));
+    width: var(--u);
+    z-index: 1;
+  }
+}
+
 /* Short search results remain centered instead of leaving empty portrait columns. */
 .stage[data-count="3"] .deck {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr) minmax(0, 1fr);
@@ -317,11 +529,9 @@
   font-weight: 800;
 }
 .directory {
-  margin-top: 2rem;
-  padding: 1.5rem;
-  background: #fff;
-  border: 1px solid #e1e6e6;
-  border-radius: 18px;
+  margin-top: 2.75rem;
+  padding-top: 2.25rem;
+  border-top: 1px solid #e4ddd0;
 }
 .directoryHeader {
   display: flex;
@@ -329,73 +539,154 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.75rem;
 }
 .directoryHeader h3 {
-  font-size: 1.4rem;
-  font-weight: 760;
-}
-.directoryHeader select {
-  min-height: 44px;
-  padding: 0.4rem 1rem;
-  border: 1px solid #c8d6d7;
-  border-radius: 8px;
-  background: #fff;
+  font-family: Georgia, Cambria, serif;
+  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--navy);
 }
 .directoryGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-  gap: 0.8rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+@media (max-width: 960px) {
+  .directoryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .directoryGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .directoryCard {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.55rem;
-  min-height: 78px;
-  background: #fcfafa;
-  border: 1px solid #e1e7e6;
-  border-radius: 10px;
+  flex-direction: column;
+  padding: 0;
+  background: #ffffff;
+  border: 1px solid #e5ded2;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px -14px rgb(12 35 68 / 12%);
   color: var(--navy);
   cursor: pointer;
   text-align: left;
+  overflow: hidden;
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms ease;
 }
 .directoryCard:hover {
-  border-color: var(--teal);
+  border-color: rgb(0 139 146 / 55%);
+  box-shadow: 0 18px 36px -16px rgb(7 41 54 / 22%);
+  transform: translateY(-3px);
 }
-.directoryCard > svg {
-  width: 1rem;
-  height: 1rem;
-  margin-left: auto;
-  flex: none;
+.directoryMedia {
+  position: relative;
+  width: 100%;
+  height: 210px;
+  background:
+    radial-gradient(ellipse 65% 60% at 50% 42%, rgb(243 202 82 / 14%), transparent 70%),
+    linear-gradient(155deg, #052b36 0%, #094d5a 58%, #042129 100%);
+  border-bottom: 2px solid rgb(243 202 82 / 65%);
+  overflow: hidden;
 }
 .directoryPortrait {
   position: relative;
   display: block;
-  overflow: hidden;
-  width: 64px;
-  height: 68px;
-  flex: none;
-  border-radius: 6px;
-  background: #c3e3e2;
+  width: 100%;
+  height: 100%;
 }
 .directoryPortrait img {
   object-fit: contain;
   object-position: center bottom;
+  padding-top: 1rem;
+  transition: transform 280ms ease;
+}
+.directoryCard:hover .directoryPortrait img {
+  transform: scale(1.03);
+}
+.directoryLogo {
+  position: absolute;
+  top: 0.875rem;
+  left: 0.875rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: calc(100% - 1.75rem);
+  height: 1.875rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 4px 12px rgb(4 28 38 / 22%);
+  overflow: hidden;
+}
+.directoryLogo img {
+  max-width: 100% !important;
+  max-height: 1.375rem !important;
+  object-fit: contain;
+  object-position: left center;
+}
+.directoryBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: 0.875rem;
+  padding: 1.125rem 1.25rem;
 }
 .directoryName {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.25rem;
   min-width: 0;
 }
 .directoryName strong {
-  font-size: 0.88rem;
-  line-height: 1.18;
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--navy);
 }
 .directoryName small {
-  font-size: 0.74rem;
-  color: #5f6f7b;
-  line-height: 1.22;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: #4a6375;
+}
+.directoryBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #efece6;
+}
+.directoryOrg {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #5a7080;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.directoryAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+  color: var(--teal);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.directoryAction svg {
+  width: 0.9rem;
+  height: 0.9rem;
 }
 .empty {
   text-align: center;
@@ -491,6 +782,17 @@
   .portraitCard[data-slot="2"] {
     display: none;
   }
+  .sideLogo {
+    top: 0.5rem;
+    max-width: calc(100% - 0.75rem);
+    padding: 0.2rem 0.45rem;
+  }
+  .sideLogo img {
+    max-height: 1.25rem !important;
+    max-width: 100% !important;
+    width: auto !important;
+    height: auto !important;
+  }
   .desktopIdentity {
     display: none;
   }
@@ -533,9 +835,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .portraitCard,
+  .portraitCard[data-slot="2"],
+  .portraitArtwork,
   .portraitImage,
   .navigation button {
     transition: none;
+    animation: none;
   }
   .portraitCard:hover .portraitImage {
     transform: none;

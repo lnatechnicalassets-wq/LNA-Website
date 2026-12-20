@@ -206,7 +206,7 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
       await act(async () =>
         fireEvent.load(portraitStage.querySelector('img[src$="/salekeen.webp"]')!)
       );
-      expect(portraitStage.querySelector('[data-wide="true"]')).not.toBeNull();
+      expect(portraitStage.querySelector('[data-wide="true"]')).toBeNull();
       await act(async () => vi.advanceTimersByTime(2000));
       fireEvent.touchStart(portraitStage, { touches: [{ clientX: 120, clientY: 120 }] });
       await act(async () => vi.advanceTimersByTime(3500));
