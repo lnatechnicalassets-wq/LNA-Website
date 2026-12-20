@@ -521,3 +521,132 @@
     padding-left: 0.9rem;
   }
 }
+
+/* ==========================================================================
+   SECTION 4 — TAKE THE NEXT STEP (Closing CTA)
+   ========================================================================== */
+.closingSection {
+  position: relative;
+  overflow-x: clip;
+  padding-block: clamp(3.25rem, 6vw, 4.75rem);
+  background:
+    radial-gradient(
+      ellipse 34% 110% at 98% 50%,
+      rgb(0 125 133 / 42%) 0%,
+      rgb(0 125 133 / 14%) 46%,
+      transparent 78%
+    ),
+    radial-gradient(ellipse 70% 80% at 25% 50%, #0a2a42 0%, #082338 58%, #071f33 100%);
+  color: #ffffff;
+}
+
+.closingGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+@media (min-width: 820px) {
+  .closingGrid {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+  }
+}
+
+.closingTitle {
+  margin: 0 0 1rem;
+  max-width: 15ch;
+  color: #ffffff;
+  font-family: var(--lna-public-font-heading);
+  font-size: clamp(2.15rem, 3.6vw, 3.25rem);
+  font-weight: 760;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.closingCopy {
+  margin: 0;
+  max-width: 38ch;
+  color: #d6e6ea;
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+  line-height: 1.55;
+}
+
+.closingActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.15rem;
+  flex-shrink: 0;
+}
+
+@media (min-width: 820px) {
+  .closingActions {
+    align-items: flex-start;
+  }
+}
+
+.closingPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 3.25rem;
+  padding: 0.85rem 1.75rem;
+  border-radius: 10px;
+  background: var(--about-gold);
+  color: var(--about-navy);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 14px 28px -12px rgb(7 31 51 / 45%);
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.closingPrimary:hover {
+  background: #f5be4e;
+  transform: translateY(-1px);
+}
+
+.closingPrimary:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.closingSecondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding-inline: 0.25rem;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.closingSecondary:hover {
+  color: var(--about-aqua);
+}
+
+.closingSecondary:focus-visible {
+  outline: 2px solid var(--about-aqua);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closingPrimary,
+  .closingSecondary {
+    transition: none;
+  }
+
+  .closingPrimary:hover {
+    transform: none;
+  }
+}
