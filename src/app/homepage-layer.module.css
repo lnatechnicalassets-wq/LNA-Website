@@ -1,6 +1,7 @@
 .contentLayer {
   position: relative;
   z-index: 1;
+  overflow-x: clip;
   background: var(--surface-base);
 }
 

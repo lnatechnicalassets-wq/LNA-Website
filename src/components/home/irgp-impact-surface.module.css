@@ -1,15 +1,73 @@
 .section {
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: hidden;
   padding-block: clamp(64px, 7vw, 108px);
-  background: linear-gradient(180deg, #f5f0e7 0%, #efe9dd 100%);
-  border-top: 1px solid #e2d9c8;
-  border-bottom: 1px solid #e2d9c8;
+  background: linear-gradient(180deg, #f3fafb 0%, #ebf6f8 46%, #e4f2f6 76%, #f0f8fa 100%);
+  border-top: 1px solid rgb(0 143 150 / 12%);
+  border-bottom: 1px solid rgb(0 143 150 / 12%);
   scroll-margin-top: 6rem;
+}
+.section::before,
+.section::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(88px);
+  z-index: 0;
+}
+.section::before {
+  top: -6rem;
+  right: 4%;
+  width: 28rem;
+  height: 28rem;
+  background: radial-gradient(circle, rgb(0 143 150 / 12%) 0%, transparent 74%);
+}
+.section::after {
+  bottom: -6rem;
+  left: -4rem;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(circle, rgb(14 165 233 / 10%) 0%, transparent 74%);
+}
+.section::before,
+.section::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(74px);
+  z-index: 0;
+}
+.section::before {
+  top: -5rem;
+  right: 8%;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(
+    circle,
+    rgb(14 165 233 / 18%) 0%,
+    rgb(0 143 150 / 7%) 55%,
+    transparent 78%
+  );
+}
+.section::after {
+  bottom: -6rem;
+  left: -4rem;
+  width: 24rem;
+  height: 24rem;
+  background: radial-gradient(
+    circle,
+    rgb(16 185 129 / 16%) 0%,
+    rgb(0 143 150 / 5%) 55%,
+    transparent 78%
+  );
 }
 
 .inner {
   position: relative;
+  z-index: 1;
   margin-inline: auto;
 }
 

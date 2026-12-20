@@ -267,7 +267,7 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
       return;
     const id = window.setTimeout(() => {
       setSelectedId(filtered[wrap(index + 1)].id);
-    }, 3500);
+    }, 2500);
     return () => window.clearTimeout(id);
   }, [
     desktopAutoplay,

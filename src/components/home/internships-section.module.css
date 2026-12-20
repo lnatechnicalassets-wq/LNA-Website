@@ -1,9 +1,75 @@
 .section {
   position: relative;
+  overflow-x: clip;
+  overflow-y: hidden;
   padding-block: var(--lna-public-section-space);
   color: var(--text-primary);
-  background: #fcfaf7;
-  border-block-end: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, #ffffff 0%, #fafcfd 48%, #f3f9fb 100%);
+  border-block-end: 1px solid rgb(0 143 150 / 10%);
+}
+.section::before,
+.section::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(88px);
+  z-index: 0;
+}
+.section::before {
+  top: -6rem;
+  left: -4rem;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(circle, rgb(0 143 150 / 9%) 0%, transparent 74%);
+}
+.section::after {
+  bottom: -6rem;
+  right: -4rem;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(circle, rgb(14 165 233 / 8%) 0%, transparent 74%);
+}
+.section > * {
+  position: relative;
+  z-index: 1;
+}
+.section::before,
+.section::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(74px);
+  z-index: 0;
+}
+.section::before {
+  top: -5rem;
+  left: -4rem;
+  width: 24rem;
+  height: 24rem;
+  background: radial-gradient(
+    circle,
+    rgb(0 143 150 / 15%) 0%,
+    rgb(14 165 233 / 5%) 55%,
+    transparent 78%
+  );
+}
+.section::after {
+  bottom: -6rem;
+  right: -4rem;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(
+    circle,
+    rgb(59 130 246 / 14%) 0%,
+    rgb(20 184 166 / 5%) 55%,
+    transparent 78%
+  );
+}
+.section > * {
+  position: relative;
+  z-index: 1;
 }
 
 .headingRow {
@@ -66,9 +132,10 @@
 }
 .counter {
   font-size: 0.92rem;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zeros;
   color: #5b7280;
   letter-spacing: 0.02em;
+  white-space: nowrap;
   user-select: none;
 }
 .counter strong {
@@ -369,7 +436,7 @@
   color: #f2cf7e;
   font-size: clamp(1.12rem, 1.28vw, 1.45rem);
   font-weight: 760;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zeros;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -408,6 +475,7 @@
     0 10px 22px -6px rgba(218, 178, 92, 0.34);
   font-size: 0.97rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     transform 180ms ease,

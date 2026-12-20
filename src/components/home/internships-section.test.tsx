@@ -76,7 +76,7 @@ describe("InternshipsSection", () => {
     render(<InternshipsSection internships={internships} />);
     setRailWidth(1200);
     const carousel = document.querySelector("[aria-roledescription='carousel']") as HTMLElement;
-    act(() => vi.advanceTimersByTime(4200));
+    act(() => vi.advanceTimersByTime(2500));
     finishStep();
     expect(visibleCardIds()).toEqual([internships[1].id, internships[2].id]);
     fireEvent.mouseEnter(carousel);
@@ -86,7 +86,7 @@ describe("InternshipsSection", () => {
     finishStep();
     expect(visibleCardIds()).toEqual([internships[0].id, internships[1].id]);
     fireEvent.mouseLeave(carousel);
-    act(() => vi.advanceTimersByTime(4200));
+    act(() => vi.advanceTimersByTime(2500));
     finishStep();
     expect(visibleCardIds()).toEqual([internships[1].id, internships[2].id]);
   });
@@ -126,7 +126,7 @@ describe("InternshipsSection", () => {
     expect(visibleCardIds()).toEqual(internships.slice(0, 2).map((item) => item.id));
 
     act(() => cardObserver?.emit(0.55));
-    act(() => vi.advanceTimersByTime(4200));
+    act(() => vi.advanceTimersByTime(2500));
     finishStep();
     expect(visibleCardIds()).toEqual([internships[1].id, internships[2].id]);
 

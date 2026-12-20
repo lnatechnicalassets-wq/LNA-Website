@@ -107,7 +107,7 @@ export function IrgpGalleryLightbox({
       <div className="absolute inset-0 cursor-pointer" onClick={onClose} aria-hidden="true" />
 
       {/* Lightbox Container */}
-      <div className="relative z-10 flex flex-col items-center max-w-4xl w-full max-h-[92vh]">
+      <div className="relative z-10 flex flex-col items-center max-w-4xl w-full max-h-[92svh]">
         {/* Top Control Bar: Counter + Close */}
         <div className="flex items-center justify-between w-full mb-3 px-2 text-white">
           <div className="flex items-center gap-2">
@@ -130,7 +130,7 @@ export function IrgpGalleryLightbox({
         </div>
 
         {/* Image Display Area with Navigation Arrows */}
-        <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[70vh] rounded-2xl overflow-hidden bg-black/50 border border-white/15 shadow-2xl flex items-center justify-center">
+        <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[70svh] rounded-2xl overflow-hidden bg-black/50 border border-white/15 shadow-2xl flex items-center justify-center">
           <Image
             src={currentItem.src}
             alt={currentItem.alt}

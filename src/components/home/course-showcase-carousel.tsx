@@ -20,7 +20,7 @@ import styles from "./course-showcase-carousel.module.css";
 type Entry = { course: Course; batch?: Batch; mentors: Mentor[] };
 type Fact = { label: string; Icon: LucideIcon };
 
-const CAROUSEL_INTERVAL_MS = 3500;
+const CAROUSEL_INTERVAL_MS = 2500;
 
 function courseStatus(entry: Entry) {
   const { course, batch } = entry;

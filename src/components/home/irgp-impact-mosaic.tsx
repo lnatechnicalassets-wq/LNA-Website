@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Expand } from "lucide-react";
@@ -54,9 +54,9 @@ function PhotoTile({
   );
 }
 
-const SHUTTER_INTERVAL_MS = 3800;
-const SHUTTER_CLOSE_MS = 270;
-const SHUTTER_OPEN_MS = 320;
+const SHUTTER_INTERVAL_MS = 2500;
+const SHUTTER_CLOSE_MS = 250;
+const SHUTTER_OPEN_MS = 300;
 
 export function IrgpImpactMosaic({ story, gallery, onOpenPhoto }: IrgpImpactMosaicProps) {
   const [cover, ...photos] = gallery;
@@ -69,7 +69,6 @@ export function IrgpImpactMosaic({ story, gallery, onOpenPhoto }: IrgpImpactMosa
     "idle",
   ]);
   const [isPaused, setIsPaused] = useState(false);
-  const nextSlotRef = useRef(0);
 
   useEffect(() => {
     if (photos.length <= 3 || isPaused) return;
@@ -86,46 +85,20 @@ export function IrgpImpactMosaic({ story, gallery, onOpenPhoto }: IrgpImpactMosa
 
     const intervalId = window.setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
-      const slot = nextSlotRef.current % 3;
-      nextSlotRef.current = (slot + 1) % 3;
 
-      setSlotPhases((prev) => {
-        const next: [ShutterPhase, ShutterPhase, ShutterPhase] = [...prev];
-        next[slot] = "closing";
-        return next;
-      });
+      setSlotPhases(["closing", "closing", "closing"]);
 
       closeTimer = window.setTimeout(() => {
-        setSlotPhotoIndices((prev) => {
-          const next: [number, number, number] = [...prev];
-          const otherA = prev[(slot + 1) % 3];
-          const otherB = prev[(slot + 2) % 3];
-          let candidate = (prev[slot] + 3) % photos.length;
-          if (candidate === otherA || candidate === otherB) {
-            for (let step = 1; step < photos.length; step++) {
-              const alt = (prev[slot] + step) % photos.length;
-              if (alt !== prev[slot] && alt !== otherA && alt !== otherB) {
-                candidate = alt;
-                break;
-              }
-            }
-          }
-          next[slot] = candidate;
-          return next;
-        });
+        setSlotPhotoIndices((prev) => [
+          (prev[0] + 3) % photos.length,
+          (prev[1] + 3) % photos.length,
+          (prev[2] + 3) % photos.length,
+        ]);
 
-        setSlotPhases((prev) => {
-          const next: [ShutterPhase, ShutterPhase, ShutterPhase] = [...prev];
-          next[slot] = "opening";
-          return next;
-        });
+        setSlotPhases(["opening", "opening", "opening"]);
 
         openTimer = window.setTimeout(() => {
-          setSlotPhases((prev) => {
-            const next: [ShutterPhase, ShutterPhase, ShutterPhase] = [...prev];
-            next[slot] = "idle";
-            return next;
-          });
+          setSlotPhases(["idle", "idle", "idle"]);
         }, SHUTTER_OPEN_MS);
       }, SHUTTER_CLOSE_MS);
     }, SHUTTER_INTERVAL_MS);

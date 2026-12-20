@@ -1,9 +1,23 @@
 .section {
   position: relative;
   width: 100%;
+  overflow-x: clip;
   padding-block: clamp(1.5rem, 3vw, 2.5rem);
-  background: #fcfaf7;
-  border-bottom: 1px solid rgba(8, 124, 153, 0.12);
+  background:
+    radial-gradient(
+      ellipse 56% 75% at 14% 50%,
+      rgb(14 165 233 / 8%) 0%,
+      rgb(14 165 233 / 2%) 48%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 52% 70% at 86% 50%,
+      rgb(0 143 150 / 8%) 0%,
+      rgb(0 143 150 / 2%) 48%,
+      transparent 78%
+    ),
+    linear-gradient(180deg, #ffffff 0%, #fafcfd 50%, #f3f9fb 100%);
+  border-bottom: 1px solid rgb(0 143 150 / 10%);
 }
 
 .bar {

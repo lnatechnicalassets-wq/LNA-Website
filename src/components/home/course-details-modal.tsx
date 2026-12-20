@@ -87,7 +87,7 @@ export function CourseDetailsModal({
         </div>
 
         {/* Scrollable Modal Body */}
-        <div className="p-6 sm:p-8 max-h-[60vh] overflow-y-auto space-y-6">
+        <div className="p-6 sm:p-8 max-h-[60svh] overflow-y-auto space-y-6">
           {/* Overview */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#086477] mb-2">

@@ -1,10 +1,71 @@
 .section {
-  background: #fcf9f5;
+  position: relative;
+  background: linear-gradient(180deg, #f3fafb 0%, #ebf6f8 46%, #e4f2f6 76%, #f0f8fa 100%);
   color: #0b2344;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: hidden;
+  border-bottom: 1px solid rgb(0 143 150 / 10%);
+}
+.section::before,
+.section::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(88px);
+  z-index: 0;
+}
+.section::before {
+  top: -7rem;
+  right: -5rem;
+  width: 28rem;
+  height: 28rem;
+  background: radial-gradient(circle, rgb(0 143 150 / 12%) 0%, transparent 74%);
+}
+.section::after {
+  bottom: -7rem;
+  left: -5rem;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(circle, rgb(14 165 233 / 10%) 0%, transparent 74%);
+}
+.section::before,
+.section::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(72px);
+  z-index: 0;
+}
+.section::before {
+  top: -6rem;
+  right: -5rem;
+  width: 28rem;
+  height: 28rem;
+  background: radial-gradient(
+    circle,
+    rgb(0 143 150 / 22%) 0%,
+    rgb(20 184 166 / 8%) 55%,
+    transparent 78%
+  );
+}
+.section::after {
+  bottom: -7rem;
+  left: -6rem;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(
+    circle,
+    rgb(14 165 233 / 18%) 0%,
+    rgb(59 130 246 / 6%) 55%,
+    transparent 78%
+  );
 }
 
 .showcase {
+  position: relative;
+  z-index: 1;
   color: #0b2344;
   min-width: 0;
   font-family: var(--font-sans);

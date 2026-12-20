@@ -8,7 +8,7 @@ import { LoadingIndicator } from "@/components/ui/loading-state";
 import type { MtoCampaign } from "@/lib/content/mto-campaign";
 import styles from "./mto-campaign-hero.module.css";
 
-const CAROUSEL_INTERVAL_MS = 3500;
+const CAROUSEL_INTERVAL_MS = 2500;
 
 export function MtoCampaignHero({
   campaign,

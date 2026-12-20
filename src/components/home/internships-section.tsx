@@ -22,7 +22,7 @@ export interface InternshipsSectionProps {
 
 const GAP = 20;
 const MIN_CARD = 530;
-const INTERVAL = 4200;
+const INTERVAL = 2500;
 const EXIT = 420;
 const SLIDE = 300;
 const ENTER = 720;

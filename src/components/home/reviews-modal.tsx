@@ -21,7 +21,7 @@ export interface ReviewsModalProps {
 export function ReviewsModal({ isOpen, onOpenChange, reviews }: ReviewsModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl sm:max-w-3xl max-h-[85vh] overflow-y-auto bg-white p-6 sm:p-8 rounded-3xl border border-teal-100 shadow-2xl">
+      <DialogContent className="max-w-2xl sm:max-w-3xl max-h-[85svh] overflow-y-auto bg-white p-6 sm:p-8 rounded-3xl border border-teal-100 shadow-2xl">
         <DialogHeader className="mb-6">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-xs font-bold tracking-widest text-[#086477] uppercase">
