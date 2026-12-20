@@ -226,3 +226,165 @@
     transform: none;
   }
 }
+
+/* ==========================================================================
+   SECTION 2 — WHO WE ARE (Mission & Vision)
+   ========================================================================== */
+.purposeSection {
+  position: relative;
+  overflow-x: clip;
+  padding-block: clamp(4rem, 7.5vw, 6.5rem);
+  background:
+    radial-gradient(
+      ellipse 60% 55% at 85% 20%,
+      rgb(0 125 133 / 5%) 0%,
+      rgb(0 125 133 / 1.5%) 48%,
+      transparent 76%
+    ),
+    #f9f8f5;
+  border-bottom: 1px solid rgb(11 35 68 / 8%);
+}
+
+.purposeGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2rem, 3.5vw, 3rem);
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .purposeGrid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 2.5vw, 2.25rem);
+  }
+}
+
+.sectionTitle {
+  margin: 0 0 1.25rem;
+  color: var(--about-navy);
+  font-family: var(--lna-public-font-heading);
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 760;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.sectionCopy {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--about-ink-muted);
+  font-size: clamp(1rem, 1.15vw, 1.0625rem);
+  line-height: 1.65;
+}
+
+.missionCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 22rem;
+  padding: clamp(1.75rem, 2.6vw, 2.35rem);
+  overflow: hidden;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 86% 14%, rgb(238 178 56 / 12%) 0%, transparent 52%),
+    radial-gradient(ellipse 90% 90% at 20% 25%, #007980 0%, #05646b 62%, #04535a 100%);
+  color: #ffffff;
+  box-shadow: 0 22px 44px -18px rgb(5 74 82 / 34%);
+}
+
+.missionRule {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-bottom: 1.5rem;
+  border-radius: 999px;
+  background: var(--about-gold);
+}
+
+.cardKickerLight {
+  margin: 0 0 0.75rem;
+  color: #d6eef0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums slashed-zero;
+  text-transform: uppercase;
+}
+
+.cardTitleLight {
+  margin: 0 0 1.1rem;
+  color: #ffffff;
+  font-family: var(--lna-public-font-heading);
+  font-size: clamp(1.65rem, 2.2vw, 2rem);
+  font-weight: 740;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.cardBodyLight {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: #e9f5f6;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.missionArc {
+  position: absolute;
+  right: -1rem;
+  bottom: -1rem;
+  width: 13rem;
+  height: 8.5rem;
+  color: rgb(255 255 255 / 14%);
+  pointer-events: none;
+}
+
+.visionCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 20rem;
+  padding: clamp(1.75rem, 2.6vw, 2.35rem);
+  border: 1px solid rgb(11 35 68 / 10%);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 18px 40px -20px rgb(11 35 68 / 16%);
+}
+
+.cardKickerTeal {
+  margin: 0 0 0.75rem;
+  color: var(--about-teal);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums slashed-zero;
+  text-transform: uppercase;
+}
+
+.cardTitleDark {
+  margin: 0 0 1.1rem;
+  color: var(--about-navy);
+  font-family: var(--lna-public-font-heading);
+  font-size: clamp(1.65rem, 2.2vw, 2rem);
+  font-weight: 740;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.cardBodyDark {
+  margin: 0 0 2rem;
+  color: var(--about-ink-muted);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.visionRule {
+  display: block;
+  width: 3.5rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: var(--about-teal);
+}

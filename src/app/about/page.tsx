@@ -1,4 +1,5 @@
 import { AboutHeroSection } from "@/components/about/about-hero-section";
+import { AboutPurposeSection } from "@/components/about/about-purpose-section";
 import styles from "@/components/about/about-page.module.css";
 
 export const metadata = {
@@ -11,6 +12,7 @@ export default function AboutPage() {
   return (
     <div className={styles.page}>
       <AboutHeroSection />
+      <AboutPurposeSection />
     </div>
   );
 }
