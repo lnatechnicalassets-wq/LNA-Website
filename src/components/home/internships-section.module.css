@@ -4,8 +4,7 @@
   color: var(--text-primary);
   background:
     radial-gradient(ellipse 46% 52% at 10% 14%, rgba(8, 124, 153, 0.06), transparent 68%),
-    radial-gradient(ellipse 42% 48% at 92% 86%, rgba(246, 192, 92, 0.08), transparent 65%),
-    #fcfaf7;
+    radial-gradient(ellipse 42% 48% at 92% 86%, rgba(246, 192, 92, 0.08), transparent 65%), #fcfaf7;
   border-block-end: 1px solid var(--border-subtle);
 }
 
@@ -19,30 +18,42 @@
 .header {
   max-width: 54rem;
 }
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  color: var(--primary-700);
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.eyebrow::before {
-  inline-size: 1.5rem;
-  block-size: 1px;
-  background: currentColor;
-  content: "";
+.headingRule {
+  display: block;
+  width: 4.9rem;
+  height: 0.35rem;
+  margin-bottom: 0.8rem;
+  border-radius: 999px;
+  background: #008f96;
 }
 .title {
-  margin-block: 0.45rem 0.65rem;
-  font-family: var(--lna-public-font-heading);
-  font-size: var(--lna-public-heading-size);
-  font-weight: var(--lna-public-heading-weight);
-  line-height: var(--lna-public-heading-leading);
-  letter-spacing: var(--lna-public-heading-tracking);
+  margin-block: 0 0.65rem;
+  color: #0b2344;
+  font-family: Georgia, Cambria, serif;
+  font-size: clamp(2.45rem, 4.1vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.06em;
   text-wrap: balance;
+}
+.title em {
+  position: relative;
+  display: inline-block;
+  color: #008f96;
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: -0.055em;
+}
+.title em::after {
+  position: absolute;
+  right: 0;
+  bottom: -0.17em;
+  left: 0;
+  height: 0.09em;
+  border-radius: 50%;
+  background: #e5ad2a;
+  transform: rotate(-2deg);
+  content: "";
 }
 .intro {
   color: var(--text-secondary);
@@ -261,7 +272,10 @@
   font-size: 0.97rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+  transition:
+    transform 180ms ease,
+    filter 180ms ease,
+    box-shadow 180ms ease;
 }
 .action:hover {
   transform: translateY(-1px);

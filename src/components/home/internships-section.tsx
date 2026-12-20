@@ -268,9 +268,18 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
       <Reveal className="lna-content lna-home-rail" variant="internships">
         <div className={styles.headingRow} data-reveal-item>
           <div className={styles.header}>
-            <p className={styles.eyebrow}>{t("eyebrow")}</p>
+            <span className={styles.headingRule} aria-hidden="true" />
             <h2 className={styles.title} id="internships-heading">
-              {t("heading")}
+              {(() => {
+                const words = t("heading").trim().split(/\s+/);
+                const last = words.pop();
+                return (
+                  <>
+                    {words.length > 0 ? `${words.join(" ")} ` : ""}
+                    {last ? <em>{last}</em> : null}
+                  </>
+                );
+              })()}
             </h2>
             <p className={styles.intro}>{t("intro")}</p>
           </div>

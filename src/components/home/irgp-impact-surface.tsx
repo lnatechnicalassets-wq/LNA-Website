@@ -50,11 +50,12 @@ export function IrgpImpactSurface({
       className={styles.section}
     >
       <div className={`lna-home-rail ${styles.inner}`}>
-        <header className={`${styles.heading} ${hasEntered ? styles.entered : ""}`} data-irgp-reveal="heading">
-          <p className={styles.eyebrow}>
-            <span className={styles.visuallyHidden}>Our Impact</span>
-            LNA IMPACT
-          </p>
+        <header
+          className={`${styles.heading} ${hasEntered ? styles.entered : ""}`}
+          data-irgp-reveal="heading"
+        >
+          <span className={styles.headingRule} aria-hidden="true" />
+          <span className={styles.visuallyHidden}>Our Impact</span>
           <h2 id="reviews-heading" className={styles.title}>
             <span>Real learning.</span>{" "}
             <span>

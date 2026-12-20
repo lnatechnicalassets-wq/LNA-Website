@@ -56,7 +56,9 @@ function MentorTile({ mentor, slot, current, onSelect }: MentorTileProps) {
         unoptimized={usesMentorMediaSource(portrait)}
         draggable={false}
       />
-      <span className={styles.srOnly}>{mentor.name}, {mentor.role}</span>
+      <span className={styles.srOnly}>
+        {mentor.name}, {mentor.role}
+      </span>
     </button>
   );
 }
@@ -98,7 +100,9 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
   const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const mentors = useMemo(() => {
-    const published = source.filter((mentor) => mentor.published !== false && !mentor.isPlaceholder);
+    const published = source.filter(
+      (mentor) => mentor.published !== false && !mentor.isPlaceholder
+    );
     const featured = flagshipOrder
       .map((id) => published.find((mentor) => mentor.id === id))
       .filter((mentor): mentor is Mentor => Boolean(mentor));
@@ -109,7 +113,9 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
   const categories = useMemo(() => getMentorCategoriesWithCounts(mentors), [mentors]);
   const activeCategory = categories.some((item) => item.id === category) ? category : "all";
   const filtered = useMemo(() => {
-    const matches = new Set(filterMentors(mentors, { query, category: activeCategory }).map((m) => m.id));
+    const matches = new Set(
+      filterMentors(mentors, { query, category: activeCategory }).map((m) => m.id)
+    );
     return mentors.filter((mentor) => matches.has(mentor.id));
   }, [mentors, query, activeCategory]);
   const selectedIndex = filtered.findIndex((mentor) => mentor.id === selectedId);
@@ -117,7 +123,8 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
   const index = selectedIndex >= 0 ? selectedIndex : Math.max(0, initialIndex);
   const active = filtered[index];
   const count = filtered.length;
-  const offsets = count >= 5 ? [-2, -1, 0, 1, 2] : count >= 3 ? [-1, 0, 1] : count === 2 ? [0, 1] : [0];
+  const offsets =
+    count >= 5 ? [-2, -1, 0, 1, 2] : count >= 3 ? [-1, 0, 1] : count === 2 ? [0, 1] : [0];
   const wrap = (position: number) => (position + count) % count;
 
   function select(position: number, manual = true) {
@@ -141,7 +148,9 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
-    const media = window.matchMedia("(min-width: 681px) and (prefers-reduced-motion: no-preference)");
+    const media = window.matchMedia(
+      "(min-width: 681px) and (prefers-reduced-motion: no-preference)"
+    );
     const sync = () => setDesktopAutoplay(media.matches);
     const syncPage = () => setPageVisible(!document.hidden);
     sync();
@@ -156,14 +165,38 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
 
   useEffect(() => {
     if (
-      !desktopAutoplay || !pageVisible || !inView || count < 2 || hovered ||
-      focusWithin || hasNavigated || directoryOpen || isQuickViewOpen || query.trim() || activeCategory !== "all"
-    ) return;
+      !desktopAutoplay ||
+      !pageVisible ||
+      !inView ||
+      count < 2 ||
+      hovered ||
+      focusWithin ||
+      hasNavigated ||
+      directoryOpen ||
+      isQuickViewOpen ||
+      query.trim() ||
+      activeCategory !== "all"
+    )
+      return;
     const id = window.setTimeout(() => {
       setSelectedId(filtered[wrap(index + 1)].id);
     }, 7000);
     return () => window.clearTimeout(id);
-  }, [desktopAutoplay, pageVisible, inView, count, hovered, focusWithin, hasNavigated, directoryOpen, isQuickViewOpen, query, activeCategory, index, filtered]);
+  }, [
+    desktopAutoplay,
+    pageVisible,
+    inView,
+    count,
+    hovered,
+    focusWithin,
+    hasNavigated,
+    directoryOpen,
+    isQuickViewOpen,
+    query,
+    activeCategory,
+    index,
+    filtered,
+  ]);
 
   function finishSwipe(event: PointerEvent<HTMLDivElement>) {
     const start = gesture.current;
@@ -180,7 +213,11 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
 
   if (mentors.length === 0) {
     return (
-      <section id="mentors" className={styles.section} aria-labelledby="home-mentor-editorial-title">
+      <section
+        id="mentors"
+        className={styles.section}
+        aria-labelledby="home-mentor-editorial-title"
+      >
         <p className={styles.empty}>Mentor profiles are currently unavailable.</p>
       </section>
     );
@@ -190,9 +227,10 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
     <section id="mentors" className={styles.section} aria-labelledby="home-mentor-editorial-title">
       <div className={styles.frame}>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>LNA Mentors</p>
+          <span className={styles.headingRule} aria-hidden="true" />
           <h2 id="home-mentor-editorial-title" className={styles.title}>
-            Meet the <em>mentors</em> who<br className={styles.desktopBreak} /> guide your journey.
+            Meet the <em>mentors</em> who
+            <br className={styles.desktopBreak} /> guide your journey.
           </h2>
           <button
             type="button"
@@ -232,9 +270,13 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
                 }}
               >
                 <option value="all">Expertise</option>
-                {categories.filter((item) => item.id !== "all").map((item) => (
-                  <option key={item.id} value={item.id}>{item.name} ({item.count})</option>
-                ))}
+                {categories
+                  .filter((item) => item.id !== "all")
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} ({item.count})
+                    </option>
+                  ))}
               </select>
             </label>
           </div>
@@ -265,7 +307,9 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
                 gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
               }}
               onPointerUp={finishSwipe}
-              onPointerCancel={() => { gesture.current = null; }}
+              onPointerCancel={() => {
+                gesture.current = null;
+              }}
             >
               <div className={styles.deck}>
                 {offsets.map((offset) => {
@@ -293,19 +337,35 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
               <MentorIdentity mentor={active} />
             </div>
             <div className={styles.navigation}>
-              <button type="button" onClick={() => select(index - 1)} disabled={count < 2} aria-label="Previous mentor">
+              <button
+                type="button"
+                onClick={() => select(index - 1)}
+                disabled={count < 2}
+                aria-label="Previous mentor"
+              >
                 <ArrowLeft aria-hidden="true" />
               </button>
-              <p aria-live={desktopAutoplay && !hasNavigated ? "off" : "polite"} className={styles.counter}>
-                <strong>{String(index + 1).padStart(2, "0")}</strong> / {String(count).padStart(2, "0")}
+              <p
+                aria-live={desktopAutoplay && !hasNavigated ? "off" : "polite"}
+                className={styles.counter}
+              >
+                <strong>{String(index + 1).padStart(2, "0")}</strong> /{" "}
+                {String(count).padStart(2, "0")}
               </p>
-              <button type="button" onClick={() => select(index + 1)} disabled={count < 2} aria-label="Next mentor">
+              <button
+                type="button"
+                onClick={() => select(index + 1)}
+                disabled={count < 2}
+                aria-label="Next mentor"
+              >
                 <ArrowRight aria-hidden="true" />
               </button>
             </div>
           </>
         ) : (
-          <p role="status" className={styles.empty}>No mentors match your search. Try another name or expertise.</p>
+          <p role="status" className={styles.empty}>
+            No mentors match your search. Try another name or expertise.
+          </p>
         )}
 
         {directoryOpen && (
@@ -314,9 +374,14 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
               <h3>Explore our mentors</h3>
               <label>
                 <span className={styles.srOnly}>Sort mentors</span>
-                <select value={sortBy} onChange={(event) => setSortBy(event.target.value as MentorSortOption)}>
+                <select
+                  value={sortBy}
+                  onChange={(event) => setSortBy(event.target.value as MentorSortOption)}
+                >
                   {MENTOR_SORT_OPTIONS.map((item) => (
-                    <option key={item.id} value={item.id}>{item.label}</option>
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -331,7 +396,13 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
                   aria-label={`View profile for ${mentor.name}`}
                 >
                   <span className={styles.directoryPortrait}>
-                    <Image src={getMentorAvatar(mentor)} alt="" fill sizes="72px" unoptimized={usesMentorMediaSource(getMentorAvatar(mentor))} />
+                    <Image
+                      src={getMentorAvatar(mentor)}
+                      alt=""
+                      fill
+                      sizes="72px"
+                      unoptimized={usesMentorMediaSource(getMentorAvatar(mentor))}
+                    />
                   </span>
                   <span className={styles.directoryName}>
                     <strong>{mentor.name}</strong>

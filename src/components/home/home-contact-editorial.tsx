@@ -1,7 +1,16 @@
 "use client";
 
 import { useId, useRef, useState, useTransition, type FormEvent } from "react";
-import { ArrowUpRight, Clock3, Mail, MessageCircle, Phone, Send, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  Clock3,
+  Mail,
+  MessageCircle,
+  Phone,
+  Send,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
 import type { ContactCategoryOption, ContactConfig } from "@/lib/content";
 import type { ContactFormState } from "@/lib/contact-types";
 import { contactMessage as t } from "@/lib/content/contact";
@@ -72,23 +81,37 @@ function ContactEditorialForm({ categories }: { categories: ContactCategoryOptio
       {formState?.success && (
         <div role="status" className={styles.successNotice}>
           <CheckCircle2 aria-hidden="true" />
-          <div><strong>{t("sent")}</strong><p>{formState.message}</p></div>
+          <div>
+            <strong>{t("sent")}</strong>
+            <p>{formState.message}</p>
+          </div>
         </div>
       )}
       {formState && !formState.success && formState.error && (
         <div role="alert" className={styles.errorNotice}>
           <AlertCircle aria-hidden="true" />
-          <div><strong>{t("error")}</strong><p>{formState.error}</p></div>
+          <div>
+            <strong>{t("error")}</strong>
+            <p>{formState.error}</p>
+          </div>
         </div>
       )}
       <form noValidate onSubmit={handleSubmit}>
         <div className={styles.honeypot} aria-hidden="true">
           <label htmlFor="editorial_website_hp">Leave this field blank</label>
-          <input type="text" id="editorial_website_hp" name="website_hp" tabIndex={-1} autoComplete="off" />
+          <input
+            type="text"
+            id="editorial_website_hp"
+            name="website_hp"
+            tabIndex={-1}
+            autoComplete="off"
+          />
         </div>
         <div className={styles.fields}>
           <div className={styles.field}>
-            <label htmlFor={firstNameId}>First name <span className={styles.required}>*</span></label>
+            <label htmlFor={firstNameId}>
+              First name <span className={styles.required}>*</span>
+            </label>
             <input
               id={firstNameId}
               type="text"
@@ -102,11 +125,15 @@ function ContactEditorialForm({ categories }: { categories: ContactCategoryOptio
               aria-describedby={formState?.fieldErrors?.name ? `${firstNameId}-error` : undefined}
             />
             {formState?.fieldErrors?.name && (
-              <p className={styles.fieldError} id={`${firstNameId}-error`} role="alert">{formState.fieldErrors.name}</p>
+              <p className={styles.fieldError} id={`${firstNameId}-error`} role="alert">
+                {formState.fieldErrors.name}
+              </p>
             )}
           </div>
           <div className={styles.field}>
-            <label htmlFor={lastNameId}>Last name <span className={styles.required}>*</span></label>
+            <label htmlFor={lastNameId}>
+              Last name <span className={styles.required}>*</span>
+            </label>
             <input
               id={lastNameId}
               type="text"
@@ -119,7 +146,9 @@ function ContactEditorialForm({ categories }: { categories: ContactCategoryOptio
             />
           </div>
           <div className={`${styles.field} ${styles.fullWidth}`}>
-            <label htmlFor={emailId}>Email <span className={styles.required}>*</span></label>
+            <label htmlFor={emailId}>
+              Email <span className={styles.required}>*</span>
+            </label>
             <input
               id={emailId}
               name="email"
@@ -133,11 +162,15 @@ function ContactEditorialForm({ categories }: { categories: ContactCategoryOptio
               aria-describedby={formState?.fieldErrors?.email ? `${emailId}-error` : undefined}
             />
             {formState?.fieldErrors?.email && (
-              <p className={styles.fieldError} id={`${emailId}-error`} role="alert">{formState.fieldErrors.email}</p>
+              <p className={styles.fieldError} id={`${emailId}-error`} role="alert">
+                {formState.fieldErrors.email}
+              </p>
             )}
           </div>
           <div className={`${styles.field} ${styles.fullWidth}`}>
-            <label htmlFor={phoneId}>Phone number <span className={styles.optional}>(optional)</span></label>
+            <label htmlFor={phoneId}>
+              Phone number <span className={styles.optional}>(optional)</span>
+            </label>
             <input
               id={phoneId}
               name="phone"
@@ -150,7 +183,9 @@ function ContactEditorialForm({ categories }: { categories: ContactCategoryOptio
               aria-describedby={formState?.fieldErrors?.phone ? `${phoneId}-error` : undefined}
             />
             {formState?.fieldErrors?.phone && (
-              <p className={styles.fieldError} id={`${phoneId}-error`} role="alert">{formState.fieldErrors.phone}</p>
+              <p className={styles.fieldError} id={`${phoneId}-error`} role="alert">
+                {formState.fieldErrors.phone}
+              </p>
             )}
           </div>
           <div className={`${styles.field} ${styles.fullWidth} ${styles.topic}`}>
@@ -162,18 +197,26 @@ function ContactEditorialForm({ categories }: { categories: ContactCategoryOptio
               onChange={(event) => setCategory(event.target.value)}
               required
               aria-invalid={formState?.fieldErrors?.category ? "true" : undefined}
-              aria-describedby={formState?.fieldErrors?.category ? `${categoryId}-error` : undefined}
+              aria-describedby={
+                formState?.fieldErrors?.category ? `${categoryId}-error` : undefined
+              }
             >
               {categories.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
               ))}
             </select>
             {formState?.fieldErrors?.category && (
-              <p className={styles.fieldError} id={`${categoryId}-error`} role="alert">{formState.fieldErrors.category}</p>
+              <p className={styles.fieldError} id={`${categoryId}-error`} role="alert">
+                {formState.fieldErrors.category}
+              </p>
             )}
           </div>
           <div className={`${styles.field} ${styles.fullWidth}`}>
-            <label htmlFor={messageId}>Message <span className={styles.required}>*</span></label>
+            <label htmlFor={messageId}>
+              Message <span className={styles.required}>*</span>
+            </label>
             <textarea
               id={messageId}
               name="message"
@@ -187,11 +230,18 @@ function ContactEditorialForm({ categories }: { categories: ContactCategoryOptio
               aria-describedby={formState?.fieldErrors?.message ? `${messageId}-error` : undefined}
             />
             {formState?.fieldErrors?.message && (
-              <p className={styles.fieldError} id={`${messageId}-error`} role="alert">{formState.fieldErrors.message}</p>
+              <p className={styles.fieldError} id={`${messageId}-error`} role="alert">
+                {formState.fieldErrors.message}
+              </p>
             )}
           </div>
         </div>
-        <button type="submit" className={styles.submit} disabled={isPending} aria-busy={isPending || undefined}>
+        <button
+          type="submit"
+          className={styles.submit}
+          disabled={isPending}
+          aria-busy={isPending || undefined}
+        >
           {isPending ? <LoadingIndicator /> : null}
           <span>{isPending ? t("sending") : t("send")}</span>
           {!isPending && <Send aria-hidden="true" />}
@@ -205,7 +255,8 @@ function ContactEditorialForm({ categories }: { categories: ContactCategoryOptio
 export function ContactSection({ config }: { config: ContactConfig }) {
   const { visibility } = config;
   const hoursSeparator = config.officeHours.indexOf(": ");
-  const officeDays = hoursSeparator === -1 ? config.officeHours : config.officeHours.slice(0, hoursSeparator);
+  const officeDays =
+    hoursSeparator === -1 ? config.officeHours : config.officeHours.slice(0, hoursSeparator);
   const officeTime = hoursSeparator === -1 ? "" : config.officeHours.slice(hoursSeparator + 2);
 
   return (
@@ -214,27 +265,40 @@ export function ContactSection({ config }: { config: ContactConfig }) {
         <div className={styles.layout}>
           <div className={styles.intro}>
             <span className={styles.introRule} aria-hidden="true" />
-            <p className={styles.eyebrow}>Contact LNA</p>
-            <h2 className={styles.heading}>Contact <em>us.</em></h2>
+            <h2 className={styles.heading}>
+              Contact <em>us.</em>
+            </h2>
             <p className={styles.lead}>Have a question? We&rsquo;re here to help.</p>
 
             <address className={styles.contactMethods}>
               {visibility.showPhone && !!config.phoneDisplay && (
-                <a className={styles.contactLink} href={`tel:${config.phone}`} aria-label={`Call ${config.phoneDisplay}`}>
+                <a
+                  className={styles.contactLink}
+                  href={`tel:${config.phone}`}
+                  aria-label={`Call ${config.phoneDisplay}`}
+                >
                   <Phone aria-hidden="true" />
                   <strong>{config.phoneDisplay}</strong>
                   <ArrowUpRight className={styles.endIcon} aria-hidden="true" />
                 </a>
               )}
               {visibility.showEmail && !!config.email && (
-                <a className={`${styles.contactLink} ${styles.emailLink}`} href={`mailto:${config.email}`}>
+                <a
+                  className={`${styles.contactLink} ${styles.emailLink}`}
+                  href={`mailto:${config.email}`}
+                >
                   <Mail aria-hidden="true" />
                   <strong>{config.email}</strong>
                   <ArrowUpRight className={styles.endIcon} aria-hidden="true" />
                 </a>
               )}
               {!!config.whatsapp && (
-                <a className={styles.contactLink} href={config.whatsapp} target="_blank" rel="noopener noreferrer">
+                <a
+                  className={styles.contactLink}
+                  href={config.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <MessageCircle className={styles.whatsappIcon} aria-hidden="true" />
                   <strong>Chat on WhatsApp</strong>
                   <ArrowUpRight className={styles.endIcon} aria-hidden="true" />
@@ -251,8 +315,16 @@ export function ContactSection({ config }: { config: ContactConfig }) {
                 </div>
               )}
               {visibility.showAddress && !!config.officeAddress && (
-                <a className={styles.office} href={officeMapUrl(config)} target="_blank" rel="noopener noreferrer">
-                  <span>{config.officeAddress.line1}, {config.officeAddress.line2}, {config.officeAddress.city}</span>
+                <a
+                  className={styles.office}
+                  href={officeMapUrl(config)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>
+                    {config.officeAddress.line1}, {config.officeAddress.line2},{" "}
+                    {config.officeAddress.city}
+                  </span>
                   <ArrowUpRight aria-hidden="true" />
                 </a>
               )}
