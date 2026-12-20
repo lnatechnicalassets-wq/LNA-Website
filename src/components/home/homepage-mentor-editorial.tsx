@@ -480,39 +480,31 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
                   <button
                     type="button"
                     key={mentor.id}
-                    className={styles.directoryCard}
+                    className={styles.directoryRow}
                     onClick={() => openQuickView(mentor)}
                     aria-label={`View profile for ${mentor.name}`}
                   >
-                    <div className={styles.directoryMedia}>
-                      <span className={styles.directoryPortrait}>
-                        <Image
-                          src={getMentorAvatar(mentor)}
-                          alt=""
-                          fill
-                          sizes="(max-width: 680px) 90vw, (max-width: 1024px) 45vw, 320px"
-                          unoptimized={usesMentorMediaSource(getMentorAvatar(mentor))}
-                        />
+                    <span className={styles.directoryPortrait}>
+                      <Image
+                        src={getMentorAvatar(mentor)}
+                        alt=""
+                        fill
+                        sizes="64px"
+                        unoptimized={usesMentorMediaSource(getMentorAvatar(mentor))}
+                      />
+                    </span>
+                    <span className={styles.directoryName}>
+                      <strong>{mentor.name}</strong>
+                      <small>{mentor.role}</small>
+                    </span>
+                    {company ? (
+                      <span className={styles.directoryLogo}>
+                        <OfficialCompanyLogo src={company.src} alt={company.alt} size="card" />
                       </span>
-                      {company && (
-                        <span className={styles.directoryLogo}>
-                          <OfficialCompanyLogo src={company.src} alt={company.alt} size="card" />
-                        </span>
-                      )}
-                    </div>
-                    <div className={styles.directoryBody}>
-                      <span className={styles.directoryName}>
-                        <strong>{mentor.name}</strong>
-                        <small>{mentor.role}</small>
-                      </span>
-                      <div className={styles.directoryBottom}>
-                        <span className={styles.directoryOrg}>{mentor.organization}</span>
-                        <span className={styles.directoryAction} aria-hidden="true">
-                          <span>Profile</span>
-                          <ArrowUpRight />
-                        </span>
-                      </div>
-                    </div>
+                    ) : (
+                      <span className={styles.directoryOrg}>{mentor.organization}</span>
+                    )}
+                    <ArrowUpRight className={styles.directoryArrow} aria-hidden="true" />
                   </button>
                 );
               })}
