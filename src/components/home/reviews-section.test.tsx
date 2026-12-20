@@ -82,8 +82,9 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
 
     // Header & Eyebrow
     expect(screen.getByText(/Our Impact/i)).toBeDefined();
-    expect(screen.getByRole("heading", { level: 2, name: /Real Learning/i })).toBeDefined();
-    expect(screen.getByText(/Real Impact\./i)).toBeDefined();
+    expect(
+      screen.getByRole("heading", { level: 2, name: /Real learning\.\s*Real impact\./i })
+    ).toBeDefined();
     expect(
       screen.getByText(
         /Explore the Industry Readiness Graduate Program \(IRGP\) through its documented/i
@@ -96,7 +97,7 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     expect(screen.getByText("Industry Readiness Graduate Program (IRGP)")).toBeDefined();
     expect(screen.getAllByText(/Batch 1/i).length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByRole("button", {
+      screen.getByRole("link", {
         name: /Explore details of Industry Readiness Graduate Program/i,
       })
     ).toBeDefined();
@@ -118,43 +119,36 @@ describe("ReviewsSection (Section 5: Real Learning. Real Impact.)", () => {
     expect(screen.queryByLabelText("IRGP Program Outcomes")).toBeNull();
   });
 
-  it("opens IRGP story modal when clicking 'Explore the IRGP Story' CTA", () => {
+  it("links 'Explore IRGP' CTA directly to /courses/irgp without opening a modal", () => {
     render(<ReviewsSection reviews={mockReviews} irgpData={DEFAULT_IRGP_DATA} />);
 
-    const ctaBtn = screen.getByRole("button", {
+    const ctaLink = screen.getByRole("link", {
       name: /Explore details of Industry Readiness Graduate Program/i,
     });
-    fireEvent.click(ctaBtn);
-
-    // Modal dialog opens
-    expect(screen.getByRole("dialog")).toBeDefined();
-    expect(screen.getByText("Program Overview")).toBeDefined();
-    expect(screen.getByText("Training Experience & Key Activities")).toBeDefined();
-    expect(screen.getByText("Skill Development Workshops")).toBeDefined();
-    expect(screen.getByText("Collaborative Team Projects")).toBeDefined();
-    expect(screen.getByRole("button", { name: /Explore Current Courses/i })).toBeDefined();
+    expect(ctaLink.getAttribute("href")).toBe("/courses/irgp");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("opens photo gallery lightbox when clicking any gallery photo", () => {
     render(<ReviewsSection reviews={mockReviews} irgpData={DEFAULT_IRGP_DATA} />);
 
     // Click on Photo 1 (Orientation)
-    const photo1 = screen.getByLabelText(/Open photo 1 of 4: Orientation & Briefing/i);
+    const photo1 = screen.getByLabelText(/Open photo 1 of \d+: Orientation & Briefing/i);
     fireEvent.click(photo1);
 
     // Lightbox dialog should open
     expect(screen.getByRole("dialog", { name: /Photo Gallery Lightbox/i })).toBeDefined();
-    expect(screen.getByText("1 / 4")).toBeDefined();
+    expect(screen.getByText("1 / 7")).toBeDefined();
     expect(screen.getByText("Program Orientation Session")).toBeDefined();
 
     // Navigate to next photo via keyboard ArrowRight
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(screen.getByText("2 / 4")).toBeDefined();
+    expect(screen.getByText("2 / 7")).toBeDefined();
     expect(screen.getByText("On-Campus CV Submission Drive")).toBeDefined();
 
     // Navigate to prev photo via keyboard ArrowLeft
     fireEvent.keyDown(window, { key: "ArrowLeft" });
-    expect(screen.getByText("1 / 4")).toBeDefined();
+    expect(screen.getByText("1 / 7")).toBeDefined();
 
     // Dismiss with Escape key
     fireEvent.keyDown(window, { key: "Escape" });

@@ -1,17 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { IrgpStory } from "@/lib/content";
 
 export interface IrgpOverviewCardProps {
   story: IrgpStory;
-  onExploreClick: () => void;
 }
 
-export function IrgpOverviewCard({ story, onExploreClick }: IrgpOverviewCardProps) {
+export function IrgpOverviewCard({ story }: IrgpOverviewCardProps) {
   return (
     <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[22px] border border-[#f6c953]/25 bg-gradient-to-br from-[#0b1e33] via-[#102a46] to-[#0c3d52] p-6 shadow-[0_22px_46px_-16px_rgba(11,30,51,0.38),inset_0_1px_0_rgba(255,255,255,0.12)] sm:p-8 lg:p-10">
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#e09e14] via-[#f6c953] to-[#ffe08a]" aria-hidden="true" />
+      <div
+        className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#e09e14] via-[#f6c953] to-[#ffe08a]"
+        aria-hidden="true"
+      />
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-5">
           <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#ffe08a]">
@@ -47,15 +50,15 @@ export function IrgpOverviewCard({ story, onExploreClick }: IrgpOverviewCardProp
         </ul>
       </div>
 
-      <button
-        type="button"
-        onClick={onExploreClick}
+      <Link
+        href="/courses/irgp"
+        prefetch={false}
         aria-label={`Explore details of ${story.title}`}
         className="mt-8 inline-flex min-h-11 w-fit items-center gap-2.5 rounded-xl bg-gradient-to-br from-[#ffe08a] via-[#f6c953] to-[#d99b1e] px-5 py-3 text-sm font-bold text-[#0b253c] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_10px_22px_-6px_rgba(246,201,83,0.38)] transition-all hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f6c953]"
       >
         {story.ctaText}
         <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-      </button>
+      </Link>
     </div>
   );
 }

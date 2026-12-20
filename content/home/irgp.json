@@ -117,6 +117,57 @@
         "verifiedBy": "Content Migration",
         "verifiedOn": "2026-11-09"
       }
+    },
+    {
+      "id": "irgp-gallery-05",
+      "src": "/images/news/aiub-1.jpeg",
+      "category": "Case Workshop",
+      "icon": "Users",
+      "title": "Graduate Career Strategy Session",
+      "caption": "Final-year participants engaging in structured career planning and executive communication drills during the IRGP workshop.",
+      "alt": "AIUB IRGP participants engaged in a graduate career strategy workshop",
+      "order": 5,
+      "provenance": {
+        "class": "A",
+        "verified": true,
+        "source": "AIUB IRGP Program Documentation (public/images/news/aiub-1.jpeg)",
+        "verifiedBy": "Content Migration",
+        "verifiedOn": "2026-11-09"
+      }
+    },
+    {
+      "id": "irgp-gallery-06",
+      "src": "/images/news/aiub-2.jpeg",
+      "category": "Industry Mentoring",
+      "icon": "Briefcase",
+      "title": "Corporate Readiness Briefing",
+      "caption": "Industry mentors guiding graduates through real-world corporate expectations, interview etiquette, and leadership standards.",
+      "alt": "Industry mentors leading a corporate readiness briefing for AIUB graduates",
+      "order": 6,
+      "provenance": {
+        "class": "A",
+        "verified": true,
+        "source": "AIUB IRGP Program Documentation (public/images/news/aiub-2.jpeg)",
+        "verifiedBy": "Content Migration",
+        "verifiedOn": "2026-11-09"
+      }
+    },
+    {
+      "id": "irgp-gallery-07",
+      "src": "/images/news/aiub-3.jpeg",
+      "category": "Cohort Engagement",
+      "icon": "Award",
+      "title": "Interactive Graduate Assessment",
+      "caption": "Students collaborating on live problem-solving exercises with Lead Nation Academy facilitators and campus coordinators.",
+      "alt": "Graduates collaborating during an interactive IRGP assessment session at AIUB",
+      "order": 7,
+      "provenance": {
+        "class": "A",
+        "verified": true,
+        "source": "AIUB IRGP Program Documentation (public/images/news/aiub-3.jpeg)",
+        "verifiedBy": "Content Migration",
+        "verifiedOn": "2026-11-09"
+      }
     }
   ],
   "outcomes": {

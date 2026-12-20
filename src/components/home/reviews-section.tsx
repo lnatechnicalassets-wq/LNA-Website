@@ -8,7 +8,6 @@ import { IrgpGallery } from "./irgp-gallery";
 import { IrgpGalleryLightbox } from "./irgp-gallery-lightbox";
 import { ReviewsCarousel } from "./reviews-carousel";
 import { IrgpOutcomesStrip } from "./irgp-outcomes-strip";
-import { IrgpStoryModal } from "./irgp-story-modal";
 import styles from "./reviews-section.module.css";
 
 export interface ReviewsSectionProps {
@@ -17,7 +16,6 @@ export interface ReviewsSectionProps {
 }
 
 export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
-  const [isStoryModalOpen, setIsStoryModalOpen] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
@@ -36,20 +34,6 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
   const hasVerifiedOutcomes = data.outcomes.metrics.some(
     (metric) => metric.published && metric.isVerified && metric.provenance.verified
   );
-
-  // Global listener to open IRGP Story Modal from Hero or external CTAs
-  useEffect(() => {
-    const handleOpen = () => setIsStoryModalOpen(true);
-    window.addEventListener("lna:open-irgp-story", handleOpen);
-    return () => window.removeEventListener("lna:open-irgp-story", handleOpen);
-  }, []);
-
-  const handleStoryModalChange = (open: boolean) => {
-    setIsStoryModalOpen(open);
-    if (!open && typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("lna:close-irgp-story"));
-    }
-  };
 
   // One-time entrance animation trigger via IntersectionObserver
   useEffect(() => {
@@ -108,8 +92,6 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
         sectionRef={sectionRef}
         hasEntered={hasEntered}
         isInView={isInView}
-        isStoryModalOpen={isStoryModalOpen}
-        onStoryModalChange={handleStoryModalChange}
         isLightboxOpen={isLightboxOpen}
         onLightboxChange={setIsLightboxOpen}
         lightboxIndex={lightboxIndex}
@@ -163,7 +145,7 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
             className={`w-full ${verifiedReviews.length ? "xl:col-span-4" : ""} flex flex-col min-w-0 min-h-[360px] sm:min-h-[400px] ${hasEntered ? styles.entered : ""}`}
             data-irgp-reveal="story"
           >
-            <IrgpOverviewCard story={data.story} onExploreClick={() => setIsStoryModalOpen(true)} />
+            <IrgpOverviewCard story={data.story} />
           </div>
 
           <div
@@ -180,7 +162,7 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
             >
               <ReviewsCarousel
                 reviews={verifiedReviews}
-                isModalOpen={isStoryModalOpen}
+                isModalOpen={false}
                 isLightboxOpen={isLightboxOpen}
                 isInView={hasEntered && isInView}
               />
@@ -206,16 +188,6 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
         items={data.gallery}
         onClose={() => setIsLightboxOpen(false)}
         onNavigate={setLightboxIndex}
-      />
-
-      {/* IRGP Success Story Modal */}
-      <IrgpStoryModal
-        isOpen={isStoryModalOpen}
-        onOpenChange={handleStoryModalChange}
-        story={data.story}
-        gallery={data.gallery}
-        reviews={verifiedReviews}
-        outcomes={data.outcomes}
       />
     </section>
   );
