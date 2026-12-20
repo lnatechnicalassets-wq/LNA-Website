@@ -12,7 +12,7 @@ import {
   ContactSection,
   MentorQuickViewProvider,
 } from "@/components/home";
-import { HomepageMentorGallery } from "@/components/home/homepage-mentor-gallery";
+import { HomepageMentorGallery } from "@/components/home/homepage-mentor-editorial";
 import { MtoCampaignHero } from "@/components/home/hero/mto-campaign-hero";
 import { mtoCampaign, mtoPortraitFraming } from "@/lib/content/mto-campaign";
 import { getPublicMentors } from "@/server/catalog/mentors";
