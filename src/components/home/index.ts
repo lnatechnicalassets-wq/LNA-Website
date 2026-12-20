@@ -28,6 +28,6 @@ export * from "./community-banner";
 export * from "./reviews-modal";
 export * from "./faq-section";
 export * from "./faq-accordion";
-export * from "./contact-section";
+export { ContactSection } from "./home-contact-editorial";
 export * from "./contact-form";
 export * from "./contact-info";
