@@ -2,9 +2,7 @@
   position: relative;
   padding-block: var(--lna-public-section-space);
   color: var(--text-primary);
-  background:
-    radial-gradient(ellipse 46% 52% at 10% 14%, rgba(8, 124, 153, 0.06), transparent 68%),
-    radial-gradient(ellipse 42% 48% at 92% 86%, rgba(246, 192, 92, 0.08), transparent 65%), #fcfaf7;
+  background: #fcfaf7;
   border-block-end: 1px solid var(--border-subtle);
 }
 
@@ -33,7 +31,7 @@
   font-size: clamp(2.45rem, 4.1vw, 4.25rem);
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .title em {
@@ -42,7 +40,7 @@
   color: #008f96;
   font-weight: 500;
   font-style: italic;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.03em;
 }
 .title em::after {
   position: absolute;
@@ -64,7 +62,18 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 0.55rem;
+  gap: 0.75rem;
+}
+.counter {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  color: #5b7280;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+.counter strong {
+  color: #0b2344;
+  font-weight: 760;
 }
 .arrow {
   display: grid;
@@ -117,7 +126,7 @@
   transform: translate3d(var(--offset), 0, 0);
 }
 .rail[data-moving="true"] {
-  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .railItem {
   display: flex;
@@ -129,129 +138,257 @@
   display: grid;
   grid-template-columns: 56% 44%;
   width: 100%;
-  min-height: 25rem;
+  min-height: 20.5rem;
   overflow: hidden;
-  border: 1px solid rgba(8, 124, 153, 0.16);
-  border-top: 4px solid #087c99;
-  border-radius: 22px;
-  background: #ffffff;
+  border: 1px solid rgba(218, 178, 92, 0.32);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #faf6ee 100%);
   box-shadow:
-    0 18px 38px -14px rgba(8, 124, 153, 0.18),
-    0 2px 6px rgba(16, 36, 60, 0.04);
+    0 18px 40px -16px rgba(7, 30, 39, 0.16),
+    0 2px 8px rgba(7, 30, 39, 0.05);
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms ease,
-    border-color 220ms ease;
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease,
+    border-color 240ms ease;
 }
 .card:hover,
 .card:focus-within {
-  transform: translateY(-3px);
-  border-color: rgba(8, 124, 153, 0.32);
+  transform: translateY(-4px);
+  border-color: rgba(218, 178, 92, 0.68);
   box-shadow:
-    0 24px 46px -14px rgba(8, 124, 153, 0.24),
-    0 4px 10px rgba(16, 36, 60, 0.06);
+    0 24px 48px -14px rgba(7, 30, 39, 0.24),
+    0 0 24px -10px rgba(218, 178, 92, 0.22);
 }
-.card::after {
+.card[data-phase="enter"] .brand {
+  will-change: transform, opacity;
+  animation: logoEnter3Phase 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.card[data-phase="enter"] .infoPanel {
+  will-change: transform, opacity;
+  animation: panelEnter3Phase 260ms 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.card[data-phase="enter"] .identity,
+.card[data-phase="enter"] .brandMat {
+  will-change: transform, opacity;
+  animation: identityEnter3Phase 250ms 470ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.card[data-phase="exit"] .identity,
+.card[data-phase="exit"] .brandMat {
+  will-change: transform, opacity;
+  animation: identityExit3Phase 170ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.card[data-phase="exit"] .infoPanel {
+  will-change: transform, opacity;
+  animation: panelExit3Phase 200ms 170ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.card[data-phase="exit"] .brand {
+  will-change: transform, opacity;
+  animation: logoExit3Phase 420ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes logoEnter3Phase {
+  0% {
+    opacity: 0;
+    transform: translate3d(44%, 5.125rem, 0) scale(1.16);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(44%, 5.125rem, 0) scale(1.16);
+  }
+  32% {
+    opacity: 1;
+    transform: translate3d(44%, 5.125rem, 0) scale(1.16);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, 5.125rem, 0) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes logoExit3Phase {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  40% {
+    opacity: 1;
+    transform: translate3d(0, 5.125rem, 0) scale(1.06);
+  }
+  85% {
+    opacity: 1;
+    transform: translate3d(44%, 5.125rem, 0) scale(1.16);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(44%, 5.125rem, 0) scale(1.1);
+  }
+}
+@keyframes panelEnter3Phase {
+  from {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes panelExit3Phase {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes identityEnter3Phase {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes identityExit3Phase {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+}
+.brandMat {
   position: absolute;
-  z-index: 3;
-  inset: 0;
-  background: var(--surface-card);
-  clip-path: inset(100% 0 0 0);
+  z-index: 1;
+  top: 1.25rem;
+  left: 1.25rem;
+  width: calc(56% - 2.5rem);
+  height: 7.75rem;
+  border: 1px solid rgba(218, 178, 92, 0.24);
+  border-radius: 14px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(218, 178, 92, 0.08) 0%,
+    rgba(244, 238, 226, 0.55) 100%
+  );
   pointer-events: none;
-  content: "";
+  transition: border-color 240ms ease;
+}
+.card:hover .brandMat {
+  border-color: rgba(218, 178, 92, 0.45);
 }
 .brand {
   position: absolute;
-  z-index: 4;
-  top: 1.55rem;
-  left: 1.55rem;
+  z-index: 2;
+  top: 1.25rem;
+  left: 1.25rem;
   display: flex;
   align-items: center;
-  height: 4.25rem;
-  max-width: calc(56% - 3rem);
+  justify-content: center;
+  width: calc(56% - 2.5rem);
+  height: 7.75rem;
+  padding: 1rem 1.5rem;
   pointer-events: none;
-  transform-origin: left center;
 }
 .logo {
   display: block;
   width: auto;
   height: auto;
-  max-width: 100%;
-  max-height: 4.25rem;
+  max-width: 82%;
+  max-height: 3.75rem;
   object-fit: contain;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card:hover .logo {
+  transform: scale(1.04);
 }
 .identity {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   min-width: 0;
-  padding: 8rem clamp(1.25rem, 2vw, 2rem) 2rem;
+  padding: 10.25rem clamp(1.25rem, 2vw, 1.85rem) 1.75rem;
 }
 .identityRule {
   display: block;
   height: 1px;
   background: var(--lna-public-card-border);
-  margin-block-end: 1.5rem;
+  margin-block-end: 1.15rem;
+  transition: background-color 220ms ease;
+}
+.card:hover .identityRule {
+  background: rgba(8, 124, 153, 0.35);
 }
 .identityText h3 {
-  margin-block: 0 0.55rem;
+  margin-block: 0 0.45rem;
   font-family: var(--lna-public-font-heading);
-  font-size: clamp(1.4rem, 1.55vw, 1.95rem);
+  font-size: clamp(1.35rem, 1.5vw, 1.85rem);
   font-weight: 740;
   line-height: 1.16;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 .identityText p {
   color: var(--text-secondary);
-  font-size: 1rem;
-  line-height: 1.45;
+  font-size: 0.96rem;
+  line-height: 1.48;
 }
 .infoPanel {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 1rem;
-  padding: clamp(1.3rem, 1.8vw, 1.9rem);
-  background: linear-gradient(155deg, #065d73 0%, #087c99 54%, #0b4863 100%);
-  border-inline-start: 1px solid rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  gap: 0.85rem;
+  padding: clamp(1.25rem, 1.75vw, 1.75rem);
+  background:
+    radial-gradient(ellipse at 90% 10%, rgba(218, 178, 92, 0.14) 0%, transparent 55%),
+    linear-gradient(155deg, #071e27 0%, #0b2d39 58%, #04141b 100%);
+  border-inline-start: 1px solid rgba(218, 178, 92, 0.24);
+  color: #f8f5ee;
 }
 .allowance {
-  padding-bottom: 0.8rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid rgba(218, 178, 92, 0.2);
 }
 .allowance dt,
 .facts dt {
-  color: rgba(255, 255, 255, 0.76);
+  color: rgba(248, 245, 238, 0.86);
   font-size: 0.84rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.3;
 }
 .allowance dd {
-  margin-top: 0.35rem;
-  color: #ffe08a;
-  font-size: clamp(1.2rem, 1.38vw, 1.65rem);
+  margin-top: 0.3rem;
+  color: #f2cf7e;
+  font-size: clamp(1.12rem, 1.28vw, 1.45rem);
   font-weight: 760;
-  line-height: 1.18;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .facts {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.55rem;
 }
 .facts > div {
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 .facts > div:last-child {
   border-bottom: 0;
 }
 .facts dd {
-  margin-top: 0.2rem;
+  margin-top: 0.18rem;
   color: #ffffff;
   font-size: 0.96rem;
-  font-weight: 700;
+  font-weight: 650;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -264,11 +401,11 @@
   margin-top: auto;
   padding-inline: 1rem;
   border-radius: 12px;
-  color: #0b253c;
-  background: linear-gradient(135deg, #ffe08a 0%, #f6c953 55%, #d99b1e 100%);
+  color: #071e27;
+  background: linear-gradient(135deg, #f6dc93 0%, #e4b956 55%, #c7962c 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 10px 22px -6px rgba(246, 201, 83, 0.36);
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 22px -6px rgba(218, 178, 92, 0.34);
   font-size: 0.97rem;
   font-weight: 700;
   cursor: pointer;
@@ -287,111 +424,13 @@
 .action svg {
   width: 1.1rem;
   height: 1.1rem;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.action:hover svg,
+.card:hover .action svg {
+  transform: translateX(3px);
 }
 
-/* The outgoing logo stays proportionate while its ivory field closes from bottom to top. */
-.card[data-phase="exit"]::after {
-  animation: cover 300ms ease-in both;
-}
-.card[data-phase="exit"] .brand {
-  animation: logoExit 300ms ease-in-out both;
-}
-.card[data-phase="enter"] .brand {
-  animation: logoEnter 1050ms var(--stagger, 0ms) cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.card[data-phase="enter"] .infoPanel {
-  animation: panelEnter 700ms var(--stagger, 0ms) cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.card[data-phase="enter"] .allowance {
-  animation: detailEnter 480ms calc(310ms + var(--stagger, 0ms)) both;
-}
-.card[data-phase="enter"] .facts > div:nth-child(1) {
-  animation: detailEnter 420ms calc(460ms + var(--stagger, 0ms)) both;
-}
-.card[data-phase="enter"] .facts > div:nth-child(2) {
-  animation: detailEnter 420ms calc(540ms + var(--stagger, 0ms)) both;
-}
-.card[data-phase="enter"] .facts > div:nth-child(3) {
-  animation: detailEnter 420ms calc(620ms + var(--stagger, 0ms)) both;
-}
-.card[data-phase="enter"] .identityText {
-  animation: roleEnter 360ms calc(740ms + var(--stagger, 0ms)) both;
-}
-.card[data-phase="enter"] .action {
-  animation: detailEnter 350ms calc(790ms + var(--stagger, 0ms)) both;
-}
-@keyframes cover {
-  from {
-    clip-path: inset(100% 0 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes logoEnter {
-  0% {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) scale(1.16);
-    max-width: 70%;
-  }
-  43% {
-    top: 48%;
-    left: 1.55rem;
-    transform: translateY(-50%);
-    max-width: calc(56% - 3rem);
-  }
-  100% {
-    top: 1.55rem;
-    left: 1.55rem;
-    transform: none;
-    max-width: calc(56% - 3rem);
-  }
-}
-@keyframes logoExit {
-  from {
-    top: 1.55rem;
-    left: 1.55rem;
-    transform: none;
-    max-width: calc(56% - 3rem);
-  }
-  to {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) scale(1.16);
-    max-width: 70%;
-  }
-}
-@keyframes panelEnter {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes detailEnter {
-  from {
-    opacity: 0;
-    transform: translateY(0.6rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes roleEnter {
-  from {
-    opacity: 0;
-    clip-path: inset(100% 0 0 0);
-    transform: translateY(0.45rem);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-    transform: none;
-  }
-}
 @media (max-width: 700px) {
   .headingRow {
     align-items: start;
@@ -405,15 +444,17 @@
   .card {
     display: flex;
     flex-direction: column;
-    min-height: 31rem;
+    min-height: auto;
   }
+  .brandMat,
   .brand {
-    max-width: calc(100% - 3rem);
+    width: calc(100% - 2.5rem);
+    height: 6.5rem;
   }
   .identity {
-    min-height: 14.5rem;
-    padding-top: 8.5rem;
-    padding-bottom: 1.2rem;
+    min-height: auto;
+    padding-top: 8.75rem;
+    padding-bottom: 1.25rem;
   }
   .infoPanel {
     flex: 1;
@@ -430,22 +471,27 @@
   .facts dd {
     font-size: 0.94rem;
   }
-  .card[data-phase="enter"] .brand,
-  .card[data-phase="exit"] .brand {
-    max-width: calc(100% - 3rem);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rail,
   .card,
-  .arrow,
   .card[data-phase] .brand,
+  .card[data-phase] .brandMat,
   .card[data-phase] .infoPanel,
-  .card[data-phase] .identityText,
-  .card[data-phase] .allowance,
-  .card[data-phase] .facts > div,
-  .card[data-phase] .action,
-  .card[data-phase]::after {
+  .card[data-phase] .identity,
+  .logo,
+  .identityRule,
+  .action svg,
+  .arrow {
+    transition: none;
     animation: none !important;
+  }
+  .card:hover,
+  .card:focus-within,
+  .card:hover .logo,
+  .action:hover svg,
+  .card:hover .action svg,
+  .arrow:hover {
+    transform: none;
   }
 }

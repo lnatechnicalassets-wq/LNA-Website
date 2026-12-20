@@ -22,10 +22,10 @@ export interface InternshipsSectionProps {
 
 const GAP = 20;
 const MIN_CARD = 530;
-const INTERVAL = 4000;
-const COVER = 300;
-const SLIDE = 600;
-const REVEAL = 1050;
+const INTERVAL = 4200;
+const EXIT = 420;
+const SLIDE = 300;
+const ENTER = 720;
 
 export function InternshipsSection({ internships }: InternshipsSectionProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -108,33 +108,15 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
     const viewport = viewportRef.current;
     if (!viewport) return;
     const beginReveal = () => {
-      if (
-        revealedOnce.current ||
-        reducedMotion.current ||
-        document.documentElement.dataset.lnaSectionArrival
-      )
-        return;
+      if (revealedOnce.current || reducedMotion.current) return;
       revealedOnce.current = true;
       setInitialReveal(true);
-      revealTimer.current = setTimeout(
-        () => setInitialReveal(false),
-        REVEAL + (visibleRef.current - 1) * 150 + 180
-      );
+      revealTimer.current = setTimeout(() => setInitialReveal(false), ENTER + 150);
     };
-    const arrivalVisible = () => {
-      const bounds = viewport.getBoundingClientRect();
-      if (
-        bounds.height > 0 &&
-        Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0) >=
-          bounds.height * 0.45
-      )
-        beginReveal();
-    };
-    window.addEventListener("lna:section-arrival-visible", arrivalVisible);
     if (typeof IntersectionObserver === "undefined") {
       setInView(true);
       beginReveal();
-      return () => window.removeEventListener("lna:section-arrival-visible", arrivalVisible);
+      return;
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -145,10 +127,7 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
       { threshold: [0, 0.45] }
     );
     observer.observe(viewport);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("lna:section-arrival-visible", arrivalVisible);
-    };
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -165,8 +144,17 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
   }, []);
 
   const move = useCallback(
-    (direction: -1 | 1) => {
-      if (busyRef.current || internships.length < 2 || !width) return;
+    (direction: -1 | 1, interrupt = false) => {
+      if (internships.length < 2 || !width) return;
+      if (busyRef.current) {
+        if (!interrupt) return;
+        timers.current.forEach(clearTimeout);
+        timers.current = [];
+        setExiting(null);
+        setEntering(null);
+        setMoving(false);
+        busyRef.current = false;
+      }
       busyRef.current = true;
       setCycle((value) => value + 1);
       const current = slotRef.current;
@@ -178,7 +166,7 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
       later(
         () => {
           if (!instant) setEntering(incoming);
-          setMoving(true);
+          setMoving(!instant);
           slotRef.current = current + direction;
           setSlot(slotRef.current);
           later(
@@ -201,13 +189,13 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
                   setEntering(null);
                   busyRef.current = false;
                 },
-                instant ? 0 : REVEAL - SLIDE
+                instant ? 0 : ENTER - SLIDE
               );
             },
             instant ? 0 : SLIDE
           );
         },
-        instant ? 0 : COVER
+        instant ? 0 : EXIT
       );
     },
     [internships.length, width]
@@ -242,7 +230,7 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!isModalOpen && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
       event.preventDefault();
-      move(event.key === "ArrowRight" ? 1 : -1);
+      move(event.key === "ArrowRight" ? 1 : -1, true);
     }
   };
 
@@ -251,6 +239,9 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
   const extended = width
     ? [...internships.slice(-visible), ...internships, ...internships.slice(0, visible)]
     : internships;
+  const activeLogicalIndex = width
+    ? (((slot - visible) % internships.length) + internships.length) % internships.length
+    : 0;
 
   return (
     <section
@@ -288,15 +279,19 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
               <button
                 type="button"
                 aria-label={t("previous")}
-                onClick={() => move(-1)}
+                onClick={() => move(-1, true)}
                 className={styles.arrow}
               >
                 <ArrowLeft aria-hidden="true" />
               </button>
+              <span className={styles.counter} aria-live="polite">
+                <strong>{String(activeLogicalIndex + 1).padStart(2, "0")}</strong>
+                {` / ${String(internships.length).padStart(2, "0")}`}
+              </span>
               <button
                 type="button"
                 aria-label={t("next")}
-                onClick={() => move(1)}
+                onClick={() => move(1, true)}
                 className={styles.arrow}
               >
                 <ArrowRight aria-hidden="true" />
@@ -344,26 +339,19 @@ export function InternshipsSection({ internships }: InternshipsSectionProps) {
                 const shown = width
                   ? physicalIndex >= slot && physicalIndex < slot + visible
                   : physicalIndex === 0;
-                const incoming = physicalIndex === entering;
                 return (
                   <li
                     key={internship.id + "-" + physicalIndex}
                     className={styles.railItem}
                     aria-hidden={!shown}
                     inert={!shown}
-                    style={
-                      {
-                        "--stagger":
-                          initialReveal && shown ? (physicalIndex - slot) * 150 + "ms" : "0ms",
-                      } as CSSProperties
-                    }
                   >
                     <InternshipCard
                       internship={internship}
                       phase={
                         physicalIndex === exiting
                           ? "exit"
-                          : incoming || (initialReveal && shown)
+                          : physicalIndex === entering || (initialReveal && shown)
                             ? "enter"
                             : undefined
                       }

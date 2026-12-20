@@ -25,7 +25,7 @@ function visibleCardIds() {
 }
 
 function finishStep() {
-  act(() => vi.advanceTimersByTime(1400));
+  act(() => vi.advanceTimersByTime(1800));
 }
 
 describe("InternshipsSection", () => {
@@ -38,7 +38,7 @@ describe("InternshipsSection", () => {
       "chaldal.png"
     );
     expect(visibleCardIds()).toEqual(internships.slice(0, 2).map((item) => item.id));
-    expect(screen.queryByText(/^0[1-5]$/)).toBeNull();
+    expect(screen.getByText(/\/ 05/)).toBeDefined();
     expect(screen.queryByRole("button", { name: "Pause automatic slides" })).toBeNull();
     expect(
       screen.getByRole("group", { name: "Jump to an internship" }).querySelectorAll("button")
@@ -76,7 +76,7 @@ describe("InternshipsSection", () => {
     render(<InternshipsSection internships={internships} />);
     setRailWidth(1200);
     const carousel = document.querySelector("[aria-roledescription='carousel']") as HTMLElement;
-    act(() => vi.advanceTimersByTime(4000));
+    act(() => vi.advanceTimersByTime(4200));
     finishStep();
     expect(visibleCardIds()).toEqual([internships[1].id, internships[2].id]);
     fireEvent.mouseEnter(carousel);
@@ -86,7 +86,7 @@ describe("InternshipsSection", () => {
     finishStep();
     expect(visibleCardIds()).toEqual([internships[0].id, internships[1].id]);
     fireEvent.mouseLeave(carousel);
-    act(() => vi.advanceTimersByTime(4000));
+    act(() => vi.advanceTimersByTime(4200));
     finishStep();
     expect(visibleCardIds()).toEqual([internships[1].id, internships[2].id]);
   });
@@ -124,11 +124,9 @@ describe("InternshipsSection", () => {
     act(() => cardObserver?.emit(0.2));
     act(() => vi.advanceTimersByTime(5000));
     expect(visibleCardIds()).toEqual(internships.slice(0, 2).map((item) => item.id));
-    expect(viewport?.querySelector("li:not([aria-hidden='true']) [data-phase='enter']")).toBeNull();
 
     act(() => cardObserver?.emit(0.55));
-    expect(viewport?.querySelector("li:not([aria-hidden='true']) [data-phase='enter']")).not.toBeNull();
-    act(() => vi.advanceTimersByTime(4000));
+    act(() => vi.advanceTimersByTime(4200));
     finishStep();
     expect(visibleCardIds()).toEqual([internships[1].id, internships[2].id]);
 

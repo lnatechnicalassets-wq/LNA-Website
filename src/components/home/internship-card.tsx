@@ -24,6 +24,7 @@ export function InternshipCard({ internship, phase, onSelect }: InternshipCardPr
       data-internship-id={internship.id}
       data-phase={phase}
     >
+      <span className={styles.brandMat} aria-hidden="true" />
       <div className={styles.brand}>
         {companyLogo ? (
           <Image
