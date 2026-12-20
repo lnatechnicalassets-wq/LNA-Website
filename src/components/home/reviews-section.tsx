@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import type { Review, IrgpData } from "@/lib/content";
+import { IrgpImpactSurface } from "./irgp-impact-surface";
 import { IrgpOverviewCard } from "./irgp-overview-card";
 import { IrgpGallery } from "./irgp-gallery";
 import { IrgpGalleryLightbox } from "./irgp-gallery-lightbox";
@@ -96,6 +97,27 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
     setLightboxIndex(index);
     setIsLightboxOpen(true);
   };
+
+  // Preserve the legacy implementation as a fallback when the gallery is incomplete.
+  // The documented four-photo IRGP collection uses the approved responsive mosaic.
+  if (data.gallery.length >= 4) {
+    return (
+      <IrgpImpactSurface
+        data={data}
+        verifiedReviews={verifiedReviews}
+        sectionRef={sectionRef}
+        hasEntered={hasEntered}
+        isInView={isInView}
+        isStoryModalOpen={isStoryModalOpen}
+        onStoryModalChange={handleStoryModalChange}
+        isLightboxOpen={isLightboxOpen}
+        onLightboxChange={setIsLightboxOpen}
+        lightboxIndex={lightboxIndex}
+        onLightboxNavigate={setLightboxIndex}
+        onOpenPhoto={handleOpenPhoto}
+      />
+    );
+  }
 
   return (
     <section
