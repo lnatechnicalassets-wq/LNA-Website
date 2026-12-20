@@ -169,7 +169,6 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
   const [category, setCategory] = useState("all");
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [sortBy, setSortBy] = useState<MentorSortOption>("featured");
-  const [hovered, setHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const [inView, setInView] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
@@ -241,9 +240,7 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
-    const media = window.matchMedia(
-      "(min-width: 681px) and (prefers-reduced-motion: no-preference)"
-    );
+    const media = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const sync = () => setDesktopAutoplay(media.matches);
     const syncPage = () => setPageVisible(!document.hidden);
     sync();
@@ -262,10 +259,7 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
       !pageVisible ||
       !inView ||
       count < 2 ||
-      hovered ||
       focusWithin ||
-      hasNavigated ||
-      directoryOpen ||
       isQuickViewOpen ||
       query.trim() ||
       activeCategory !== "all"
@@ -273,17 +267,14 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
       return;
     const id = window.setTimeout(() => {
       setSelectedId(filtered[wrap(index + 1)].id);
-    }, 7000);
+    }, 3500);
     return () => window.clearTimeout(id);
   }, [
     desktopAutoplay,
     pageVisible,
     inView,
     count,
-    hovered,
     focusWithin,
-    hasNavigated,
-    directoryOpen,
     isQuickViewOpen,
     query,
     activeCategory,
@@ -370,8 +361,6 @@ export function HomepageMentorGallery({ mentors: source }: { mentors: Mentor[] }
               role="region"
               aria-roledescription="carousel"
               aria-label="Industry mentor showcase"
-              onMouseEnter={() => setHovered(true)}
-              onMouseLeave={() => setHovered(false)}
               onFocusCapture={() => setFocusWithin(true)}
               onBlurCapture={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);

@@ -373,6 +373,13 @@
 .portraitCard:hover .sideLogo {
   opacity: 1;
 }
+.sideLogo img {
+  height: 1.65rem;
+  max-height: 1.65rem;
+  max-width: 100%;
+  width: auto;
+  object-fit: contain;
+}
 @media (min-width: 681px) {
   .stage[data-count="5"] .deck {
     display: block;
@@ -447,6 +454,17 @@
   width: calc((100% - 4 * 0.55rem) * 2.25 / 6.25 - 0.8rem);
   pointer-events: none;
 }
+@keyframes identityReveal {
+  0% {
+    opacity: 0;
+    transform: translateX(26px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
 .identity {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -459,6 +477,7 @@
   background: rgb(255 255 255 / 96%);
   color: var(--navy);
   box-shadow: 0 5px 17px rgb(5 54 63 / 13%);
+  animation: identityReveal 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .identityText {
   display: grid;
@@ -770,10 +789,11 @@
     padding: 0.2rem 0.45rem;
   }
   .sideLogo img {
+    height: 1.25rem !important;
     max-height: 1.25rem !important;
     max-width: 100% !important;
     width: auto !important;
-    height: auto !important;
+    object-fit: contain;
   }
   .desktopIdentity {
     display: none;
@@ -820,6 +840,7 @@
   .portraitCard[data-slot="2"],
   .portraitArtwork,
   .portraitImage,
+  .identity,
   .navigation button {
     transition: none;
     animation: none;

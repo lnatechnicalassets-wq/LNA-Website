@@ -323,36 +323,14 @@ export function OfficialCompanyLogo({
   const isHero = size === "hero";
   const isModal = size === "modal";
 
-  // BrandGear PNG has ~76% vertical whitespace around its centered wordmark
-  if (src.includes("brandgear.png")) {
-    return (
-      <span
-        className={`inline-flex items-center overflow-hidden shrink-0 ${
-          isHero ? "h-8 sm:h-9" : isModal ? "h-10 sm:h-11" : "h-9 sm:h-10"
-        }`}
-      >
-        <img
-          loading="lazy"
-          decoding="async"
-          fetchPriority="low"
-          onLoad={onLoad}
-          src={src}
-          alt={alt}
-          title={alt}
-          className={`w-auto max-w-none object-contain select-none ${
-            isHero
-              ? "h-[92px] sm:h-[104px]"
-              : isModal
-                ? "h-[112px] sm:h-[124px]"
-                : "h-[104px] sm:h-[116px]"
-          }`}
-        />
-      </span>
-    );
-  }
-
   let imgClass = isHero ? "h-6.5 sm:h-7.5 max-w-[130px]" : "h-8 sm:h-9 max-w-[155px]";
-  if (src.includes("nagad.png")) {
+  if (src.includes("brandgear.png")) {
+    imgClass = isHero
+      ? "h-6.5 sm:h-7 max-w-[125px]"
+      : isModal
+        ? "h-8 sm:h-9 max-w-[155px]"
+        : "h-7 sm:h-8 max-w-[145px]";
+  } else if (src.includes("nagad.png")) {
     imgClass = isHero ? "h-8 sm:h-9" : isModal ? "h-11 sm:h-12" : "h-9 sm:h-10";
   } else if (src.includes("eastern-bank.png")) {
     imgClass = isHero ? "h-8 sm:h-9" : isModal ? "h-11 sm:h-12" : "h-9 sm:h-10";
