@@ -4,8 +4,9 @@
   "emphasis": "Train for all three.",
   "stages": ["Aptitude test", "Case interview", "Assessment centre"],
   "sessionCount": "16 sessions",
-  "sessionDuration": "of 1.5 hours each",
-  "visits": "2 industry visits",
+  "sessionDuration": "· 1.5 hours each",
+  "visits": "2 Industry visits",
+  "visitsSubtitle": "Real-world industry exposure",
   "enroll": {
     "label": "Enroll Now",
     "href": "/enroll?course=mto-readiness"

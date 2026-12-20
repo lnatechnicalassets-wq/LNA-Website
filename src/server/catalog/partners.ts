@@ -60,7 +60,7 @@ export const getPublicPartners = cache(async (): Promise<Partner[]> => {
     return fallback.filter((partner) => !isExcludedPublicPartner(partner));
   }
   if (error || !data) return [];
-  return data.flatMap((row) => {
+  const dbPartners = data.flatMap((row) => {
     const record = partnerRecord.safeParse(row);
     if (!record.success) return [];
     const value = record.data;
@@ -75,4 +75,9 @@ export const getPublicPartners = cache(async (): Promise<Partner[]> => {
     });
     return partner.success && !isExcludedPublicPartner(partner.data) ? [partner.data] : [];
   });
+  const seenIds = new Set(dbPartners.map((partner) => partner.id));
+  const fileFallback = (await getHomeRepository().getPartners()).filter(
+    (partner) => !seenIds.has(partner.id) && !isExcludedPublicPartner(partner)
+  );
+  return [...dbPartners, ...fileFallback].sort((a, b) => a.order - b.order);
 });

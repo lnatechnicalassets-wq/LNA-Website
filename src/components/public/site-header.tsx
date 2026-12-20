@@ -108,7 +108,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
     <header
       ref={headerRef}
       className={cn(
-        "lna-public-header sticky top-0 z-50 w-full bg-surface-base/80 backdrop-blur-xl border-b border-[#A7F9EC]/50 shadow-[0_8px_30px_-12px_rgba(4,51,60,0.12)] transition-all duration-300",
+        "lna-public-header sticky top-0 z-50 w-full bg-surface-card/92 backdrop-blur-md border-b border-border-subtle shadow-[0_2px_12px_-6px_rgba(13,27,32,0.08)] transition-all duration-300",
         className
       )}
       role="banner"
@@ -116,9 +116,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
       <div
         className={cn(
           "h-16 sm:h-20 flex items-center justify-between gap-4 lg:gap-8",
-          pathname === "/"
-            ? "lna-home-rail"
-            : "w-full max-w-[86rem] mx-auto px-4 sm:px-6"
+          pathname === "/" ? "lna-home-rail" : "w-full max-w-[86rem] mx-auto px-4 sm:px-6"
         )}
       >
         {/* Logo Brand Lockup */}
@@ -140,7 +138,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
         {/* Desktop Navigation Links */}
         <nav
           aria-label="Main Navigation"
-          className="hidden lg:flex items-center gap-1 rounded-full bg-surface-base/90 border border-[#A7F9EC]/80 px-2 py-1.5 shadow-[0_0_14px_rgba(134,248,228,0.16),-4px_-4px_10px_rgba(255,255,255,0.92),4px_4px_12px_rgba(8,75,90,0.08)] backdrop-blur-md"
+          className="hidden lg:flex items-center gap-1 rounded-full bg-surface-subtle/85 border border-border-default px-1.5 py-1 shadow-[0_2px_8px_-4px_rgba(13,27,32,0.08)] backdrop-blur-md"
         >
           {header.navItems.map((item) => {
             const isNews =

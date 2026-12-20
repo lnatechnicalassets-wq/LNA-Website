@@ -3,10 +3,12 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { LoadingIndicator } from "@/components/ui/loading-state";
 import type { MtoCampaign } from "@/lib/content/mto-campaign";
 import styles from "./mto-campaign-hero.module.css";
+
+const CAROUSEL_INTERVAL_MS = 3500;
 
 export function MtoCampaignHero({
   campaign,
@@ -19,6 +21,7 @@ export function MtoCampaignHero({
 }) {
   const [selection, setSelection] = useState({ active: 0, requested: 0, previous: -1, turn: 0 });
   const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const [pageVisible, setPageVisible] = useState(false);
   const [stageVisible, setStageVisible] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -26,10 +29,7 @@ export function MtoCampaignHero({
   const [failedPortraits, setFailedPortraits] = useState<number[]>([]);
   const [settledThumbnails, setSettledThumbnails] = useState<number[]>([]);
   const [loadedLogos, setLoadedLogos] = useState<string[]>([]);
-  const [backdropLoaded, setBackdropLoaded] = useState(false);
-  const [revealed, setRevealed] = useState(false);
   const [compactMentor, setCompactMentor] = useState(false);
-  const [mobilePaused, setMobilePaused] = useState(false);
   const [touchActive, setTouchActive] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -40,7 +40,7 @@ export function MtoCampaignHero({
   const firstSettled = loadedPortraits.includes(0) || failedPortraits.includes(0);
   const waitingForPortrait = requestedIndex !== activeIndex;
   const rotating =
-    pageVisible && stageVisible && !keyboardFocused && !reducedMotion && !compactMentor;
+    pageVisible && stageVisible && !keyboardFocused && !hovered && !reducedMotion && !compactMentor;
 
   useEffect(() => {
     const query = window.matchMedia?.("(max-width: 899px)");
@@ -49,27 +49,6 @@ export function MtoCampaignHero({
     sync();
     query.addEventListener?.("change", sync);
     return () => query.removeEventListener?.("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (
-      preference?.matches ||
-      document.documentElement.dataset.lnaOpeningReveal === "started" ||
-      document.documentElement.dataset.lnaOpening === "done" ||
-      !document.getElementById("lna-opening-screen")
-    ) {
-      const frame = window.requestAnimationFrame(() => setRevealed(true));
-      return () => window.cancelAnimationFrame(frame);
-    }
-
-    const reveal = () => setRevealed(true);
-    window.addEventListener("lna:opening-reveal", reveal, { once: true });
-    const fallback = window.setTimeout(reveal, 2200);
-    return () => {
-      window.removeEventListener("lna:opening-reveal", reveal);
-      window.clearTimeout(fallback);
-    };
   }, []);
 
   useEffect(() => {
@@ -120,27 +99,25 @@ export function MtoCampaignHero({
       !compactMentor ||
       !pageVisible ||
       !stageVisible ||
-      !revealed ||
       reducedMotion ||
-      mobilePaused ||
-      touchActive ||
       keyboardFocused ||
+      hovered ||
+      touchActive ||
       !firstSettled ||
       waitingForPortrait
     )
       return;
 
-    const timer = window.setTimeout(() => selectMentor(nextIndex), 7000);
+    const timer = window.setTimeout(() => selectMentor(nextIndex), CAROUSEL_INTERVAL_MS);
     return () => window.clearTimeout(timer);
   }, [
     compactMentor,
     pageVisible,
     stageVisible,
-    revealed,
     reducedMotion,
-    mobilePaused,
-    touchActive,
     keyboardFocused,
+    hovered,
+    touchActive,
     firstSettled,
     waitingForPortrait,
     nextIndex,
@@ -165,7 +142,6 @@ export function MtoCampaignHero({
     <section
       className={[styles.hero, className].filter(Boolean).join(" ")}
       aria-label={campaign.program}
-      data-revealed={revealed}
     >
       <div className={styles.tealBackdrop} aria-hidden="true">
         <Image src={campaign.tealBackdrop} alt="" fill unoptimized sizes="100vw" loading="eager" />
@@ -179,35 +155,55 @@ export function MtoCampaignHero({
           sizes="100vw"
           fetchPriority="high"
           loading="eager"
-          data-loaded={backdropLoaded}
-          onLoad={() => setBackdropLoaded(true)}
         />
       </div>
       <div className={styles.copy}>
         <p className={styles.program}>{campaign.program}</p>
         <h1 id="mto-hero-title" className={styles.title}>
-          {[campaign.headline, campaign.emphasis].map((line, row) => (
-            <Fragment key={line}>
-              {row > 0 && " "}
-              <span className={row === 0 ? styles.headline : styles.emphasis}>
-                {line.split(" ").map((word, index) => (
-                  <Fragment key={index}>
-                    {index > 0 && " "}
-                    <span
-                      className={styles.word}
-                      style={{ "--word": index + row * 4 } as CSSProperties}
-                    >
-                      <span>{word}</span>
-                    </span>
-                  </Fragment>
-                ))}
-              </span>
-            </Fragment>
-          ))}
+          {[campaign.headline, campaign.emphasis].map((line, row) => {
+            const words = line.split(" ");
+            const accentStart = row === 1 ? Math.max(0, words.length - 2) : words.length;
+            return (
+              <Fragment key={line}>
+                {row > 0 && " "}
+                <span className={row === 0 ? styles.headline : styles.emphasis}>
+                  {words.map((word, index) => (
+                    <Fragment key={index}>
+                      {index > 0 && " "}
+                      <span
+                        className={[styles.word, index >= accentStart ? styles.emphasisAccent : ""]
+                          .filter(Boolean)
+                          .join(" ")}
+                      >
+                        <span>{word}</span>
+                      </span>
+                    </Fragment>
+                  ))}
+                </span>
+              </Fragment>
+            );
+          })}
         </h1>
-        <p className={styles.visitHighlight}>
-          <strong>{campaign.visits}</strong>
-        </p>
+        {(() => {
+          const [visitCount, ...rest] = campaign.visits.split(" ");
+          const visitLabel = rest.join(" ");
+          return (
+            <div className={styles.visitHighlight}>
+              <strong className={styles.srOnly}>{campaign.visits}</strong>
+              <span className={styles.visitNumber} aria-hidden="true">
+                {visitCount}
+              </span>
+              {visitLabel ? (
+                <span className={styles.visitTitle} aria-hidden="true">
+                  {visitLabel}
+                </span>
+              ) : null}
+              {"visitsSubtitle" in campaign && campaign.visitsSubtitle ? (
+                <span className={styles.visitSub}>{campaign.visitsSubtitle}</span>
+              ) : null}
+            </div>
+          );
+        })()}
         <ol className={styles.stages}>
           {campaign.stages.map((stage, index) => (
             <li key={stage}>
@@ -232,10 +228,17 @@ export function MtoCampaignHero({
       <div
         ref={stage}
         className={styles.stage}
-        style={{ "--mobile-facets": `url("${campaign.tealBackdrop}")` } as CSSProperties}
+        style={
+          {
+            "--mobile-facets": `url("${campaign.tealBackdrop}")`,
+            "--carousel-duration": `${CAROUSEL_INTERVAL_MS}ms`,
+          } as CSSProperties
+        }
         role="group"
         aria-roledescription="carousel"
         aria-label={campaign.carouselLabel}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
         onFocus={(event) => {
           setKeyboardFocused(event.target.matches(":focus-visible"));
         }}
@@ -334,9 +337,7 @@ export function MtoCampaignHero({
 
         <div
           className={styles.profile}
-          aria-live={
-            rotating || (compactMentor && !mobilePaused && !reducedMotion) ? "off" : "polite"
-          }
+          aria-live={rotating || (compactMentor && !reducedMotion) ? "off" : "polite"}
         >
           <p className={styles.mentorLabel}>{campaign.mentorLabel}</p>
           <div className={styles.details} key={mentor.id} data-entered={previousIndex !== -1}>
@@ -369,36 +370,6 @@ export function MtoCampaignHero({
                 )}
               </span>
             )}
-          </div>
-          <div className={styles.mobileFlow}>
-            <span className={styles.mobileCounter} aria-hidden="true">
-              {String(activeIndex + 1).padStart(2, "0")} / {String(mentors.length).padStart(2, "0")}
-            </span>
-            <div className={styles.mobileButtons}>
-              {!reducedMotion && (
-                <button
-                  type="button"
-                  className={styles.mobilePause}
-                  data-mobile-pause
-                  aria-label={mobilePaused ? campaign.play : campaign.pause}
-                  onClick={() => setMobilePaused((paused) => !paused)}
-                >
-                  {mobilePaused ? (
-                    <Play size={16} aria-hidden="true" />
-                  ) : (
-                    <Pause size={16} aria-hidden="true" />
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                className={styles.mobileNext}
-                disabled={waitingForPortrait || !firstSettled}
-                onClick={() => selectMentor(nextIndex)}
-              >
-                {campaign.nextMentor} <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </div>
           </div>
         </div>
 

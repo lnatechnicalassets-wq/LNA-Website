@@ -118,8 +118,8 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     expect(hero.getByRole("heading", { level: 1 }).textContent).toBe(
       "Three MTO selection rounds. Train for all three."
     );
-    const visits = hero.getByText("2 industry visits");
-    expect(hero.queryAllByText("2 industry visits")).toHaveLength(1);
+    const visits = hero.getByText("2 Industry visits");
+    expect(hero.queryAllByText("2 Industry visits")).toHaveLength(1);
     expect(
       visits.compareDocumentPosition(hero.getByRole("link", { name: "Enroll Now" })) &
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -141,7 +141,7 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     });
   });
 
-  it("gives mobile a mentor control and keeps the directory link outside the portrait card", async () => {
+  it("keeps the directory link outside the portrait card and supports swipe on mobile", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(max-width: 899px)",
       addEventListener: vi.fn(),
@@ -163,8 +163,8 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
         false
       );
       expect(portraitStage.getAttribute("aria-roledescription")).toBe("carousel");
-      expect(hero.getByRole("button", { name: "Next mentor" })).toBeDefined();
-      expect(hero.getByRole("button", { name: "Pause mentor rotation" })).toBeDefined();
+      expect(hero.queryByRole("button", { name: "Next mentor" })).toBeNull();
+      expect(hero.queryByRole("button", { name: "Pause mentor rotation" })).toBeNull();
       const firstButton = hero.getByRole("button", {
         name: "Show mentor Mohammad Salekeen Ibrahim",
         hidden: true,
@@ -176,21 +176,21 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
       await act(async () =>
         fireEvent.load(portraitStage.querySelector('img[src$="/salekeen.webp"]')!)
       );
-      fireEvent.click(hero.getByRole("button", { name: "Next mentor" }));
+      fireEvent.touchStart(portraitStage, { touches: [{ clientX: 220, clientY: 120 }] });
+      fireEvent.touchEnd(portraitStage, { changedTouches: [{ clientX: 100, clientY: 120 }] });
       expect(portraitStage.querySelector('img[src$="/syed.webp"]')).not.toBeNull();
       await act(async () => fireEvent.load(portraitStage.querySelector('img[src$="/syed.webp"]')!));
       expect(hero.getByRole("heading", { name: "Syed Himyanuddin Ahmed" })).toBeDefined();
       expect(
         portraitStage.querySelector('img[src$="/syed.webp"]')?.closest('[data-entered="true"]')
       ).not.toBeNull();
-      expect(hero.getByRole("button", { name: "Pause mentor rotation" })).toBeDefined();
       expect(portraitStage.querySelector('[data-wide="true"]')).toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it("waits seven seconds after a loaded mobile portrait and pauses on request", async () => {
+  it("waits 3.5 seconds after a loaded mobile portrait and pauses while touched", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(max-width: 899px)",
       addEventListener: vi.fn(),
@@ -207,21 +207,18 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
         fireEvent.load(portraitStage.querySelector('img[src$="/salekeen.webp"]')!)
       );
       expect(portraitStage.querySelector('[data-wide="true"]')).not.toBeNull();
-      await act(async () => vi.advanceTimersByTime(3500));
+      await act(async () => vi.advanceTimersByTime(2000));
       fireEvent.touchStart(portraitStage, { touches: [{ clientX: 120, clientY: 120 }] });
-      await act(async () => vi.advanceTimersByTime(7000));
+      await act(async () => vi.advanceTimersByTime(3500));
       expect(portraitStage.querySelector('img[src$="/syed.webp"]')).toBeNull();
       fireEvent.touchEnd(portraitStage, {
         changedTouches: [{ clientX: 120, clientY: 260 }],
       });
-      expect(hero.getByRole("button", { name: "Pause mentor rotation" })).toBeDefined();
-      await act(async () => vi.advanceTimersByTime(6999));
+      await act(async () => vi.advanceTimersByTime(3499));
       expect(portraitStage.querySelector('img[src$="/syed.webp"]')).toBeNull();
       await act(async () => vi.advanceTimersByTime(1));
       expect(portraitStage.querySelector('img[src$="/syed.webp"]')).not.toBeNull();
       await act(async () => fireEvent.load(portraitStage.querySelector('img[src$="/syed.webp"]')!));
-      fireEvent.click(hero.getByRole("button", { name: "Pause mentor rotation" }));
-      await act(async () => vi.advanceTimersByTime(14000));
       expect(hero.getByRole("heading", { name: "Syed Himyanuddin Ahmed" })).toBeDefined();
     } finally {
       vi.useRealTimers();
@@ -247,7 +244,8 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
       await act(async () => vi.advanceTimersByTime(14000));
       expect(portraitStage.querySelector('img[src$="/syed.webp"]')).toBeNull();
       expect(hero.queryByRole("button", { name: "Pause mentor rotation" })).toBeNull();
-      fireEvent.click(hero.getByRole("button", { name: "Next mentor" }));
+      fireEvent.touchStart(portraitStage, { touches: [{ clientX: 220, clientY: 120 }] });
+      fireEvent.touchEnd(portraitStage, { changedTouches: [{ clientX: 100, clientY: 120 }] });
       expect(portraitStage.querySelector('img[src$="/syed.webp"]')).not.toBeNull();
     } finally {
       vi.useRealTimers();
@@ -289,16 +287,35 @@ describe("HomePage - Phase 4 Approved Architecture", () => {
     expect(region.querySelector('img[src="/images/partners/nagad.png"]')).toBeNull();
   });
 
-  it("shows mentor thumbnails without a rotation control", async () => {
+  it("shows mentor thumbnails without a pause button and pauses on hover or keyboard focus", async () => {
     const page = await HomePage();
     await act(async () => {
       render(page);
     });
 
-    expect(screen.queryByRole("navigation", { name: "Mentor carousel preview" })).toBeNull();
     const hero = within(screen.getByRole("region", { name: "MTO Readiness Program" }));
-    expect(hero.queryByRole("button", { name: /stop rotation|start rotation/i })).toBeNull();
+    const portraitStage = hero.getByRole("group", { name: "Program mentors" });
+    expect(hero.queryByRole("button", { name: /pause|play/i })).toBeNull();
     expect(hero.getAllByRole("button", { name: /^show mentor/i })).toHaveLength(5);
+
+    const firstPortrait = portraitStage.querySelector('img[src$="/salekeen.webp"]');
+    await act(async () => fireEvent.load(firstPortrait!));
+
+    const getRunning = () =>
+      portraitStage.querySelector("[data-running]")?.getAttribute("data-running");
+    expect(getRunning()).toBe("true");
+
+    fireEvent.mouseEnter(portraitStage);
+    expect(getRunning()).toBe("false");
+    fireEvent.mouseLeave(portraitStage);
+    expect(getRunning()).toBe("true");
+
+    const thumb = hero.getByRole("button", { name: "Show mentor Syed Himyanuddin Ahmed" });
+    vi.spyOn(thumb, "matches").mockImplementation((sel) => sel === ":focus-visible");
+    fireEvent.focus(thumb);
+    expect(getRunning()).toBe("false");
+    fireEvent.blur(thumb);
+    expect(getRunning()).toBe("true");
   });
 
   it("keeps MTO and IRGP in the course catalog", async () => {

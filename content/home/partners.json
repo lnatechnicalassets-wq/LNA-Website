@@ -68,5 +68,131 @@
       "verifiedBy": "Content Migration",
       "verifiedOn": "2026-11-09"
     }
+  },
+  {
+    "id": "partner-aiub",
+    "name": "American International University-Bangladesh (AIUB)",
+    "sector": "Higher Education",
+    "isPlaceholder": false,
+    "order": 6,
+    "provenance": {
+      "class": "A",
+      "verified": true,
+      "source": "Owner-supplied partner logo",
+      "verifiedBy": "Owner",
+      "verifiedOn": "2026-12-21"
+    }
+  },
+  {
+    "id": "partner-wub",
+    "name": "World University of Bangladesh (WUB)",
+    "sector": "Higher Education",
+    "isPlaceholder": false,
+    "order": 7,
+    "provenance": {
+      "class": "A",
+      "verified": true,
+      "source": "Owner-supplied partner logo",
+      "verifiedBy": "Owner",
+      "verifiedOn": "2026-12-21"
+    }
+  },
+  {
+    "id": "partner-adust",
+    "name": "Atish Dipankar University of Science & Technology (ADUST)",
+    "sector": "Higher Education",
+    "isPlaceholder": false,
+    "order": 8,
+    "provenance": {
+      "class": "A",
+      "verified": true,
+      "source": "Owner-supplied partner logo",
+      "verifiedBy": "Owner",
+      "verifiedOn": "2026-12-21"
+    }
+  },
+  {
+    "id": "partner-cub",
+    "name": "Canadian University of Bangladesh (CUB)",
+    "sector": "Higher Education",
+    "isPlaceholder": false,
+    "order": 9,
+    "provenance": {
+      "class": "A",
+      "verified": true,
+      "source": "Owner-supplied partner logo",
+      "verifiedBy": "Owner",
+      "verifiedOn": "2026-12-21"
+    }
+  },
+  {
+    "id": "partner-uttara-university",
+    "name": "Uttara University",
+    "sector": "Higher Education",
+    "isPlaceholder": false,
+    "order": 10,
+    "provenance": {
+      "class": "A",
+      "verified": true,
+      "source": "Owner-supplied partner logo",
+      "verifiedBy": "Owner",
+      "verifiedOn": "2026-12-21"
+    }
+  },
+  {
+    "id": "partner-begum-badrunnessa",
+    "name": "Begum Badrunnessa Government Girls' College",
+    "sector": "Higher Education",
+    "isPlaceholder": false,
+    "order": 11,
+    "provenance": {
+      "class": "A",
+      "verified": true,
+      "source": "Owner-supplied partner logo",
+      "verifiedBy": "Owner",
+      "verifiedOn": "2026-12-21"
+    }
+  },
+  {
+    "id": "partner-transfotech-academy",
+    "name": "Transfotech Academy Bangladesh",
+    "sector": "Technology Training & Education",
+    "isPlaceholder": false,
+    "order": 12,
+    "provenance": {
+      "class": "A",
+      "verified": true,
+      "source": "Owner-supplied partner logo",
+      "verifiedBy": "Owner",
+      "verifiedOn": "2026-12-21"
+    }
+  },
+  {
+    "id": "partner-fresh-today",
+    "name": "Fresh Today",
+    "sector": "Consumer Goods & Food",
+    "isPlaceholder": false,
+    "order": 13,
+    "provenance": {
+      "class": "A",
+      "verified": true,
+      "source": "Owner-supplied partner logo",
+      "verifiedBy": "Owner",
+      "verifiedOn": "2026-12-21"
+    }
+  },
+  {
+    "id": "partner-tss",
+    "name": "Transfotech Student Services (TSS)",
+    "sector": "Student & Career Services",
+    "isPlaceholder": false,
+    "order": 14,
+    "provenance": {
+      "class": "A",
+      "verified": true,
+      "source": "Owner-supplied partner logo",
+      "verifiedBy": "Owner",
+      "verifiedOn": "2026-12-21"
+    }
   }
 ]
