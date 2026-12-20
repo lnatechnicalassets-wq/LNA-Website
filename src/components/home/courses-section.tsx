@@ -6,8 +6,8 @@ import { Compass } from "lucide-react";
 import type { Course, Batch, Mentor } from "@/lib/content";
 import { getCourseMentorRoster } from "@/lib/mentors";
 import { CourseCard } from "./course-card";
-import { CourseFolio } from "./course-folio";
-import folioStyles from "./course-folio.module.css";
+import { CourseShowcaseCarousel } from "./course-showcase-carousel";
+import showcaseStyles from "./course-showcase-carousel.module.css";
 
 export interface CoursesSectionProps {
   courses: Course[];
@@ -50,7 +50,7 @@ export function CoursesSection({ courses, batches, mentors = [] }: CoursesSectio
     <section
       id="courses"
       aria-labelledby="courses-heading"
-      className={`${useFolio ? folioStyles.section : "bg-surface-base"} pt-14 pb-20 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28 border-b border-border-subtle font-sans`}
+      className={`${useFolio ? showcaseStyles.section : "bg-surface-base"} pt-14 pb-20 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28 border-b border-border-subtle font-sans`}
     >
       <Reveal className="lna-home-rail" variant="courses">
         {!useFolio && (
@@ -90,7 +90,7 @@ export function CoursesSection({ courses, batches, mentors = [] }: CoursesSectio
 
         {useFolio ? (
           <>
-            <CourseFolio
+            <CourseShowcaseCarousel
               entries={
                 eligibleCourses.slice(0, 2).map((course) => ({
                   course,

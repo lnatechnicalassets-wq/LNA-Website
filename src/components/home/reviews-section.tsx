@@ -102,7 +102,7 @@ export function ReviewsSection({ reviews, irgpData }: ReviewsSectionProps) {
       ref={sectionRef}
       id="reviews"
       aria-labelledby="reviews-heading"
-      className="relative py-16 sm:py-24 lg:py-28 bg-[#F6FAFA] overflow-hidden scroll-mt-20 sm:scroll-mt-24"
+      className="relative py-16 sm:py-24 lg:py-28 bg-[radial-gradient(ellipse_48%_52%_at_90%_12%,rgba(8,124,153,0.07),transparent_68%),radial-gradient(ellipse_44%_48%_at_10%_88%,rgba(246,192,92,0.07),transparent_65%),linear-gradient(180deg,#f8fbfb_0%,#f4f8f8_100%)] overflow-hidden scroll-mt-20 sm:scroll-mt-24"
     >
       {/* Background Ambience removed for clean Swiss-editorial surface */}
 

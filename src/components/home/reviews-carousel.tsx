@@ -187,7 +187,7 @@ export function ReviewsCarousel({
       onBlur={() => setIsFocused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative flex flex-col justify-between h-full rounded-[28px] bg-white/95 backdrop-blur-xl border border-white shadow-[0_20px_50px_-12px_rgba(8,100,119,0.18)] p-6 sm:p-7 transition-all duration-300"
+      className="relative flex flex-col justify-between h-full rounded-[22px] bg-white/95 backdrop-blur-xl border border-[#087c99]/16 shadow-[0_18px_40px_-14px_rgba(8,124,153,0.18),0_2px_6px_rgba(16,36,60,0.04)] p-6 sm:p-7 transition-all duration-300"
     >
       {/* Top Bar: Icon + Eyebrow and Rating Badge */}
       <div className="flex items-center justify-between gap-3 mb-4 sm:mb-6">
@@ -229,7 +229,7 @@ export function ReviewsCarousel({
           <div className="flex items-center gap-3">
             {!currentReview.portraitSrc && (
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-[#086477]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#065d73] to-[#098da8] font-bold text-white shadow-[0_6px_14px_-4px_rgba(8,124,153,0.4)]"
                 aria-hidden="true"
               >
                 {currentReview.author
