@@ -388,3 +388,136 @@
   border-radius: 999px;
   background: var(--about-teal);
 }
+
+/* ==========================================================================
+   SECTION 3 — HOW LEARNING HAPPENS (The LNA Approach)
+   ========================================================================== */
+.approachSection {
+  position: relative;
+  overflow-x: clip;
+  padding-block: clamp(4rem, 7.5vw, 6.5rem);
+  background:
+    radial-gradient(
+      ellipse 56% 52% at 15% 25%,
+      rgb(0 125 133 / 4.5%) 0%,
+      rgb(0 125 133 / 1%) 48%,
+      transparent 76%
+    ),
+    #ffffff;
+  border-bottom: 1px solid rgb(11 35 68 / 8%);
+  scroll-margin-top: 5rem;
+}
+
+.approachGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.25rem, 4.5vw, 4rem);
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .approachGrid {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  }
+}
+
+.approachMedia {
+  margin: 0;
+}
+
+.approachFrameWrap {
+  position: relative;
+  padding: 0 0 0.85rem 0.85rem;
+}
+
+.approachBackdrop {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(100% - 1.25rem);
+  height: calc(100% - 1.25rem);
+  border-radius: 18px;
+  background: var(--about-navy-deep);
+  border-bottom: 3px solid var(--about-gold);
+  z-index: 0;
+}
+
+.approachFrame {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgb(11 35 68 / 10%);
+  background: #eaf2f4;
+  box-shadow: 0 20px 42px -18px rgb(7 31 51 / 28%);
+}
+
+.approachImage {
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.approachCaption {
+  margin-top: 0.9rem;
+  color: var(--about-ink-muted);
+  font-size: 0.9375rem;
+  font-style: italic;
+}
+
+.approachList {
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgb(11 35 68 / 12%);
+}
+
+.approachRow {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  padding-block: 1.35rem;
+  border-bottom: 1px solid rgb(11 35 68 / 12%);
+}
+
+.approachNumber {
+  color: var(--about-teal);
+  font-family: var(--lna-public-font-heading);
+  font-size: 1.65rem;
+  font-weight: 760;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.approachBody {
+  padding-left: 1.25rem;
+  border-left: 1px solid rgb(11 35 68 / 10%);
+}
+
+.approachRowTitle {
+  margin: 0 0 0.35rem;
+  color: var(--about-navy);
+  font-size: 1.2rem;
+  font-weight: 720;
+  line-height: 1.25;
+}
+
+.approachRowCopy {
+  margin: 0;
+  color: var(--about-ink-muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+  .approachRow {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .approachBody {
+    padding-left: 0.9rem;
+  }
+}
