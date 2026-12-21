@@ -5,9 +5,13 @@ import Image from "next/image";
 import { BriefcaseBusiness, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Review } from "@/lib/content";
 import { mtoIrgpReviewsCopy as copy } from "@/lib/content/course-irgp-reviews";
+import type { CourseReviewsConfig } from "@/lib/courses/course-definition";
 import styles from "./mto-irgp-reviews.module.css";
 
-interface MtoIrgpReviewsProps { stories: Review[]; }
+interface MtoIrgpReviewsProps {
+  stories: Review[];
+  config?: CourseReviewsConfig;
+}
 interface ReviewCard {
   id: string;
   quote: string;
@@ -22,15 +26,29 @@ function ReviewPortrait({ item }: { item: ReviewCard }) {
   return (
     <span className={styles.portrait} aria-hidden="true">
       {item.portraitSrc && !failed ? (
-        <Image src={item.portraitSrc} alt="" fill unoptimized sizes="96px" className={styles.portraitImage} onError={() => setFailed(true)} />
+        <Image
+          src={item.portraitSrc}
+          alt=""
+          fill
+          unoptimized
+          sizes="96px"
+          className={styles.portraitImage}
+          onError={() => setFailed(true)}
+        />
       ) : (
-        <span className={styles.initials}>{item.author.split(/\s+/).slice(0, 2).map((part) => part[0]).join("")}</span>
+        <span className={styles.initials}>
+          {item.author
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0])
+            .join("")}
+        </span>
       )}
     </span>
   );
 }
 
-export function MtoIrgpReviews({ stories }: MtoIrgpReviewsProps) {
+export function MtoIrgpReviews({ stories, config }: MtoIrgpReviewsProps) {
   const viewportId = useId();
   const touchStartXRef = useRef<number | null>(null);
   const [activeMobileIndex, setActiveMobileIndex] = useState(0);
@@ -40,25 +58,40 @@ export function MtoIrgpReviews({ stories }: MtoIrgpReviewsProps) {
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   // Keep the IRGP/provenance gate; a public preview must never relabel placeholders as verified.
-  const irgpStories = stories.filter((story, index) =>
-    story.published !== false && !story.isPlaceholder && story.provenance.class === "A" &&
-    story.provenance.verified && /\bIRGP\b|Industry Readiness Graduate Program/i.test(story.program ?? "") &&
-    stories.findIndex((item) => item.id === story.id) === index
+  const irgpStories = stories.filter(
+    (story, index) =>
+      story.published !== false &&
+      !story.isPlaceholder &&
+      story.provenance.class === "A" &&
+      story.provenance.verified &&
+      /\bIRGP\b|Industry Readiness Graduate Program/i.test(story.program ?? "") &&
+      stories.findIndex((item) => item.id === story.id) === index
   );
-  const isPreview = irgpStories.length === 0;
+  const allowDemoPreview = config ? config.allowDemoPreview : true;
+  const isPreview = irgpStories.length === 0 && allowDemoPreview;
   const items: ReviewCard[] = isPreview
     ? copy.demo.map((item) => ({ ...item, designation: copy.participant }))
     : irgpStories.map((story) => ({
-        id: story.id, quote: story.quote, author: story.author,
-        designation: story.designation, company: story.company ?? "", portraitSrc: story.portraitSrc,
+        id: story.id,
+        quote: story.quote,
+        author: story.author,
+        designation: story.designation,
+        company: story.company ?? "",
+        portraitSrc: story.portraitSrc,
       }));
   const employers = isPreview
     ? copy.demoEmployers
-    : Array.from(new Set(items.map((item) => item.company.trim()).filter(Boolean))).map((name) => ({ name, logoSrc: undefined as string | undefined }));
+    : Array.from(new Set(items.map((item) => item.company.trim()).filter(Boolean))).map((name) => ({
+        name,
+        logoSrc: undefined as string | undefined,
+      }));
   const totalPages = isPreview ? items.length : Math.max(1, Math.ceil(items.length / pageSize));
   const currentPage = isPreview ? loopOffset % items.length : Math.min(page, totalPages - 1);
   const visibleItems = isPreview
-    ? Array.from({ length: Math.min(pageSize, items.length) }, (_, idx) => items[(loopOffset + idx) % items.length])
+    ? Array.from(
+        { length: Math.min(pageSize, items.length) },
+        (_, idx) => items[(loopOffset + idx) % items.length]
+      )
     : items.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
   useEffect(() => {
@@ -111,16 +144,32 @@ export function MtoIrgpReviews({ stories }: MtoIrgpReviewsProps) {
     setActiveMobileIndex(Math.max(0, Math.min(items.length - 1, index)));
   };
 
+  if (items.length === 0) return null;
+
   return (
-    <section id="course-stories" className={styles.section} aria-labelledby="mto-irgp-reviews-title" data-testid="mto-irgp-reviews" data-preview={isPreview}>
+    <section
+      id="course-stories"
+      className={styles.section}
+      aria-labelledby="mto-irgp-reviews-title"
+      data-testid="mto-irgp-reviews"
+      data-preview={isPreview}
+    >
       <div className={styles.backdrop} aria-hidden="true" />
       <header className={styles.heading}>
-        <p className={styles.eyebrow}>{copy.eyebrow}</p>
-        <h2 id="mto-irgp-reviews-title">{copy.titleLead} <em>{copy.titleAccent}</em></h2>
-        <p className={styles.introduction}>{isPreview ? copy.demoIntroduction : copy.introduction}</p>
+        <p className={styles.eyebrow}>{config?.eyebrow ?? copy.eyebrow}</p>
+        <h2 id="mto-irgp-reviews-title">
+          {config?.titleLead ?? copy.titleLead} <em>{config?.titleAccent ?? copy.titleAccent}</em>
+        </h2>
+        <p className={styles.introduction}>
+          {isPreview ? copy.demoIntroduction : (config?.introduction ?? copy.introduction)}
+        </p>
       </header>
       {employers.length > 0 && (
-        <div className={styles.employerStrip} role="group" aria-label={isPreview ? copy.employerPreviewLabel : copy.employerLabel}>
+        <div
+          className={styles.employerStrip}
+          role="group"
+          aria-label={isPreview ? copy.employerPreviewLabel : copy.employerLabel}
+        >
           <div className={styles.employerIntro}>
             <h3>{isPreview ? copy.employerPreviewTitle : copy.employerTitle}</h3>
             <p>{isPreview ? copy.employerPreviewLabel : copy.employerLabel}</p>
@@ -184,40 +233,62 @@ export function MtoIrgpReviews({ stories }: MtoIrgpReviewsProps) {
                   inert={dupIndex === 1 ? true : undefined}
                 >
                   {items.map((item, index) => {
-                    const employerLogoSrc = employers.find((emp) => emp.name.toLowerCase() === item.company.toLowerCase())?.logoSrc;
+                    const employerLogoSrc = employers.find(
+                      (emp) => emp.name.toLowerCase() === item.company.toLowerCase()
+                    )?.logoSrc;
                     return (
-                    <article
-                      className={`${styles.card} ${styles.marqueeCard}`}
-                      key={`${dupIndex}-${item.id}`}
-                      data-tone={(index % 3) + 1}
-                    >
-                      <header className={styles.identity}>
-                        <ReviewPortrait key={`${dupIndex}-${item.id}:${item.portraitSrc}`} item={item} />
-                        <div className={styles.person}>
-                          <h3 className={styles.name}>{item.author}</h3>
-                          <p className={styles.role}>{item.designation}</p>
+                      <article
+                        className={`${styles.card} ${styles.marqueeCard}`}
+                        key={`${dupIndex}-${item.id}`}
+                        data-tone={(index % 3) + 1}
+                      >
+                        <header className={styles.identity}>
+                          <ReviewPortrait
+                            key={`${dupIndex}-${item.id}:${item.portraitSrc}`}
+                            item={item}
+                          />
+                          <div className={styles.person}>
+                            <h3 className={styles.name}>{item.author}</h3>
+                            <p className={styles.role}>{item.designation}</p>
+                          </div>
+                        </header>
+                        <div className={styles.cardBody}>
+                          <div className={styles.quoteWrap}>
+                            <span className={styles.quoteMark} aria-hidden="true">
+                              “
+                            </span>
+                            <blockquote className={styles.quote}>{item.quote}</blockquote>
+                          </div>
+                          {item.company && (
+                            <footer
+                              className={styles.employerFooter}
+                              data-has-logo={Boolean(employerLogoSrc)}
+                            >
+                              {employerLogoSrc ? (
+                                <Image
+                                  src={employerLogoSrc}
+                                  alt={item.company}
+                                  width={132}
+                                  height={34}
+                                  className={styles.footerLogo}
+                                />
+                              ) : (
+                                <>
+                                  <BriefcaseBusiness
+                                    size={22}
+                                    strokeWidth={1.6}
+                                    aria-hidden="true"
+                                  />
+                                  <span className={styles.affiliationLabel}>
+                                    {copy.demoCompanyLabel}
+                                  </span>
+                                  <span className={styles.company}>{item.company}</span>
+                                </>
+                              )}
+                            </footer>
+                          )}
                         </div>
-                      </header>
-                      <div className={styles.cardBody}>
-                        <div className={styles.quoteWrap}>
-                          <span className={styles.quoteMark} aria-hidden="true">“</span>
-                          <blockquote className={styles.quote}>{item.quote}</blockquote>
-                        </div>
-                        {item.company && (
-                          <footer className={styles.employerFooter} data-has-logo={Boolean(employerLogoSrc)}>
-                            {employerLogoSrc ? (
-                              <Image src={employerLogoSrc} alt={item.company} width={132} height={34} className={styles.footerLogo} />
-                            ) : (
-                              <>
-                                <BriefcaseBusiness size={22} strokeWidth={1.6} aria-hidden="true" />
-                                <span className={styles.affiliationLabel}>{copy.demoCompanyLabel}</span>
-                                <span className={styles.company}>{item.company}</span>
-                              </>
-                            )}
-                          </footer>
-                        )}
-                      </div>
-                    </article>
+                      </article>
                     );
                   })}
                 </div>
@@ -278,13 +349,23 @@ export function MtoIrgpReviews({ stories }: MtoIrgpReviewsProps) {
               if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
             }}
             onKeyDown={(event) => {
-              if (event.key === "ArrowLeft") { event.preventDefault(); move(-1); }
-              if (event.key === "ArrowRight") { event.preventDefault(); move(1); }
+              if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                move(-1);
+              }
+              if (event.key === "ArrowRight") {
+                event.preventDefault();
+                move(1);
+              }
             }}
           >
             <div className={styles.cards}>
               {visibleItems.map((item, index) => (
-                <article className={styles.card} key={item.id} data-tone={((currentPage * pageSize + index) % 3) + 1}>
+                <article
+                  className={styles.card}
+                  key={item.id}
+                  data-tone={((currentPage * pageSize + index) % 3) + 1}
+                >
                   <header className={styles.identity}>
                     <ReviewPortrait key={`${item.id}:${item.portraitSrc}`} item={item} />
                     <div className={styles.person}>
@@ -294,7 +375,9 @@ export function MtoIrgpReviews({ stories }: MtoIrgpReviewsProps) {
                   </header>
                   <div className={styles.cardBody}>
                     <div className={styles.quoteWrap}>
-                      <span className={styles.quoteMark} aria-hidden="true">“</span>
+                      <span className={styles.quoteMark} aria-hidden="true">
+                        “
+                      </span>
                       <blockquote className={styles.quote}>{item.quote}</blockquote>
                     </div>
                     {item.company && (
@@ -310,9 +393,35 @@ export function MtoIrgpReviews({ stories }: MtoIrgpReviewsProps) {
             </div>
           </div>
           <nav className={styles.pagination} aria-label={copy.paginationLabel}>
-            <button type="button" className={styles.previous} onClick={() => move(-1)} disabled={currentPage === 0} aria-label={copy.previous} aria-controls={viewportId}><ChevronLeft size={25} aria-hidden="true" /></button>
-            <span className={styles.pageCount} role="status" aria-live="polite" aria-atomic="true" aria-label={copy.pageLabel(currentPage + 1, totalPages)}>{currentPage + 1} / {totalPages}</span>
-            <button type="button" className={styles.next} onClick={() => move(1)} disabled={currentPage >= totalPages - 1} aria-label={copy.next} aria-controls={viewportId}><ChevronRight size={25} aria-hidden="true" /></button>
+            <button
+              type="button"
+              className={styles.previous}
+              onClick={() => move(-1)}
+              disabled={currentPage === 0}
+              aria-label={copy.previous}
+              aria-controls={viewportId}
+            >
+              <ChevronLeft size={25} aria-hidden="true" />
+            </button>
+            <span
+              className={styles.pageCount}
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              aria-label={copy.pageLabel(currentPage + 1, totalPages)}
+            >
+              {currentPage + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className={styles.next}
+              onClick={() => move(1)}
+              disabled={currentPage >= totalPages - 1}
+              aria-label={copy.next}
+              aria-controls={viewportId}
+            >
+              <ChevronRight size={25} aria-hidden="true" />
+            </button>
           </nav>
         </>
       )}

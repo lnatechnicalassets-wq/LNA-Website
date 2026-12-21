@@ -7,6 +7,7 @@ import type { Mentor } from "@/lib/content";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
 import { courseHeroPortraitFrames } from "@/lib/content/course-detail-hero";
 import { courseMentorShowcaseCopy as copy } from "@/lib/content/course-mentor-showcase";
+import type { CourseMentorsConfig } from "@/lib/courses/course-definition";
 import { getMentorCompanyLogo } from "@/lib/mentors";
 import { usesMentorMediaSource } from "@/lib/mentor-media";
 import styles from "./course-mentor-showcase.module.css";
@@ -15,6 +16,7 @@ const ROTATION_MS = 3000;
 
 interface CourseMentorShowcaseProps {
   mentors: Mentor[];
+  mentorsConfig?: CourseMentorsConfig;
 }
 
 /** Section-local card: do not restyle the previously approved hero or shared portrait UI. */
@@ -97,7 +99,7 @@ function ShowcaseMentorCard({ mentor }: { mentor: Mentor }) {
 }
 
 /** Reference s3: an editorial introduction beside a single sharp portrait and glass fan. */
-export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
+export function CourseMentorShowcase({ mentors, mentorsConfig }: CourseMentorShowcaseProps) {
   const roster = useMemo(
     () =>
       mentors.filter(
@@ -105,13 +107,14 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
       ),
     [mentors]
   );
+  const initialId = mentorsConfig?.initialMentorId ?? copy.initialMentorId;
   const sectionRef = useRef<HTMLElement>(null);
   const keyboardFocusRef = useRef(false);
   const directoryTriggerRef = useRef<HTMLButtonElement>(null);
   const [activeIndex, setActiveIndex] = useState(() =>
     Math.max(
       0,
-      roster.findIndex((mentor) => mentor.id === copy.initialMentorId)
+      roster.findIndex((mentor) => mentor.id === initialId)
     )
   );
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -211,11 +214,12 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
         <span className={styles.warmSweep} />
       </div>
       <div className={styles.intro}>
-        <p className={styles.eyebrow}>{copy.eyebrow}</p>
+        <p className={styles.eyebrow}>{mentorsConfig?.eyebrow ?? copy.eyebrow}</p>
         <h2 id="course-mentors-heading">
-          {copy.titleLead} <em>{copy.titleAccent}</em>
+          {mentorsConfig?.titleLead ?? copy.titleLead}{" "}
+          <em>{mentorsConfig?.titleAccent ?? copy.titleAccent}</em>
         </h2>
-        <p className={styles.lead}>{copy.introduction}</p>
+        <p className={styles.lead}>{mentorsConfig?.introduction ?? copy.introduction}</p>
         <div className={styles.directoryWrap}>
           <button
             ref={directoryTriggerRef}
@@ -234,7 +238,9 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
               role="group"
               aria-label={copy.directoryLabel}
             >
-              <p className={styles.directoryHeading}>{copy.directoryHeading}</p>
+              <p className={styles.directoryHeading}>
+                {mentorsConfig?.directoryHeading ?? copy.directoryHeading}
+              </p>
               {roster.map((mentor, index) => (
                 <button
                   type="button"
@@ -264,10 +270,7 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
         <div className={styles.cardTrack} aria-live="off">
           {canRotate && (
             <div className={`${styles.sideCard} ${styles.sideCardPrev}`} aria-hidden="true">
-              <ShowcaseMentorCard
-                key={`prev-${roster[prevIndex].id}`}
-                mentor={roster[prevIndex]}
-              />
+              <ShowcaseMentorCard key={`prev-${roster[prevIndex].id}`} mentor={roster[prevIndex]} />
             </div>
           )}
           <div
@@ -279,10 +282,7 @@ export function CourseMentorShowcase({ mentors }: CourseMentorShowcaseProps) {
           </div>
           {canRotate && (
             <div className={`${styles.sideCard} ${styles.sideCardNext}`} aria-hidden="true">
-              <ShowcaseMentorCard
-                key={`next-${roster[nextIndex].id}`}
-                mentor={roster[nextIndex]}
-              />
+              <ShowcaseMentorCard key={`next-${roster[nextIndex].id}`} mentor={roster[nextIndex]} />
             </div>
           )}
         </div>

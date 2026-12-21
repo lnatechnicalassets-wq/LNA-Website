@@ -9,6 +9,7 @@ import {
   getHomeRepository,
 } from "@/lib/content";
 import { getCourseMentorRoster } from "@/lib/mentors";
+import { getCourseDefinition } from "@/lib/courses/registry";
 import { getPublicMentors } from "@/server/catalog/mentors";
 import { getArchivedCatalogSlugs } from "@/server/catalog/visibility";
 import { getEnrollmentRuntimeConfig } from "@/server/enrollment/config";
@@ -21,13 +22,6 @@ export const dynamic = "force-dynamic";
 const getCourseDetailCatalog = cache(() =>
   getPublicCatalogFromSupabase().catch(() => ({ courses: [], batches: [] }))
 );
-
-// Use an explicit public URL so social crawlers can resolve the MTO preview image.
-const MTO_PAGE_URL = "https://www.lnabd.org/courses/mto-readiness";
-const MTO_PREVIEW_IMAGE_URL = "https://www.lnabd.org/images/social/mto-readiness-og.jpg";
-const MTO_META_TITLE = "MTO Readiness Program | Lead Nation Academy";
-const MTO_META_DESCRIPTION =
-  "Prepare for Management Trainee Officer roles with 16 live sessions, 2 industry visits, aptitude-test practice, case interviews and industry mentorship.";
 
 interface CoursePageProps {
   params: Promise<{ slug: string }>;
@@ -61,34 +55,35 @@ export async function generateMetadata({ params }: CoursePageProps): Promise<Met
     };
   }
 
-  if (slug === "mto-readiness") {
+  const definition = getCourseDefinition(slug);
+  if (definition) {
     return {
-      title: MTO_META_TITLE,
-      description: MTO_META_DESCRIPTION,
-      alternates: { canonical: MTO_PAGE_URL },
+      title: definition.metadata.title,
+      description: definition.metadata.description,
+      alternates: { canonical: definition.metadata.canonicalUrl },
       robots: { index: true, follow: true },
       openGraph: {
-        title: MTO_META_TITLE,
-        description: MTO_META_DESCRIPTION,
-        url: MTO_PAGE_URL,
+        title: definition.metadata.title,
+        description: definition.metadata.description,
+        url: definition.metadata.canonicalUrl,
         siteName: "Lead Nation Academy",
         locale: "en_US",
         type: "website",
         images: [
           {
-            url: MTO_PREVIEW_IMAGE_URL,
+            url: definition.metadata.ogImageUrl,
             width: 1200,
             height: 630,
             type: "image/jpeg",
-            alt: "MTO Readiness Program by Lead Nation Academy featuring five industry mentors",
+            alt: definition.metadata.ogImageAlt,
           },
         ],
       },
       twitter: {
         card: "summary_large_image",
-        title: MTO_META_TITLE,
-        description: MTO_META_DESCRIPTION,
-        images: [MTO_PREVIEW_IMAGE_URL],
+        title: definition.metadata.title,
+        description: definition.metadata.description,
+        images: [definition.metadata.ogImageUrl],
       },
     };
   }

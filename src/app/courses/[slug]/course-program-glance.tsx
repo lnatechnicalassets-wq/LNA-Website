@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { courseProgramGlanceCopy as copy } from "@/lib/content/course-program-glance";
+import type { CourseGlanceConfig, CourseNavItem } from "@/lib/courses/course-definition";
 import styles from "./course-program-glance.module.css";
 
 type SectionTarget =
@@ -39,6 +40,8 @@ interface CourseProgramGlanceProps {
   canEnroll: boolean;
   enrollmentHref: string;
   enrollmentLabel: string;
+  glanceConfig?: CourseGlanceConfig;
+  navigation?: readonly CourseNavItem[];
 }
 
 interface ProgramCard {
@@ -47,41 +50,78 @@ interface ProgramCard {
   icon: LucideIcon;
 }
 
+const GLANCE_ICON_MAP = {
+  sessions: Video,
+  mentors: UsersRound,
+  practice: BriefcaseBusiness,
+  career: Target,
+} as const;
+
+const NAV_ICON_MAP: Record<SectionTarget, LucideIcon> = {
+  overview: House,
+  program: LayoutGrid,
+  mentors: UsersRound,
+  curriculum: BookOpen,
+  "how-it-works": Network,
+  assessment: ClipboardCheck,
+  stories: Star,
+  fee: CreditCard,
+  faq: CircleHelp,
+};
+
 export function CourseProgramGlance({
   mentorCount,
   fee,
   canEnroll,
   enrollmentHref,
   enrollmentLabel,
+  glanceConfig,
+  navigation,
 }: CourseProgramGlanceProps) {
-  const sectionLinks: ReadonlyArray<{ id: SectionTarget; icon: LucideIcon }> = [
-    { id: "overview", icon: House },
-    { id: "program", icon: LayoutGrid },
-    { id: "mentors", icon: UsersRound },
-    { id: "curriculum", icon: BookOpen },
-    { id: "how-it-works", icon: Network },
-    { id: "assessment", icon: ClipboardCheck },
-    { id: "stories", icon: Star },
-    { id: "fee", icon: CreditCard },
-    { id: "faq", icon: CircleHelp },
-  ];
+  const sectionLinks: ReadonlyArray<{ id: SectionTarget; label: string; icon: LucideIcon }> =
+    navigation
+      ? navigation.map((item) => ({
+          id: item.id,
+          label: item.label,
+          icon: NAV_ICON_MAP[item.id],
+        }))
+      : [
+          { id: "overview", label: copy.navigation.overview, icon: House },
+          { id: "program", label: copy.navigation.program, icon: LayoutGrid },
+          { id: "mentors", label: copy.navigation.mentors, icon: UsersRound },
+          { id: "curriculum", label: copy.navigation.curriculum, icon: BookOpen },
+          { id: "how-it-works", label: copy.navigation["how-it-works"], icon: Network },
+          { id: "assessment", label: copy.navigation.assessment, icon: ClipboardCheck },
+          { id: "stories", label: copy.navigation.stories, icon: Star },
+          { id: "fee", label: copy.navigation.fee, icon: CreditCard },
+          { id: "faq", label: copy.navigation.faq, icon: CircleHelp },
+        ];
   const navRef = useRef<HTMLElement>(null);
   const [visibleSection, setVisibleSection] = useState<SectionTarget>("overview");
   const [showStickyAction, setShowStickyAction] = useState(false);
   const [pageActionVisible, setPageActionVisible] = useState(false);
   const [compact, setCompact] = useState(false);
   const [selectedCard, setSelectedCard] = useState<number | null>(0);
-  const cards: ProgramCard[] = [
-    { ...copy.items.sessions, icon: Video },
-    {
-      label: copy.items.mentors.label,
-      description:
-        mentorCount > 0 ? copy.items.mentors.description(mentorCount) : copy.items.mentors.pending,
-      icon: UsersRound,
-    },
-    { ...copy.items.practice, icon: BriefcaseBusiness },
-    { ...copy.items.career, icon: Target },
-  ];
+  const cards: ProgramCard[] = glanceConfig
+    ? glanceConfig.items.map((item) => ({
+        label: item.label,
+        description:
+          typeof item.description === "function" ? item.description(mentorCount) : item.description,
+        icon: GLANCE_ICON_MAP[item.icon],
+      }))
+    : [
+        { ...copy.items.sessions, icon: Video },
+        {
+          label: copy.items.mentors.label,
+          description:
+            mentorCount > 0
+              ? copy.items.mentors.description(mentorCount)
+              : copy.items.mentors.pending,
+          icon: UsersRound,
+        },
+        { ...copy.items.practice, icon: BriefcaseBusiness },
+        { ...copy.items.career, icon: Target },
+      ];
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -178,7 +218,7 @@ export function CourseProgramGlance({
       >
         <div className={styles.navInner}>
           <div className={styles.navLinks}>
-            {sectionLinks.map(({ id, icon: Icon }) => (
+            {sectionLinks.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -187,7 +227,7 @@ export function CourseProgramGlance({
                 aria-current={visibleSection === id ? "location" : undefined}
               >
                 <Icon size={15} strokeWidth={1.85} aria-hidden="true" />
-                {copy.navigation[id]}
+                {label}
               </button>
             ))}
           </div>
@@ -198,7 +238,7 @@ export function CourseProgramGlance({
               data-eligible={canEnroll}
             >
               <div className={styles.navPrice}>
-                <span>{copy.feeLabel}</span>
+                <span>{glanceConfig?.feeLabel ?? copy.feeLabel}</span>
                 <strong>{fee}</strong>
               </div>
               {canEnroll ? (
@@ -220,22 +260,20 @@ export function CourseProgramGlance({
           aria-labelledby="program-glance-title"
         >
           <div className={styles.heading}>
-            <p className={styles.eyebrow}>{copy.eyebrow}</p>
+            <p className={styles.eyebrow}>{glanceConfig?.eyebrow ?? copy.eyebrow}</p>
             <h2 id="program-glance-title">
-              {copy.titleLead} <em className={styles.titleAccent}>{copy.titleAccent}</em>
+              {glanceConfig?.titleLead ?? copy.titleLead}{" "}
+              <em className={styles.titleAccent}>
+                {glanceConfig?.titleAccent ?? copy.titleAccent}
+              </em>
             </h2>
-            <p className={styles.introduction}>{copy.introduction}</p>
+            <p className={styles.introduction}>{glanceConfig?.introduction ?? copy.introduction}</p>
           </div>
           <ul className={styles.cards}>
             {cards.map(({ label, description, icon: Icon }, index) => {
               const expanded = !compact || selectedCard === index;
               return (
-                <li
-                  key={label}
-                  className={styles.card}
-                  data-reveal-item
-                  data-expanded={expanded}
-                >
+                <li key={label} className={styles.card} data-reveal-item data-expanded={expanded}>
                   <button
                     type="button"
                     className={styles.cardHeaderButton}
