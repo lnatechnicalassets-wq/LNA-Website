@@ -19,7 +19,10 @@ export function AboutHeroSection() {
             <stop offset="100%" stopColor="#007d85" />
           </radialGradient>
         </defs>
-        <path d="M360,0 C280,220 140,470 0,720 L900,720 L900,0 Z" fill="url(#aboutHeroTealDepth)" />
+        <path
+          d="M440,0 C220,165 110,435 20,720 L900,720 L900,0 Z"
+          fill="url(#aboutHeroTealDepth)"
+        />
       </svg>
 
       <div className={styles.container}>
