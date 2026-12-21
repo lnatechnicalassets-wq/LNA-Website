@@ -198,7 +198,13 @@ export function AboutApproachSection() {
                 />
               </div>
             </div>
-            <figcaption className={styles.approachCaption}>{topPhoto.caption}</figcaption>
+            <div className={styles.approachCaptionRow}>
+              <figcaption className={styles.approachCaption}>{topPhoto.caption}</figcaption>
+              <span className={styles.approachCounter} aria-hidden="true">
+                {String(topIndex + 1).padStart(2, "0")} /{" "}
+                {String(DECK_PHOTOS.length).padStart(2, "0")} · Drag photo →
+              </span>
+            </div>
           </figure>
 
           <div>
