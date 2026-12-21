@@ -265,6 +265,18 @@ export const irgpDefinition: CourseDefinition = {
     certificateIntroduction:
       "Joint graduation certification from AIUB Institute of Continuing Education (ICE) & Lead Nation Academy.",
     certificateBadge: "AIUB ICE × LNA",
+    certificateDescription:
+      "Joint graduation certification from AIUB Institute of Continuing Education (ICE) and Lead Nation Academy.",
+    certificateUnlocked: true,
+    progressLabel: "Cohort 1 completion",
+    progressStatusLabel: "Completed",
+    progressPercent: 100,
+    criteriaTitle: "Graduation criteria",
+    criteria: [
+      "Complete 16 weekly executive modules",
+      "Submit case simulation and written assessment",
+      "Complete executive viva voce with industry jury",
+    ],
     outcomes: [
       {
         title: "Joint institutional recognition",

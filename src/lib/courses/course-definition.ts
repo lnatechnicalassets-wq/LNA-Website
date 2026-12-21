@@ -117,6 +117,11 @@ export interface CourseAssessmentConfig {
   certificateTitle: string;
   certificateIntroduction: string;
   certificateBadge?: string;
+  certificateDescription?: string;
+  certificateUnlocked?: boolean;
+  progressLabel?: string;
+  progressStatusLabel?: string;
+  progressPercent?: number;
   outcomes: readonly {
     title: string;
     description: string;

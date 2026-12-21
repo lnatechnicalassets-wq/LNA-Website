@@ -8,6 +8,7 @@ import {
   MessagesSquare,
   MessageCircle,
   LockKeyhole,
+  Award,
   Check,
   ChevronRight,
   ChevronDown,
@@ -29,6 +30,17 @@ const outcomeIcons = [MessageCircle, CalendarDays] as const;
 export function MtoAssessment({ config }: { config?: CourseAssessmentConfig }) {
   const showDemoWeights = config ? config.showDemoWeightStrip : true;
   const showDemoCert = config ? config.showDemoCertificateCard : true;
+  const showCertCard =
+    showDemoCert || Boolean(config?.certificateBadge || config?.criteria?.length);
+  const certificateDescription = config?.certificateDescription ?? copy.demo.certificateDescription;
+  const certificatePillText = config?.certificateBadge ?? copy.demo.locked;
+  const certificateUnlocked = Boolean(config?.certificateUnlocked);
+  const progressLabel = config?.progressLabel ?? copy.demo.progressLabel;
+  const progressStatusLabel = config?.progressStatusLabel ?? copy.demo.unlockLabel;
+  const progressPercent = config?.progressPercent ?? copy.demo.progressPercent;
+  const progressDescription = config?.progressLabel
+    ? `${progressLabel}: ${progressStatusLabel}`
+    : copy.demo.progressDescription;
   const eyebrow = config?.eyebrow ?? copy.eyebrow;
   const titleLead = config?.titleLead ?? copy.titleLead;
   const titleAccent = config?.titleAccent ?? copy.titleAccent;
@@ -213,14 +225,14 @@ export function MtoAssessment({ config }: { config?: CourseAssessmentConfig }) {
             <h3 id="mto-certificate-title">{certificateTitle}</h3>
           </div>
           <p className={styles.certificateIntroduction}>{certificateIntroduction}</p>
-          {showDemoCert ? (
+          {showCertCard && (
             <>
               <div
                 ref={certRef}
                 className={styles.certificatePreview}
                 role="img"
-                aria-label={copy.demo.certificateDescription}
-                title={copy.demo.certificateDescription}
+                aria-label={certificateDescription}
+                title={certificateDescription}
                 onPointerMove={handleCertPointerMove}
                 onPointerLeave={handleCertPointerLeave}
               >
@@ -230,21 +242,21 @@ export function MtoAssessment({ config }: { config?: CourseAssessmentConfig }) {
                 <span className={styles.previewCorner} data-corner="bl" aria-hidden="true" />
                 <span className={styles.previewCorner} data-corner="br" aria-hidden="true" />
                 <span className={styles.locked} aria-hidden="true">
-                  <LockKeyhole size={22} strokeWidth={2} />
-                  {copy.demo.locked}
+                  {certificateUnlocked ? (
+                    <Award size={22} strokeWidth={2} />
+                  ) : (
+                    <LockKeyhole size={22} strokeWidth={2} />
+                  )}
+                  {certificatePillText}
                 </span>
               </div>
-              <div
-                className={styles.demoProgress}
-                role="img"
-                aria-label={copy.demo.progressDescription}
-              >
+              <div className={styles.demoProgress} role="img" aria-label={progressDescription}>
                 <div className={styles.progressLabels}>
-                  <span>{copy.demo.progressLabel}</span>
-                  <strong>{copy.demo.unlockLabel}</strong>
+                  <span>{progressLabel}</span>
+                  <strong>{progressStatusLabel}</strong>
                 </div>
                 <div className={styles.progressTrack} aria-hidden="true">
-                  <span style={{ width: `${copy.demo.progressPercent}%` }} />
+                  <span style={{ width: `${progressPercent}%` }} />
                 </div>
               </div>
               <div className={styles.criteriaPanel}>
@@ -275,12 +287,6 @@ export function MtoAssessment({ config }: { config?: CourseAssessmentConfig }) {
                 </ul>
               </div>
             </>
-          ) : (
-            config?.certificateBadge && (
-              <div className={styles.criteriaPanel}>
-                <p className={styles.certificateIntroduction}>{config.certificateBadge}</p>
-              </div>
-            )
           )}
         </aside>
       </div>
