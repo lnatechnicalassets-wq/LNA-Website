@@ -46,6 +46,9 @@ describe("AboutPage", () => {
 
     const contactLna = screen.getByRole("link", { name: /Contact LNA/i });
     expect(contactLna.getAttribute("href")).toBe("/#contact");
+
+    expect(screen.getByRole("button", { name: "Previous photo" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Next photo" })).toBeDefined();
   });
 
   it("does not imply guaranteed placement or include disallowed founder/award claims", () => {

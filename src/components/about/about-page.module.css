@@ -137,6 +137,7 @@
   font-weight: 760;
   line-height: 1.08;
   letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .heroCopy {
@@ -176,7 +177,16 @@
 }
 
 .heroMedia {
+  position: relative;
   margin: 0;
+  padding: 0.75rem;
+  border-radius: 24px;
+  background: radial-gradient(
+    ellipse 80% 70% at 50% 45%,
+    rgb(226 190 107 / 14%) 0%,
+    rgb(255 255 255 / 6%) 55%,
+    transparent 80%
+  );
 }
 
 .heroFrame {
@@ -185,9 +195,11 @@
   width: 100%;
   overflow: hidden;
   border-radius: 18px;
-  border: 1px solid rgb(255 255 255 / 22%);
+  border: 1px solid rgb(255 255 255 / 28%);
   background: #0a3642;
-  box-shadow: 0 24px 48px -18px rgb(7 31 51 / 38%);
+  box-shadow:
+    0 24px 48px -18px rgb(7 30 39 / 44%),
+    inset 0 1px 0 rgb(255 255 255 / 22%);
 }
 
 .heroImage {
@@ -214,6 +226,11 @@
 
   .heroCaption {
     color: var(--about-ink-muted);
+  }
+
+  .missionCard,
+  .visionCard {
+    min-height: auto;
   }
 }
 
@@ -243,6 +260,7 @@
     ),
     radial-gradient(ellipse 52% 48% at 12% 84%, rgb(11 35 68 / 4.5%) 0%, transparent 72%), #f2f7f8;
   border-bottom: 1px solid rgb(0 125 133 / 12%);
+  scroll-margin-top: 5.5rem;
 }
 
 .purposeGrid {
@@ -267,6 +285,7 @@
   font-weight: 760;
   line-height: 1.1;
   letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .sectionCopy {
@@ -411,7 +430,7 @@
     ),
     radial-gradient(ellipse 52% 48% at 88% 82%, rgb(226 190 107 / 8%) 0%, transparent 72%), #faf9f6;
   border-bottom: 1px solid rgb(11 35 68 / 8%);
-  scroll-margin-top: 5rem;
+  scroll-margin-top: 5.5rem;
 }
 
 .approachGrid {
@@ -515,7 +534,7 @@
 .approachCaptionRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
   margin-top: 0.9rem;
@@ -528,12 +547,47 @@
   font-style: italic;
 }
 
-.approachCounter {
+.approachDeckControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.approachDeckBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(11 35 68 / 16%);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--about-navy);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.approachDeckBtn:hover {
+  border-color: var(--about-teal);
   color: var(--about-teal);
+  background: #f2f8f9;
+}
+
+.approachDeckBtn:focus-visible {
+  outline: 2px solid var(--about-teal);
+  outline-offset: 2px;
+}
+
+.approachCounter {
+  color: var(--about-navy);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 650;
   font-variant-numeric: tabular-nums slashed-zero;
   letter-spacing: 0.02em;
+  min-width: 3.2rem;
+  text-align: center;
 }
 
 .approachList {
@@ -647,6 +701,7 @@
   font-weight: 760;
   line-height: 1.08;
   letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .closingCopy {

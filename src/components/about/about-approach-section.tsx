@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Image from "next/image";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import styles from "./about-page.module.css";
 
 const APPROACH_PILLARS = [
@@ -67,19 +68,19 @@ export function AboutApproachSection() {
     };
   }, []);
 
-  const triggerDismiss = (direction: -1 | 1) => {
+  const triggerStep = (direction: -1 | 1) => {
     if (dismissDir !== 0) return;
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       setDragOffset({ x: 0, y: 0 });
-      setTopIndex((prev) => (prev + 1) % DECK_PHOTOS.length);
+      setTopIndex((prev) => (prev + direction + DECK_PHOTOS.length) % DECK_PHOTOS.length);
       return;
     }
     setDismissDir(direction);
     dismissTimerRef.current = window.setTimeout(() => {
-      setTopIndex((prev) => (prev + 1) % DECK_PHOTOS.length);
+      setTopIndex((prev) => (prev + direction + DECK_PHOTOS.length) % DECK_PHOTOS.length);
       setDismissDir(0);
       setDragOffset({ x: 0, y: 0 });
     }, FLY_OFF_MS);
@@ -109,9 +110,9 @@ export function AboutApproachSection() {
 
     const dx = event.clientX - start.x;
     if (Math.abs(dx) >= DISMISS_THRESHOLD_PX) {
-      triggerDismiss(dx >= 0 ? 1 : -1);
+      triggerStep(dx >= 0 ? 1 : -1);
     } else if (Math.abs(dx) < 6 && Math.abs(event.clientY - start.y) < 6) {
-      triggerDismiss(1);
+      triggerStep(1);
     } else {
       setDragOffset({ x: 0, y: 0 });
     }
@@ -120,10 +121,10 @@ export function AboutApproachSection() {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowRight" || event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      triggerDismiss(1);
+      triggerStep(1);
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
-      triggerDismiss(-1);
+      triggerStep(-1);
     }
   };
 
@@ -200,10 +201,32 @@ export function AboutApproachSection() {
             </div>
             <div className={styles.approachCaptionRow}>
               <figcaption className={styles.approachCaption}>{topPhoto.caption}</figcaption>
-              <span className={styles.approachCounter} aria-hidden="true">
-                {String(topIndex + 1).padStart(2, "0")} /{" "}
-                {String(DECK_PHOTOS.length).padStart(2, "0")} · Drag photo →
-              </span>
+              <div
+                className={styles.approachDeckControls}
+                role="group"
+                aria-label="Photo deck navigation"
+              >
+                <button
+                  type="button"
+                  onClick={() => triggerStep(-1)}
+                  className={styles.approachDeckBtn}
+                  aria-label="Previous photo"
+                >
+                  <ArrowLeft size={16} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+                <span className={styles.approachCounter} aria-live="polite">
+                  {String(topIndex + 1).padStart(2, "0")} /{" "}
+                  {String(DECK_PHOTOS.length).padStart(2, "0")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => triggerStep(1)}
+                  className={styles.approachDeckBtn}
+                  aria-label="Next photo"
+                >
+                  <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </figure>
 
