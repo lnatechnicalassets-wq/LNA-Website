@@ -1,5 +1,3 @@
-import type { FaqItem } from "@/lib/content";
-
 export type CourseSectionId =
   | "overview"
   | "program"
@@ -144,13 +142,24 @@ export interface CourseTuitionConfig {
   completedActionLabel?: string;
 }
 
+export interface CourseFaqItem {
+  id: string;
+  courseId?: string;
+  category?: string;
+  question: string;
+  answer: string;
+  icon: string;
+  order?: number;
+  published?: boolean;
+}
+
 export interface CourseFaqConfig {
   eyebrow: string;
   titleLead: string;
   titleAccent: string;
   introduction: string;
   mobileIntroduction: string;
-  fallback: readonly FaqItem[];
+  fallback: readonly CourseFaqItem[];
 }
 
 export interface CourseNavItem {
