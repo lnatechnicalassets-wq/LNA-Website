@@ -47,6 +47,8 @@ export const mtoReadinessDefinition: CourseDefinition = {
   ],
   hero: {
     eyebrow: "Career readiness",
+    description: courseDetailHeroCopy.description,
+    feeLabel: courseDetailHeroCopy.fee,
     facts: [
       { value: courseDetailHeroCopy.sessions.value, label: courseDetailHeroCopy.sessions.label },
       { value: courseDetailHeroCopy.visits.value, label: courseDetailHeroCopy.visits.label },
@@ -65,6 +67,7 @@ export const mtoReadinessDefinition: CourseDefinition = {
   },
   glance: {
     eyebrow: courseProgramGlanceCopy.eyebrow,
+    feeLabel: courseProgramGlanceCopy.feeLabel,
     titleLead: courseProgramGlanceCopy.titleLead,
     titleAccent: courseProgramGlanceCopy.titleAccent,
     introduction: courseProgramGlanceCopy.introduction,

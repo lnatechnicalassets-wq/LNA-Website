@@ -25,6 +25,8 @@ export interface CourseHeroFact {
 
 export interface CourseHeroConfig {
   eyebrow: string;
+  description: string;
+  feeLabel: string;
   facts: CourseHeroFact[];
   scheduleFallback: string;
   confirmActionLabel: string;
@@ -43,6 +45,7 @@ export interface CourseGlanceCardConfig {
 
 export interface CourseGlanceConfig {
   eyebrow: string;
+  feeLabel: string;
   titleLead: string;
   titleAccent: string;
   introduction: string;

@@ -22,6 +22,9 @@ export const irgpDefinition: CourseDefinition = {
   ],
   hero: {
     eyebrow: "Industry readiness",
+    description:
+      "Delivered offline in collaboration with AIUB ICE and industry leaders through practical simulations, mentorship and a structured evaluation framework.",
+    feeLabel: "Program status",
     facts: [
       { value: "16", label: "Weekly modules" },
       { value: "40", label: "Batch 1 cohort" },
@@ -36,6 +39,7 @@ export const irgpDefinition: CourseDefinition = {
   },
   glance: {
     eyebrow: "Program at a glance",
+    feeLabel: "Program status",
     titleLead: "Industry-focused",
     titleAccent: "readiness.",
     introduction:

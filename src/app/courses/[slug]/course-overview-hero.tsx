@@ -8,6 +8,7 @@ import {
   courseDetailHeroCopy as copy,
   courseHeroPortraitFrames,
 } from "@/lib/content/course-detail-hero";
+import type { CourseHeroConfig } from "@/lib/courses/course-definition";
 import { getMentorCompanyLogo } from "@/lib/mentors";
 import { usesMentorMediaSource } from "@/lib/mentor-media";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
@@ -28,6 +29,7 @@ interface Props {
   dates?: string;
   onMeetMentors: () => void;
   onViewCurriculum?: () => void;
+  heroConfig?: CourseHeroConfig;
 }
 
 const ROTATION_MS = 3000;
@@ -126,6 +128,7 @@ export function CourseOverviewHero({
   enrollment,
   onMeetMentors,
   onViewCurriculum,
+  heroConfig,
 }: Props) {
   const distinctMentors = mentors.filter(
     (mentor, index) => mentors.findIndex((other) => other.id === mentor.id) === index
@@ -156,7 +159,7 @@ export function CourseOverviewHero({
           <span>{finalWord}</span>
         </h1>
         <p className={art.subtitle}>{course.subtitle || course.summary}</p>
-        <p className={art.description}>{copy.description}</p>
+        <p className={art.description}>{heroConfig?.description ?? copy.description}</p>
       </div>
       {roster.length > 0 && (
         <Faculty
@@ -167,7 +170,7 @@ export function CourseOverviewHero({
       )}
       <div className={art.actionRow}>
         <div className={art.fee}>
-          <span>{copy.fee}</span>
+          <span>{heroConfig?.feeLabel ?? copy.fee}</span>
           {originalFee && <s aria-label={copy.originalFee}>{originalFee}</s>}
           <strong
             data-testid="course-payable-fee"
@@ -190,20 +193,21 @@ export function CourseOverviewHero({
         )}
       </div>
       <dl className={art.facts} aria-label={copy.facts} data-testid="course-hero-stats">
-        <div>
-          <dt>{copy.sessions.label}</dt>
-          <dd>{copy.sessions.value}</dd>
-        </div>
-        <div>
-          <dt>{copy.visits.label}</dt>
-          <dd>{copy.visits.value}</dd>
-        </div>
-        {roster.length > 0 && (
-          <div>
-            <dt>{copy.mentors}</dt>
-            <dd>{roster.length}</dd>
-          </div>
-        )}
+        {(
+          heroConfig?.facts ?? [
+            { value: copy.sessions.value, label: copy.sessions.label },
+            { value: copy.visits.value, label: copy.visits.label },
+            { value: String(roster.length), label: copy.mentors, useMentorCount: true },
+          ]
+        ).map((fact) => {
+          if (fact.useMentorCount && roster.length === 0) return null;
+          return (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.useMentorCount ? roster.length : fact.value}</dd>
+            </div>
+          );
+        })}
       </dl>
     </section>
   );
