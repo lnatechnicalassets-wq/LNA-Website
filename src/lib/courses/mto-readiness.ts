@@ -46,13 +46,13 @@ export const mtoReadinessDefinition: CourseDefinition = {
     { id: "faq", domId: "course-faq", label: courseProgramGlanceCopy.navigation.faq },
   ],
   hero: {
-    eyebrow: courseDetailHeroCopy.eyebrow,
+    eyebrow: "Career readiness",
     facts: [
       { value: courseDetailHeroCopy.sessions.value, label: courseDetailHeroCopy.sessions.label },
       { value: courseDetailHeroCopy.visits.value, label: courseDetailHeroCopy.visits.label },
       {
-        value: courseDetailHeroCopy.mentors.value,
-        label: courseDetailHeroCopy.mentors.label,
+        value: "5",
+        label: courseDetailHeroCopy.mentors,
         useMentorCount: true,
       },
     ],
@@ -130,10 +130,10 @@ export const mtoReadinessDefinition: CourseDefinition = {
     assessmentIntroduction: mtoAssessmentCopy.assessmentIntroduction,
     activityCount: mtoAssessmentCopy.activityCount,
     assessments: mtoAssessmentCopy.assessments,
-    certificateTitle: mtoAssessmentCopy.certificateLabel,
+    certificateTitle: mtoAssessmentCopy.certificateTitle,
     certificateIntroduction: mtoAssessmentCopy.certificateIntroduction,
     outcomes: mtoAssessmentCopy.outcomes,
-    criteriaTitle: mtoAssessmentCopy.criteriaTitle,
+    criteriaTitle: mtoAssessmentCopy.criteriaLabel,
     criteria: mtoAssessmentCopy.criteria,
     showDemoWeightStrip: true,
     showDemoCertificateCard: true,
@@ -146,7 +146,7 @@ export const mtoReadinessDefinition: CourseDefinition = {
     allowDemoPreview: true,
   },
   tuition: {
-    eyebrow: mtoTuitionCopy.eyebrow,
+    eyebrow: mtoTuitionCopy.heading,
     titleLead: mtoTuitionCopy.titleLead,
     titleAccent: mtoTuitionCopy.titleAccent,
     introduction: mtoTuitionCopy.introduction,
@@ -161,6 +161,7 @@ export const mtoReadinessDefinition: CourseDefinition = {
     fallback: mtoFaqCopy.fallback.map((item) => ({
       id: item.id,
       courseId: "mto-readiness",
+      category: "MTO Readiness",
       question: item.question,
       answer: item.answer,
       icon: item.icon,
