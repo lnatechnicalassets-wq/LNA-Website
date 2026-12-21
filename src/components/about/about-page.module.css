@@ -577,14 +577,25 @@
   overflow-x: clip;
   padding-block: clamp(3.25rem, 6vw, 4.75rem);
   background:
+    radial-gradient(ellipse 60% 60% at 50% 50%, rgb(0 125 133 / 4%) 0%, transparent 74%), #f8f7f3;
+}
+
+.closingCard {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(2.25rem, 4.5vw, 3.5rem);
+  border-radius: 24px;
+  border: 1px solid rgb(238 178 56 / 22%);
+  background:
     radial-gradient(
-      ellipse 34% 110% at 98% 50%,
+      ellipse 42% 110% at 96% 50%,
       rgb(0 125 133 / 42%) 0%,
       rgb(0 125 133 / 14%) 46%,
       transparent 78%
     ),
     radial-gradient(ellipse 70% 80% at 25% 50%, #0a2a42 0%, #082338 58%, #071f33 100%);
   color: #ffffff;
+  box-shadow: 0 24px 48px -20px rgb(7 31 51 / 36%);
 }
 
 .closingGrid {
