@@ -13,6 +13,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { mtoCurriculumCopy as copy } from "@/lib/content/course-curriculum";
+import type { CourseCurriculumConfig } from "@/lib/courses/course-definition";
 import styles from "./mto-curriculum.module.css";
 
 function ExcelMark() {
@@ -50,7 +51,8 @@ function WeekSemanticIcon({ week }: { week: number }) {
   }
 }
 
-export function MtoCurriculum() {
+export function MtoCurriculum({ config }: { config?: CourseCurriculumConfig }) {
+  const activeCopy = config ?? copy;
   const instanceId = useId();
   const [compact, setCompact] = useState(false);
   const [expandedParts, setExpandedParts] = useState<number[]>([0, 1]);
@@ -86,15 +88,16 @@ export function MtoCurriculum() {
     >
       <div className={styles.backdrop} aria-hidden="true" />
       <header className={styles.heading}>
-        <p className={styles.eyebrow}>{copy.eyebrow}</p>
+        <p className={styles.eyebrow}>{activeCopy.eyebrow}</p>
         <h2 id="mto-curriculum-title">
-          {copy.titleLead} <em>{copy.titleAccent}</em>{copy.titleTail}
+          {activeCopy.titleLead} <em>{activeCopy.titleAccent}</em>
+          {activeCopy.titleTail}
         </h2>
-        <p className={styles.facts}>{copy.facts}</p>
+        <p className={styles.facts}>{activeCopy.facts}</p>
       </header>
 
       <div className={styles.journey}>
-        {copy.parts.map((part, partIndex) => {
+        {activeCopy.parts.map((part, partIndex) => {
           const partExpanded = expandedParts.includes(partIndex);
           const partId = `${instanceId}-part-${partIndex}`;
           return (
@@ -107,12 +110,16 @@ export function MtoCurriculum() {
                 aria-controls={partId}
                 onClick={() => togglePart(partIndex)}
               >
-                <span className={styles.partIcon} aria-hidden="true"><CalendarDays size={26} strokeWidth={1.7} /></span>
+                <span className={styles.partIcon} aria-hidden="true">
+                  <CalendarDays size={26} strokeWidth={1.7} />
+                </span>
                 <span className={styles.partText}>
                   <span className={styles.partLabel}>{part.label}</span>
                   <strong className={styles.partRange}>{part.range}</strong>
                   <span className={styles.partCaption}>{part.caption}</span>
-                  <strong className={styles.mobileRange}>{copy.weeksLabel} {part.range}</strong>
+                  <strong className={styles.mobileRange}>
+                    {activeCopy.weeksLabel} {part.range}
+                  </strong>
                 </span>
                 <ChevronDown className={styles.partChevron} size={20} aria-hidden="true" />
               </button>
@@ -124,10 +131,13 @@ export function MtoCurriculum() {
                 data-expanded={partExpanded}
               >
                 {part.weeks.map((item) => {
-                  const weekCode = `${copy.weekPrefix}${String(item.week).padStart(2, "0")}`;
+                  const weekCode = `${activeCopy.weekPrefix}${String(item.week).padStart(2, "0")}`;
                   if (item.kind === "visit") {
                     return (
-                      <li className={`${styles.week} ${styles.visit} ${partIndex === 1 ? styles.secondVisit : ""}`} key={item.week}>
+                      <li
+                        className={`${styles.week} ${styles.visit} ${partIndex === 1 ? styles.secondVisit : ""}`}
+                        key={item.week}
+                      >
                         <span className={styles.node} aria-hidden="true" />
                         <div className={styles.visitBand}>
                           <span className={styles.visitCode}>{weekCode}</span>
@@ -150,11 +160,22 @@ export function MtoCurriculum() {
                       <span className={styles.node} aria-hidden="true" />
                       <div className={styles.weekContent}>
                         <div className={styles.weekMain}>
-                          <span className={styles.weekCode} aria-label={`${copy.weekLabel} ${item.week}`}>{weekCode}</span>
-                          <span className={styles.weekChip} data-week={item.week} aria-hidden="true">
+                          <span
+                            className={styles.weekCode}
+                            aria-label={`${activeCopy.weekLabel} ${item.week}`}
+                          >
+                            {weekCode}
+                          </span>
+                          <span
+                            className={styles.weekChip}
+                            data-week={item.week}
+                            aria-hidden="true"
+                          >
                             <WeekSemanticIcon week={item.week} />
                           </span>
-                          <span className={styles.sessions}>{copy.sessionLabel} {item.sessions}</span>
+                          <span className={styles.sessions}>
+                            {activeCopy.sessionLabel} {item.sessions}
+                          </span>
                           <h3>
                             <button
                               type="button"
@@ -165,11 +186,17 @@ export function MtoCurriculum() {
                               onClick={() => toggleWeek(item.week)}
                             >
                               <span>{item.focus}</span>
-                              <ChevronDown className={styles.weekChevron} size={19} aria-hidden="true" />
+                              <ChevronDown
+                                className={styles.weekChevron}
+                                size={19}
+                                aria-hidden="true"
+                              />
                             </button>
                           </h3>
                         </div>
-                        <p id={outputId} className={styles.output} data-expanded={weekExpanded}>{item.output}</p>
+                        <p id={outputId} className={styles.output} data-expanded={weekExpanded}>
+                          {item.output}
+                        </p>
                       </div>
                     </li>
                   );

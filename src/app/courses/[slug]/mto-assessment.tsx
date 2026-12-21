@@ -2,17 +2,48 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  Timer, UsersRound, Presentation, MessagesSquare, MessageCircle,
-  LockKeyhole, Check, ChevronRight, ChevronDown, CalendarDays,
+  Timer,
+  UsersRound,
+  Presentation,
+  MessagesSquare,
+  MessageCircle,
+  LockKeyhole,
+  Check,
+  ChevronRight,
+  ChevronDown,
+  CalendarDays,
 } from "lucide-react";
 import { mtoAssessmentCopy as copy } from "@/lib/content/course-assessment";
+import type { CourseAssessmentConfig } from "@/lib/courses/course-definition";
 import "@/styles/mto-assessment-reference-tokens.css";
 import styles from "./mto-assessment.module.css";
 
-const assessmentIcons = { "01": Timer, "02": UsersRound, "03": Presentation, "04": MessagesSquare };
+const assessmentIcons: Record<string, typeof Timer> = {
+  "01": Timer,
+  "02": UsersRound,
+  "03": Presentation,
+  "04": MessagesSquare,
+};
 const outcomeIcons = [MessageCircle, CalendarDays] as const;
 
-export function MtoAssessment() {
+export function MtoAssessment({ config }: { config?: CourseAssessmentConfig }) {
+  const showDemoWeights = config ? config.showDemoWeightStrip : true;
+  const showDemoCert = config ? config.showDemoCertificateCard : true;
+  const eyebrow = config?.eyebrow ?? copy.eyebrow;
+  const titleLead = config?.titleLead ?? copy.titleLead;
+  const titleAccent = config?.titleAccent ?? copy.titleAccent;
+  const introduction = config?.introduction ?? copy.introduction;
+  const assessmentLabel = config?.assessmentLabel ?? copy.assessmentLabel;
+  const assessmentIntroduction = config?.assessmentIntroduction ?? copy.assessmentIntroduction;
+  const assessments = config?.assessments ?? copy.assessments;
+  const activityCountText = config
+    ? config.activityCount(assessments.length)
+    : copy.activityCount(copy.assessments.length);
+  const certificateTitle = config?.certificateTitle ?? copy.certificateTitle;
+  const certificateIntroduction = config?.certificateIntroduction ?? copy.certificateIntroduction;
+  const criteriaTitle = config?.criteriaTitle ?? copy.criteriaLabel;
+  const criteriaList = config?.criteria;
+  const outcomesList = config?.outcomes ?? copy.outcomes;
   const instanceId = useId();
   const certRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
@@ -56,9 +87,8 @@ export function MtoAssessment() {
     el.style.setProperty("--cert-tilt-y", "0deg");
   };
 
-  const toggleTask = (number: string) => setSelectedTask((current) =>
-    current === number ? null : number
-  );
+  const toggleTask = (number: string) =>
+    setSelectedTask((current) => (current === number ? null : number));
 
   return (
     <section
@@ -67,42 +97,60 @@ export function MtoAssessment() {
       aria-labelledby="mto-assessment-title"
       data-testid="mto-assessment"
       data-compact={compact}
-      data-demo="true"
+      data-demo={showDemoWeights || showDemoCert ? "true" : undefined}
     >
       <div className={styles.backdrop} aria-hidden="true" />
       <header className={styles.intro}>
-        <p className={styles.eyebrow}>{copy.eyebrow}</p>
-        <h2 id="mto-assessment-title">{copy.titleLead} <em>{copy.titleAccent}</em></h2>
-        <p className={styles.introduction}>{copy.introduction}</p>
+        <p className={styles.eyebrow}>{eyebrow}</p>
+        <h2 id="mto-assessment-title">
+          {titleLead} <em>{titleAccent}</em>
+        </h2>
+        <p className={styles.introduction}>{introduction}</p>
       </header>
 
       <div className={styles.contentGrid}>
         <div className={styles.assessmentPanel}>
           <div className={styles.panelHeading}>
-            <h3>{copy.assessmentLabel}</h3>
-            <span className={styles.activityCount}>{copy.activityCount(copy.assessments.length)}</span>
+            <h3>{assessmentLabel}</h3>
+            <span className={styles.activityCount}>{activityCountText}</span>
           </div>
-          <p className={styles.assessmentIntroduction}>{copy.assessmentIntroduction}</p>
-          <div className={styles.weightStrip} role="img" aria-label={copy.demo.weightStripLabel}>
-            {copy.assessments.map((item) => (
-              <span
-                className={styles.weightSegment}
-                data-tone={item.number}
-                data-active={(!compact && activeTone === item.number) || selectedTask === item.number || undefined}
-                key={item.number}
-                style={{ flex: item.demoWeight }}
-                onMouseEnter={() => { if (!compact) setActiveTone(item.number); }}
-                onMouseLeave={() => { if (!compact) setActiveTone(null); }}
-                onClick={() => toggleTask(item.number)}
+          <p className={styles.assessmentIntroduction}>{assessmentIntroduction}</p>
+          {showDemoWeights && (
+            <>
+              <div
+                className={styles.weightStrip}
+                role="img"
+                aria-label={copy.demo.weightStripLabel}
               >
-                {item.demoWeight}%
-              </span>
-            ))}
-          </div>
-          <p className={styles.demoNote}>{copy.demo.weightingNote}</p>
+                {copy.assessments.map((item) => (
+                  <span
+                    className={styles.weightSegment}
+                    data-tone={item.number}
+                    data-active={
+                      (!compact && activeTone === item.number) ||
+                      selectedTask === item.number ||
+                      undefined
+                    }
+                    key={item.number}
+                    style={{ flex: item.demoWeight }}
+                    onMouseEnter={() => {
+                      if (!compact) setActiveTone(item.number);
+                    }}
+                    onMouseLeave={() => {
+                      if (!compact) setActiveTone(null);
+                    }}
+                    onClick={() => toggleTask(item.number)}
+                  >
+                    {item.demoWeight}%
+                  </span>
+                ))}
+              </div>
+              <p className={styles.demoNote}>{copy.demo.weightingNote}</p>
+            </>
+          )}
           <ol className={styles.assessmentList} role="list">
-            {copy.assessments.map((item) => {
-              const Icon = assessmentIcons[item.number];
+            {assessments.map((item) => {
+              const Icon = assessmentIcons[item.number] ?? Timer;
               const expanded = !compact || selectedTask === item.number;
               const detailId = `${instanceId}-assessment-${item.number}`;
               return (
@@ -110,13 +158,25 @@ export function MtoAssessment() {
                   className={styles.assessmentItem}
                   key={item.number}
                   data-tone={item.number}
-                  data-active={(!compact && activeTone === item.number) || (compact && selectedTask === item.number) || undefined}
-                  onMouseEnter={() => { if (!compact) setActiveTone(item.number); }}
-                  onMouseLeave={() => { if (!compact) setActiveTone(null); }}
+                  data-active={
+                    (!compact && activeTone === item.number) ||
+                    (compact && selectedTask === item.number) ||
+                    undefined
+                  }
+                  onMouseEnter={() => {
+                    if (!compact) setActiveTone(item.number);
+                  }}
+                  onMouseLeave={() => {
+                    if (!compact) setActiveTone(null);
+                  }}
                 >
                   <div className={styles.itemHeading}>
-                    <span className={styles.itemIcon} aria-hidden="true"><Icon size={35} strokeWidth={1.6} /></span>
-                    <span className={styles.itemNumber} aria-hidden="true">{item.number}</span>
+                    <span className={styles.itemIcon} aria-hidden="true">
+                      <Icon size={35} strokeWidth={1.6} />
+                    </span>
+                    <span className={styles.itemNumber} aria-hidden="true">
+                      {item.number}
+                    </span>
                     <h4>
                       <button
                         type="button"
@@ -126,12 +186,22 @@ export function MtoAssessment() {
                         aria-controls={detailId}
                         onClick={() => toggleTask(item.number)}
                       >
-                        {item.title}<ChevronRight className={styles.taskChevron} size={18} aria-hidden="true" />
+                        {item.title}
+                        <ChevronRight className={styles.taskChevron} size={18} aria-hidden="true" />
                       </button>
                     </h4>
-                    <span className={styles.weight} aria-label={copy.demo.weightLabel(item.demoWeight)}>{item.demoWeight}%</span>
+                    {showDemoWeights && typeof item.demoWeight === "number" && (
+                      <span
+                        className={styles.weight}
+                        aria-label={copy.demo.weightLabel(item.demoWeight)}
+                      >
+                        {item.demoWeight}%
+                      </span>
+                    )}
                   </div>
-                  <p id={detailId} className={styles.taskDescription} data-expanded={expanded}>{item.description}</p>
+                  <p id={detailId} className={styles.taskDescription} data-expanded={expanded}>
+                    {item.description}
+                  </p>
                 </li>
               );
             })}
@@ -140,58 +210,93 @@ export function MtoAssessment() {
 
         <aside className={styles.certificate} aria-labelledby="mto-certificate-title">
           <div className={styles.certificateHeading}>
-            <h3 id="mto-certificate-title">{copy.certificateTitle}</h3>
+            <h3 id="mto-certificate-title">{certificateTitle}</h3>
           </div>
-          <p className={styles.certificateIntroduction}>{copy.certificateIntroduction}</p>
-          <div
-            ref={certRef}
-            className={styles.certificatePreview}
-            role="img"
-            aria-label={copy.demo.certificateDescription}
-            title={copy.demo.certificateDescription}
-            onPointerMove={handleCertPointerMove}
-            onPointerLeave={handleCertPointerLeave}
-          >
-            <span className={styles.previewFrame} aria-hidden="true" />
-            <span className={styles.previewCorner} data-corner="tl" aria-hidden="true" />
-            <span className={styles.previewCorner} data-corner="tr" aria-hidden="true" />
-            <span className={styles.previewCorner} data-corner="bl" aria-hidden="true" />
-            <span className={styles.previewCorner} data-corner="br" aria-hidden="true" />
-            <span className={styles.locked} aria-hidden="true">
-              <LockKeyhole size={22} strokeWidth={2} />{copy.demo.locked}
-            </span>
-          </div>
-          <div className={styles.demoProgress} role="img" aria-label={copy.demo.progressDescription}>
-            <div className={styles.progressLabels}><span>{copy.demo.progressLabel}</span><strong>{copy.demo.unlockLabel}</strong></div>
-            <div className={styles.progressTrack} aria-hidden="true"><span style={{ width: `${copy.demo.progressPercent}%` }} /></div>
-          </div>
-          <div className={styles.criteriaPanel}>
-            <h4>
-              <button
-                type="button"
-                className={styles.criteriaToggle}
-                disabled={!compact}
-                aria-expanded={!compact || criteriaExpanded}
-                aria-controls={`${instanceId}-criteria`}
-                onClick={() => setCriteriaExpanded((value) => !value)}
+          <p className={styles.certificateIntroduction}>{certificateIntroduction}</p>
+          {showDemoCert ? (
+            <>
+              <div
+                ref={certRef}
+                className={styles.certificatePreview}
+                role="img"
+                aria-label={copy.demo.certificateDescription}
+                title={copy.demo.certificateDescription}
+                onPointerMove={handleCertPointerMove}
+                onPointerLeave={handleCertPointerLeave}
               >
-                {copy.criteriaLabel}<ChevronDown size={19} aria-hidden="true" />
-              </button>
-            </h4>
-            <ul id={`${instanceId}-criteria`} className={styles.criteriaList} data-expanded={criteriaExpanded}>
-              {copy.criteria.map((criterion) => <li key={criterion}><Check size={18} strokeWidth={2} aria-hidden="true" /><span>{criterion}</span></li>)}
-            </ul>
-          </div>
+                <span className={styles.previewFrame} aria-hidden="true" />
+                <span className={styles.previewCorner} data-corner="tl" aria-hidden="true" />
+                <span className={styles.previewCorner} data-corner="tr" aria-hidden="true" />
+                <span className={styles.previewCorner} data-corner="bl" aria-hidden="true" />
+                <span className={styles.previewCorner} data-corner="br" aria-hidden="true" />
+                <span className={styles.locked} aria-hidden="true">
+                  <LockKeyhole size={22} strokeWidth={2} />
+                  {copy.demo.locked}
+                </span>
+              </div>
+              <div
+                className={styles.demoProgress}
+                role="img"
+                aria-label={copy.demo.progressDescription}
+              >
+                <div className={styles.progressLabels}>
+                  <span>{copy.demo.progressLabel}</span>
+                  <strong>{copy.demo.unlockLabel}</strong>
+                </div>
+                <div className={styles.progressTrack} aria-hidden="true">
+                  <span style={{ width: `${copy.demo.progressPercent}%` }} />
+                </div>
+              </div>
+              <div className={styles.criteriaPanel}>
+                <h4>
+                  <button
+                    type="button"
+                    className={styles.criteriaToggle}
+                    disabled={!compact}
+                    aria-expanded={!compact || criteriaExpanded}
+                    aria-controls={`${instanceId}-criteria`}
+                    onClick={() => setCriteriaExpanded((value) => !value)}
+                  >
+                    {criteriaTitle}
+                    <ChevronDown size={19} aria-hidden="true" />
+                  </button>
+                </h4>
+                <ul
+                  id={`${instanceId}-criteria`}
+                  className={styles.criteriaList}
+                  data-expanded={criteriaExpanded}
+                >
+                  {(criteriaList ?? copy.criteria).map((criterion) => (
+                    <li key={criterion}>
+                      <Check size={18} strokeWidth={2} aria-hidden="true" />
+                      <span>{criterion}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          ) : (
+            config?.certificateBadge && (
+              <div className={styles.criteriaPanel}>
+                <p className={styles.certificateIntroduction}>{config.certificateBadge}</p>
+              </div>
+            )
+          )}
         </aside>
       </div>
 
       <div className={styles.outcomes} aria-label={copy.outcomesLabel}>
-        {copy.outcomes.map((outcome, index) => {
+        {outcomesList.map((outcome, index) => {
           const Icon = outcomeIcons[index] ?? MessageCircle;
           return (
             <div className={styles.outcome} key={outcome.title}>
-              <span className={styles.outcomeIcon} aria-hidden="true"><Icon size={44} strokeWidth={1.5} /></span>
-              <div className={styles.outcomeContent}><h3>{outcome.title}</h3><p>{outcome.description}</p></div>
+              <span className={styles.outcomeIcon} aria-hidden="true">
+                <Icon size={44} strokeWidth={1.5} />
+              </span>
+              <div className={styles.outcomeContent}>
+                <h3>{outcome.title}</h3>
+                <p>{outcome.description}</p>
+              </div>
             </div>
           );
         })}
