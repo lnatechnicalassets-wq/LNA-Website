@@ -214,7 +214,7 @@ export function CourseOverviewHero({
 }
 
 /** Only source-matched originals receive measured canvas/crop normalization. */
-function HeroPortrait({ mentor }: { mentor: Mentor }) {
+function HeroPortrait({ mentor, priority = false }: { mentor: Mentor; priority?: boolean }) {
   const frame = courseHeroPortraitFrames[mentor.id];
   const calibrated = frame && mentor.portraitSrc && frame.sources.includes(mentor.portraitSrc);
   const [failed, setFailed] = useState(false);
@@ -232,6 +232,7 @@ function HeroPortrait({ mentor }: { mentor: Mentor }) {
         width={frame.sourceWidth}
         height={frame.sourceHeight}
         loading="eager"
+        fetchPriority={priority ? "high" : undefined}
         sizes="(max-width: 599px) 65vw, (max-width: 1023px) 46vw, 440px"
         className={art.normalizedImage}
         style={{
@@ -268,7 +269,11 @@ function FeaturedMentorCard({ mentor, position }: { mentor: Mentor; position: nu
     >
       <div className={pair.backplate} aria-hidden="true" />
       <div className={pair.photo}>
-        <HeroPortrait key={`${mentor.id}:${mentor.portraitSrc}`} mentor={mentor} />
+        <HeroPortrait
+          key={`${mentor.id}:${mentor.portraitSrc}`}
+          mentor={mentor}
+          priority={position === 0}
+        />
       </div>
       <div className={pair.identity}>
         <span className={pair.mentorLabel}>{copy.mentorLabel}</span>

@@ -63,7 +63,7 @@ const mentorPresets: Record<string, MentorFraming> = {
     nameLine2: "Ahmed",
     shortTitle: "Senior Associate Administrator",
   },
-  "/images/mentors/anubhab-rahman-v3.png": {
+  "/images/mentors/anubhab-rahman-v2.png": {
     width: 690,
     height: 695,
     yOffset: 90,

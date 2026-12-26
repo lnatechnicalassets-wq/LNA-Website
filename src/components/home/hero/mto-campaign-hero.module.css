@@ -1015,7 +1015,10 @@
 }
 
 .mobileArchitecture {
+  position: absolute;
+  inset: 0;
   display: none;
+  pointer-events: none;
 }
 
 @media (width < 900px) {

@@ -218,7 +218,7 @@ const mentorAvatars: Record<string, string> = {
 
 const defaultAvatars = [
   "/images/mentors/mir-hasib.png",
-  "/images/mentors/anubhab-rahman.png",
+  "/images/mentors/anubhab-rahman-v2.png",
   "/images/mentors/syed-himyanuddin-ahmed.png",
   "/images/mentors/mohammad-salekeen-ibrahim.png",
   "/images/mentors/md-manik-hossain.png",
@@ -359,11 +359,7 @@ export function getMentorCompanyLogo(mentor: {
   }
 
   // 2. Nagad Ltd. (Anubhab Rahman, Md. Manik Hossain)
-  if (
-    id === "mentor-anubhab-rahman" ||
-    id === "mentor-md-manik-hossain" ||
-    org.includes("nagad")
-  ) {
+  if (id === "mentor-anubhab-rahman" || id === "mentor-md-manik-hossain" || org.includes("nagad")) {
     return {
       src: "/images/partners/nagad.png",
       alt: mentor.organization || "Nagad Ltd.",

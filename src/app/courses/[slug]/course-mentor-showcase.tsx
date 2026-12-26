@@ -53,6 +53,7 @@ function ShowcaseMentorCard({ mentor }: { mentor: Mentor }) {
               alt=""
               width={frame.sourceWidth}
               height={frame.sourceHeight}
+              loading="eager"
               sizes="(max-width: 599px) 100vw, 560px"
               unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
               className={styles.normalizedImage}
@@ -72,6 +73,7 @@ function ShowcaseMentorCard({ mentor }: { mentor: Mentor }) {
             src={mentor.portraitSrc}
             alt=""
             fill
+            loading="eager"
             sizes="(max-width: 599px) 76vw, (max-width: 1023px) 50vw, 360px"
             unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
             className={styles.unframedImage}

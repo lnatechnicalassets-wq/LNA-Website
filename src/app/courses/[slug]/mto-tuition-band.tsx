@@ -333,7 +333,14 @@ export function MtoTuitionBand({
               <li key={item}>
                 <span className={styles.inclusionBadge} data-tone={index} aria-hidden="true">
                   {index === 3 ? (
-                    <Image src="/images/brand/logo-crest-white.png" width={24} height={24} alt="" />
+                    <Image
+                      src="/images/brand/logo-crest-white.png"
+                      width={406}
+                      height={277}
+                      sizes="26px"
+                      style={{ width: "24px", height: "auto" }}
+                      alt=""
+                    />
                   ) : (
                     <Icon size={22} strokeWidth={2} />
                   )}
