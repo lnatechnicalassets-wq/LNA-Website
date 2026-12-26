@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PublicShell } from "@/components/public";
 import { BrandLoading } from "@/components/public/brand-loading";
+import { MtoFreeSessionPopupController } from "@/components/public/mto-free-session-popup-controller";
 import { PublicLoadingProvider } from "@/components/public/public-loading-controller";
 import { loadingContent } from "@/lib/content/loading";
 import { getOrganizationConfig } from "@/lib/content/organization";
@@ -41,11 +42,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <noscript>
           <style>{"#lna-opening-screen{display:none!important}"}</style>
         </noscript>
-        <PublicLoadingProvider
-          message={loadingContent.page}
-          slowMessage={loadingContent.slow}
-        >
+        <PublicLoadingProvider message={loadingContent.page} slowMessage={loadingContent.slow}>
           <PublicShell>{children}</PublicShell>
+          <MtoFreeSessionPopupController />
         </PublicLoadingProvider>
         <Analytics />
         <SpeedInsights />
