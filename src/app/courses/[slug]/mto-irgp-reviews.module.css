@@ -185,10 +185,14 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-.employerLogo {
-  width: auto;
-  max-width: 132px;
+.employerLogoFrame {
+  position: relative;
+  display: block;
+  width: 132px;
+  max-width: 100%;
   height: 40px;
+}
+.employerLogo {
   object-fit: contain;
   transition: transform 180ms ease;
 }
@@ -452,10 +456,14 @@
   background: #ffffff;
   box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--card-accent) 18%, rgba(16, 36, 60, 0.08));
 }
-.footerLogo {
-  width: auto;
-  max-width: 136px;
+.footerLogoFrame {
+  position: relative;
+  display: block;
+  width: 136px;
+  max-width: 100%;
   height: 34px;
+}
+.footerLogo {
   object-fit: contain;
 }
 .employerFooter svg {
@@ -618,9 +626,8 @@
     min-height: 38px;
     font-size: 12px;
   }
-  .employerLogo {
-    width: auto;
-    max-width: 116px;
+  .employerLogoFrame {
+    width: 116px;
     height: 36px;
   }
   .marqueeViewport {
@@ -811,7 +818,7 @@
     gap: 14px 10px;
     padding-inline: 14px;
   }
-  .employerLogo {
+  .employerLogoFrame {
     width: 100px;
     height: 32px;
   }

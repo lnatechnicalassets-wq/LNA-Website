@@ -178,13 +178,15 @@ export function MtoIrgpReviews({ stories, config }: MtoIrgpReviewsProps) {
             {employers.map((employer) => (
               <li key={employer.name}>
                 {employer.logoSrc ? (
-                  <Image
-                    src={employer.logoSrc}
-                    alt={employer.name}
-                    width={96}
-                    height={32}
-                    className={styles.employerLogo}
-                  />
+                  <span className={styles.employerLogoFrame}>
+                    <Image
+                      src={employer.logoSrc}
+                      alt={employer.name}
+                      fill
+                      sizes="136px"
+                      className={styles.employerLogo}
+                    />
+                  </span>
                 ) : (
                   employer.name
                 )}
@@ -265,13 +267,15 @@ export function MtoIrgpReviews({ stories, config }: MtoIrgpReviewsProps) {
                               data-has-logo={Boolean(employerLogoSrc)}
                             >
                               {employerLogoSrc ? (
-                                <Image
-                                  src={employerLogoSrc}
-                                  alt={item.company}
-                                  width={132}
-                                  height={34}
-                                  className={styles.footerLogo}
-                                />
+                                <span className={styles.footerLogoFrame}>
+                                  <Image
+                                    src={employerLogoSrc}
+                                    alt={item.company}
+                                    fill
+                                    sizes="136px"
+                                    className={styles.footerLogo}
+                                  />
+                                </span>
                               ) : (
                                 <>
                                   <BriefcaseBusiness
