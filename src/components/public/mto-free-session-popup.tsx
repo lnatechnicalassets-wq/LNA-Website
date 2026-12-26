@@ -90,7 +90,9 @@ export function MtoFreeSessionPopup({
               <p className={styles.supportingCopy}>{config.supportingCopy}</p>
 
               <div className={styles.dateBlock}>
-                <Calendar className={styles.dateIcon} size={22} aria-hidden="true" />
+                <span className={styles.dateIconWrap} aria-hidden="true">
+                  <Calendar size={18} />
+                </span>
                 <span className={styles.dateText}>{config.dateLabel}</span>
               </div>
             </div>
@@ -140,7 +142,17 @@ export function MtoFreeSessionPopup({
 
           {/* Action Footer */}
           <div className={styles.footerBar}>
-            <p className={styles.promptDesktop}>{config.desktopPrompt}</p>
+            <p className={styles.promptDesktop}>
+              {config.desktopPrompt.includes("WhatsApp") ? (
+                <>
+                  {config.desktopPrompt.split("WhatsApp")[0]}
+                  <span className={styles.promptWhatsAppAccent}>WhatsApp</span>
+                  {config.desktopPrompt.split("WhatsApp")[1]}
+                </>
+              ) : (
+                config.desktopPrompt
+              )}
+            </p>
             <p className={styles.promptMobile}>{config.mobilePrompt}</p>
             <span className={styles.footerDivider} aria-hidden="true" />
 
