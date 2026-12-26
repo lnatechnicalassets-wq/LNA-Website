@@ -61,7 +61,14 @@ export function MtoFreeSessionPopup({
 
           {/* Sticky header row ensures red close button stays accessible while scrolling */}
           <div className={styles.headerBar}>
-            <span className={styles.brandMark}>{config.brand}</span>
+            <Image
+              src={config.brandLogoSrc}
+              alt={config.brandLogoAlt}
+              width={406}
+              height={425}
+              sizes="120px"
+              className={styles.brandLogo}
+            />
             <DialogPrimitive.Close aria-label={config.closeLabel} className={styles.closeButton}>
               <X className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
             </DialogPrimitive.Close>

@@ -18,12 +18,15 @@ describe("mto-free-session-popup config and helpers", () => {
     vi.restoreAllMocks();
   });
 
-  it("derives storage key from campaign id and keeps unconfigured WhatsApp group invite explicit", () => {
+  it("derives storage key from campaign id and connects verified WhatsApp group invite and logo", () => {
     expect(mtoFreeSessionPopupConfig.id).toBe("mto-free-session-2026-12-30");
     expect(mtoFreeSessionPopupConfig.storageKey).toBe(
       getPopupStorageKey("mto-free-session-2026-12-30")
     );
-    expect(mtoFreeSessionPopupConfig.whatsappGroupUrl).toBeNull();
+    expect(mtoFreeSessionPopupConfig.brandLogoSrc).toBe("/images/brand/logo.png");
+    expect(mtoFreeSessionPopupConfig.whatsappGroupUrl).toBe(
+      "https://chat.whatsapp.com/KnDvgHO8u2CLWgYrnj7axC?s=sh&p=a&iam=2"
+    );
     expect(mtoFreeSessionPopupConfig.secondaryHref).toBe("/courses/mto-readiness");
     expect(mtoFreeSessionPopupConfig.speakers).toHaveLength(2);
   });

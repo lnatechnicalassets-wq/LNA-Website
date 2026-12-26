@@ -48,6 +48,9 @@ describe("MtoFreeSessionPopupController", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog).toBeDefined();
     expect(dialog.getAttribute("aria-labelledby")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Lead Nation Academy" }).getAttribute("src")).toContain(
+      "logo.png"
+    );
     expect(screen.getByText("ফ্রি লাইভ সেশন")).toBeDefined();
     expect(screen.getByText("৩০ ডিসেম্বর ২০২৬")).toBeDefined();
     expect(screen.getByText("Anubhab Rahman")).toBeDefined();
@@ -101,36 +104,36 @@ describe("MtoFreeSessionPopupController", () => {
     expect(window.sessionStorage.getItem(mtoFreeSessionPopupConfig.storageKey)).toBe("1");
   });
 
-  it("keeps WhatsApp CTA disabled when unconfigured and links securely when configured", () => {
+  it("connects the verified WhatsApp group invite link cleanly and still disables safely if unset", () => {
     document.documentElement.dataset.lnaOpening = "done";
     const { unmount } = render(<MtoFreeSessionPopupController />);
 
-    const disabledBtn = screen.getByRole("button", {
-      name: /Join WhatsApp Group/i,
-    }) as HTMLButtonElement;
-    expect(disabledBtn.disabled).toBe(true);
-    expect(screen.getByText(mtoFreeSessionPopupConfig.whatsappPendingNote)).toBeDefined();
-
-    unmount();
-    window.sessionStorage.clear();
-    resetPopupInMemoryFallbackForTests();
-
-    const configured: MtoFreeSessionPopupConfig = {
-      ...mtoFreeSessionPopupConfig,
-      whatsappGroupUrl: "https://chat.whatsapp.com/ExampleVerifiedInviteCode",
-    };
-
-    render(<MtoFreeSessionPopupController config={configured} />);
     const whatsappLink = screen.getByRole("link", { name: /Join WhatsApp Group/i });
     expect(whatsappLink.getAttribute("href")).toBe(
-      "https://chat.whatsapp.com/ExampleVerifiedInviteCode"
+      "https://chat.whatsapp.com/KnDvgHO8u2CLWgYrnj7axC?s=sh&p=a&iam=2"
     );
     expect(whatsappLink.getAttribute("target")).toBe("_blank");
     expect(whatsappLink.getAttribute("rel")).toBe("noopener noreferrer");
 
     fireEvent.click(whatsappLink);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(window.sessionStorage.getItem(configured.storageKey)).toBe("1");
+    expect(window.sessionStorage.getItem(mtoFreeSessionPopupConfig.storageKey)).toBe("1");
+
+    unmount();
+    window.sessionStorage.clear();
+    resetPopupInMemoryFallbackForTests();
+
+    const unconfigured: MtoFreeSessionPopupConfig = {
+      ...mtoFreeSessionPopupConfig,
+      whatsappGroupUrl: null,
+    };
+
+    render(<MtoFreeSessionPopupController config={unconfigured} />);
+    const disabledBtn = screen.getByRole("button", {
+      name: /Join WhatsApp Group/i,
+    }) as HTMLButtonElement;
+    expect(disabledBtn.disabled).toBe(true);
+    expect(screen.getByText(mtoFreeSessionPopupConfig.whatsappPendingNote)).toBeDefined();
   });
 
   it("navigates to MTO course page on secondary link click and preserves shown state", () => {

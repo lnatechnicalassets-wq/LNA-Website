@@ -19,6 +19,8 @@ export interface MtoFreeSessionPopupConfig {
    */
   expiresAt: string;
   brand: string;
+  brandLogoSrc: string;
+  brandLogoAlt: string;
   eyebrow: string;
   titleLead: string;
   titleMain: string;
@@ -29,9 +31,7 @@ export interface MtoFreeSessionPopupConfig {
   mobilePrompt: string;
   primaryActionLabel: string;
   /**
-   * TODO: Supply the verified campaign-specific WhatsApp group invite URL
-   * (e.g., "https://chat.whatsapp.com/...") before enabling/publishing this campaign action.
-   * Never substitute LNA's general WhatsApp support chat link or "#".
+   * Verified campaign-specific WhatsApp group invite URL supplied for this session.
    */
   whatsappGroupUrl: string | null;
   whatsappPendingNote: string;
@@ -53,6 +53,8 @@ export const mtoFreeSessionPopupConfig: MtoFreeSessionPopupConfig = {
   enabled: true,
   expiresAt: "2026-12-31T00:00:00+06:00",
   brand: "LNA",
+  brandLogoSrc: "/images/brand/logo.png",
+  brandLogoAlt: "Lead Nation Academy",
   eyebrow: "MTO READINESS",
   titleLead: "MTO",
   titleMain: "ফ্রি লাইভ সেশন",
@@ -62,8 +64,7 @@ export const mtoFreeSessionPopupConfig: MtoFreeSessionPopupConfig = {
   desktopPrompt: "আপডেট পেতে WhatsApp গ্রুপে যোগ দিন।",
   mobilePrompt: "আপডেট পেতে গ্রুপে যোগ দিন।",
   primaryActionLabel: "Join WhatsApp Group",
-  // TODO: Supply verified campaign WhatsApp group invite URL (https://chat.whatsapp.com/...) before launch.
-  whatsappGroupUrl: null,
+  whatsappGroupUrl: "https://chat.whatsapp.com/KnDvgHO8u2CLWgYrnj7axC?s=sh&p=a&iam=2",
   whatsappPendingNote: "WhatsApp group invite link is not connected yet.",
   secondaryActionLabel: "MTO প্রোগ্রাম দেখুন",
   secondaryHref: "/courses/mto-readiness",
