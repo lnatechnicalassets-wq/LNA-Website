@@ -463,7 +463,7 @@ async function main() {
       WHERE enrollment_id = (SELECT id FROM public.enrollments WHERE public_ref = ${sqlLiteral(bookingRef)});
     `);
     const recoveryToken3 = issueTestRecoveryToken("e2e-booking@example.invalid", bookingRef);
-    await navigate(cdp, `${BASE_URL}/status#recovery=${recoveryToken3}`);
+    await navigate(cdp, `${BASE_URL}/status?check=live#recovery=${recoveryToken3}`);
     await waitForBodyText(cdp, /Open your applications/i, "/status live-receipt recovery token ready");
     await clickByText(cdp, "button", /^View application status$/i);
 
