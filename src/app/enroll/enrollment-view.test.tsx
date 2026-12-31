@@ -327,14 +327,18 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
     expect(screen.getAllByText("BDT 7,500").length).toBe(2);
     expect(screen.queryByText(/Installment plan/i)).toBeNull();
 
-    // All 5 authentic mentor names rendered and interactive mentor slideshow cycles smoothly
+    // All 5 authentic mentor names, roles, and organizations rendered simultaneously + announcement banner
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === "P" &&
+          /Book before\s+6 January\s+to secure your discount\./i.test(el.textContent ?? "")
+      )
+    ).toBeDefined();
     for (const mentor of testMentors["mto-readiness"]) {
       expect(screen.getByText(mentor.name)).toBeDefined();
       expect(screen.getByText(mentor.role)).toBeDefined();
     }
-    expect(screen.getByTestId("mentor-slide-counter").textContent).toBe("01 / 05");
-    fireEvent.click(screen.getByRole("button", { name: "Next mentor" }));
-    expect(screen.getByTestId("mentor-slide-counter").textContent).toBe("02 / 05");
 
     // Payment help row + WhatsApp support link
     expect(screen.getByText("Payment problem?")).toBeDefined();

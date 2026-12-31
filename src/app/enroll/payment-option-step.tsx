@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
+import { AlertCircle, ArrowRight, CalendarClock } from "lucide-react";
 import type { Batch, Course } from "@/lib/content";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
 import { courseHeroPortraitFrames } from "@/lib/content/course-detail-hero";
@@ -21,8 +21,6 @@ import {
   type ResolvedBatchPricing,
 } from "@/lib/enrollment/pricing";
 import styles from "./enrollment-view.module.css";
-
-const MENTOR_SLIDE_INTERVAL_MS = 3000;
 
 function WhatsAppIcon() {
   return (
@@ -49,7 +47,13 @@ function WhatsAppIcon() {
   );
 }
 
-function CompactMentorSlide({ mentor }: { mentor: AdmissionsMentorCard }) {
+function MentorRosterRow({
+  mentor,
+  accent,
+}: {
+  mentor: AdmissionsMentorCard;
+  accent: "01" | "02" | "03" | "04";
+}) {
   const [failed, setFailed] = useState(false);
   const frame = courseHeroPortraitFrames[mentor.id];
   const calibrated = Boolean(
@@ -60,8 +64,8 @@ function CompactMentorSlide({ mentor }: { mentor: AdmissionsMentorCard }) {
   );
 
   return (
-    <article className={styles.mentorSlideCard} aria-label={mentor.name}>
-      <div className={styles.mentorSlidePhoto}>
+    <li className={styles.mentorRosterItem} data-accent={accent}>
+      <div className={styles.mentorRosterAvatar}>
         {!mentor.portraitSrc || failed ? (
           <span className={styles.mentorSlideInitials} aria-hidden="true">
             {mentor.name
@@ -77,11 +81,11 @@ function CompactMentorSlide({ mentor }: { mentor: AdmissionsMentorCard }) {
           >
             <Image
               src={mentor.portraitSrc}
-              alt=""
+              alt={mentor.name}
               width={frame.sourceWidth}
               height={frame.sourceHeight}
               loading="eager"
-              sizes="242px"
+              sizes="64px"
               unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
               className={styles.mentorNormalizedImage}
               style={{
@@ -98,10 +102,10 @@ function CompactMentorSlide({ mentor }: { mentor: AdmissionsMentorCard }) {
         ) : (
           <Image
             src={mentor.portraitSrc}
-            alt=""
+            alt={mentor.name}
             fill
             loading="eager"
-            sizes="242px"
+            sizes="64px"
             unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
             className={styles.mentorFallbackImage}
             onError={() => setFailed(true)}
@@ -109,22 +113,22 @@ function CompactMentorSlide({ mentor }: { mentor: AdmissionsMentorCard }) {
         )}
       </div>
 
-      <div className={styles.mentorSlideIdentity}>
-        <span className={styles.mentorSlideLabel}>Industry mentor</span>
-        <h3 className={styles.mentorSlideName}>{mentor.name}</h3>
-        {mentor.role && <p className={styles.mentorSlideRole}>{mentor.role}</p>}
-        {Boolean(logo || mentor.organization) && (
-          <div className={styles.mentorSlideEmployer}>
-            {logo && (
-              <span className={styles.mentorEmployerLogo}>
-                <OfficialCompanyLogo src={logo.src} alt="" size="card" />
-              </span>
-            )}
-            <span className={styles.mentorSlideOrg}>{mentor.organization}</span>
-          </div>
-        )}
+      <div className={styles.mentorRosterInfo}>
+        <h3 className={styles.mentorRosterName}>{mentor.name}</h3>
+        {mentor.role && <p className={styles.mentorRosterRole}>{mentor.role}</p>}
       </div>
-    </article>
+
+      {Boolean(logo || mentor.organization) && (
+        <div className={styles.mentorRosterOrgBox} title={mentor.organization}>
+          {logo && (
+            <span className={styles.mentorRosterLogoWrap}>
+              <OfficialCompanyLogo src={logo.src} alt={mentor.organization} size="card" />
+            </span>
+          )}
+          <span className={styles.mentorRosterOrgName}>{mentor.organization}</span>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -229,65 +233,7 @@ export function PaymentOptionStep({
       !countdown.expired &&
       !isRefreshingPricing
   );
-
-  const mentorSectionRef = useRef<HTMLElement>(null);
   const mentorCount = mentors.length;
-  const [activeMentorIndex, setActiveMentorIndex] = useState(0);
-  const [mentorHovered, setMentorHovered] = useState(false);
-  const [mentorFocusWithin, setMentorFocusWithin] = useState(false);
-  const [mentorReducedMotion, setMentorReducedMotion] = useState(false);
-  const [mentorInView, setMentorInView] = useState(true);
-  const [mentorDocVisible, setMentorDocVisible] = useState(true);
-  const [mentorAnnouncement, setMentorAnnouncement] = useState("");
-  const currentMentorIndex = mentorCount > 0 ? activeMentorIndex % mentorCount : 0;
-  const canRotateMentors = mentorCount > 1;
-  const mentorsPlaying =
-    canRotateMentors &&
-    !mentorHovered &&
-    !mentorFocusWithin &&
-    !mentorReducedMotion &&
-    mentorInView &&
-    mentorDocVisible;
-
-  useEffect(() => {
-    const motion =
-      typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-reduced-motion: reduce)")
-        : null;
-    const syncMotion = () => setMentorReducedMotion(Boolean(motion?.matches));
-    const syncVisibility = () => setMentorDocVisible(document.visibilityState !== "hidden");
-    syncMotion();
-    syncVisibility();
-    motion?.addEventListener?.("change", syncMotion);
-    document.addEventListener("visibilitychange", syncVisibility);
-    const observer =
-      typeof IntersectionObserver === "undefined"
-        ? null
-        : new IntersectionObserver(([entry]) => setMentorInView(entry.isIntersecting), {
-            threshold: 0.08,
-          });
-    if (mentorSectionRef.current) observer?.observe(mentorSectionRef.current);
-    return () => {
-      motion?.removeEventListener?.("change", syncMotion);
-      document.removeEventListener("visibilitychange", syncVisibility);
-      observer?.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!mentorsPlaying) return;
-    const timer = window.setTimeout(() => {
-      setActiveMentorIndex((curr) => (curr + 1) % mentorCount);
-    }, MENTOR_SLIDE_INTERVAL_MS);
-    return () => window.clearTimeout(timer);
-  }, [currentMentorIndex, mentorCount, mentorsPlaying]);
-
-  const stepMentor = (delta: number) => {
-    if (mentorCount <= 1) return;
-    const next = (((currentMentorIndex + delta) % mentorCount) + mentorCount) % mentorCount;
-    setActiveMentorIndex(next);
-    setMentorAnnouncement(`Showing mentor ${next + 1} of ${mentorCount}: ${mentors[next].name}`);
-  };
 
   return (
     <div className={styles.container}>
@@ -391,57 +337,71 @@ export function PaymentOptionStep({
                     className={styles.countdownSection}
                     aria-label={`Early-bird offer ends ${offerEndDate}`}
                   >
-                    <p className={styles.countdownTitle}>Early-bird offer ends in</p>
-                    <div className={styles.countdownRow} aria-live="off">
-                      <div className={styles.countdownUnit}>
-                        <span
-                          data-testid="countdown-days"
-                          className={`${styles.countdownDigits} ${styles.numerals}`}
-                        >
-                          {countdown.days}
-                        </span>
-                        <span className={styles.countdownLabel}>Days</span>
+                    {cutoffDayMonth && (
+                      <div className={styles.announcementBanner}>
+                        <CalendarClock size={20} strokeWidth={2.2} aria-hidden="true" />
+                        <p className={styles.announcementText}>
+                          Book before <span className={styles.numerals}>{cutoffDayMonth}</span> to
+                          secure your discount.
+                        </p>
                       </div>
-                      <span className={styles.countdownSep} aria-hidden="true">
-                        :
-                      </span>
-                      <div className={styles.countdownUnit}>
-                        <span
-                          data-testid="countdown-hours"
-                          className={`${styles.countdownDigits} ${styles.numerals}`}
-                        >
-                          {countdown.hours}
-                        </span>
-                        <span className={styles.countdownLabel}>Hours</span>
+                    )}
+
+                    <div className={styles.countdownBody}>
+                      <div className={styles.countdownTimerGroup}>
+                        <p className={styles.countdownTitle}>Early-bird offer ends in</p>
+                        <div className={styles.countdownRow} aria-live="off">
+                          <div className={styles.countdownUnit}>
+                            <span
+                              data-testid="countdown-days"
+                              className={`${styles.countdownDigits} ${styles.numerals}`}
+                            >
+                              {countdown.days}
+                            </span>
+                            <span className={styles.countdownLabel}>Days</span>
+                          </div>
+                          <span className={styles.countdownSep} aria-hidden="true">
+                            :
+                          </span>
+                          <div className={styles.countdownUnit}>
+                            <span
+                              data-testid="countdown-hours"
+                              className={`${styles.countdownDigits} ${styles.numerals}`}
+                            >
+                              {countdown.hours}
+                            </span>
+                            <span className={styles.countdownLabel}>Hours</span>
+                          </div>
+                          <span className={styles.countdownSep} aria-hidden="true">
+                            :
+                          </span>
+                          <div className={styles.countdownUnit}>
+                            <span
+                              data-testid="countdown-minutes"
+                              className={`${styles.countdownDigits} ${styles.numerals}`}
+                            >
+                              {countdown.minutes}
+                            </span>
+                            <span className={styles.countdownLabel}>Minutes</span>
+                          </div>
+                          <span className={styles.countdownSep} aria-hidden="true">
+                            :
+                          </span>
+                          <div className={styles.countdownUnit}>
+                            <span
+                              data-testid="countdown-seconds"
+                              className={`${styles.countdownDigits} ${styles.numerals}`}
+                            >
+                              {countdown.seconds}
+                            </span>
+                            <span className={styles.countdownLabel}>Seconds</span>
+                          </div>
+                        </div>
                       </div>
-                      <span className={styles.countdownSep} aria-hidden="true">
-                        :
-                      </span>
-                      <div className={styles.countdownUnit}>
-                        <span
-                          data-testid="countdown-minutes"
-                          className={`${styles.countdownDigits} ${styles.numerals}`}
-                        >
-                          {countdown.minutes}
-                        </span>
-                        <span className={styles.countdownLabel}>Minutes</span>
-                      </div>
-                      <span className={styles.countdownSep} aria-hidden="true">
-                        :
-                      </span>
-                      <div className={styles.countdownUnit}>
-                        <span
-                          data-testid="countdown-seconds"
-                          className={`${styles.countdownDigits} ${styles.numerals}`}
-                        >
-                          {countdown.seconds}
-                        </span>
-                        <span className={styles.countdownLabel}>Seconds</span>
-                      </div>
+                      <p className={styles.countdownExpiry}>
+                        Offer ends: <strong className={styles.numerals}>{offerEndDate}.</strong>
+                      </p>
                     </div>
-                    <p className={styles.countdownExpiry}>
-                      Offer ends: <strong className={styles.numerals}>{offerEndDate}.</strong>
-                    </p>
                   </div>
                 ) : (
                   <p className={styles.pageLead}>
@@ -546,13 +506,6 @@ export function PaymentOptionStep({
                           <div className={styles.passNotesGroup}>
                             {opt.option === "booking" && (
                               <>
-                                {showDiscount && cutoffDayMonth && (
-                                  <p className={styles.passDeadlineLine}>
-                                    Book before{" "}
-                                    <span className={styles.numerals}>{cutoffDayMonth}</span> to
-                                    secure your discount.
-                                  </p>
-                                )}
                                 {opt.liveCheckoutAllowed && opt.balanceDueAt && (
                                   <p className={styles.passNote}>
                                     Pay the remaining balance before{" "}
@@ -662,23 +615,14 @@ export function PaymentOptionStep({
 
                 {mentorCount > 0 && (
                   <section
-                    ref={mentorSectionRef}
                     aria-labelledby="enroll-mentors-heading"
                     className={styles.mentorCarouselCard}
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === "mouse") setMentorHovered(true);
-                    }}
-                    onPointerLeave={() => setMentorHovered(false)}
-                    onFocusCapture={() => setMentorFocusWithin(true)}
-                    onBlurCapture={(e) => {
-                      if (!e.currentTarget.contains(e.relatedTarget)) setMentorFocusWithin(false);
-                    }}
                   >
                     <div className={styles.mentorCarouselHeader}>
                       <div>
                         <p className={styles.mentorSectionEyebrow}>Our mentors</p>
                         <h2 id="enroll-mentors-heading" className={styles.mentorCarouselTitle}>
-                          Meet the <em className={styles.serifAccent}>mentors</em>
+                          Your industry <em className={styles.serifAccent}>mentors</em>
                         </h2>
                       </div>
                       <span className={`${styles.mentorsCountBadge} ${styles.numerals}`}>
@@ -686,74 +630,12 @@ export function PaymentOptionStep({
                       </span>
                     </div>
 
-                    <div
-                      className={styles.mentorStage}
-                      role="group"
-                      aria-roledescription="carousel"
-                      aria-label="Course mentor slideshow"
-                    >
-                      <div className={styles.mentorCardTrack} aria-live="off">
-                        {mentors.map((mentor, idx) => {
-                          const prevIdx = (currentMentorIndex - 1 + mentorCount) % mentorCount;
-                          const nextIdx = (currentMentorIndex + 1) % mentorCount;
-                          const slot =
-                            idx === currentMentorIndex
-                              ? "current"
-                              : mentorCount > 1 && idx === prevIdx
-                                ? "prev"
-                                : mentorCount > 2 && idx === nextIdx
-                                  ? "next"
-                                  : "hidden";
-                          return (
-                            <div
-                              key={mentor.id}
-                              data-slot={slot}
-                              aria-hidden={slot !== "current" ? true : undefined}
-                              className={styles.mentorDeckSlot}
-                            >
-                              <CompactMentorSlide mentor={mentor} />
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {canRotateMentors && (
-                        <div className={styles.mentorStageControls}>
-                          <button
-                            type="button"
-                            aria-label="Previous mentor"
-                            className={styles.mentorStageArrow}
-                            onClick={() => stepMentor(-1)}
-                          >
-                            <ArrowLeft size={15} aria-hidden="true" />
-                          </button>
-                          <span
-                            data-testid="mentor-slide-counter"
-                            className={`${styles.mentorStageCounter} ${styles.numerals}`}
-                            aria-hidden="true"
-                          >
-                            {String(currentMentorIndex + 1).padStart(2, "0")} /{" "}
-                            {String(mentorCount).padStart(2, "0")}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label="Next mentor"
-                            className={styles.mentorStageArrow}
-                            onClick={() => stepMentor(1)}
-                          >
-                            <ArrowRight size={15} aria-hidden="true" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    <span
-                      className={styles.srOnly}
-                      role="status"
-                      aria-live="polite"
-                      aria-atomic="true"
-                    >
-                      {mentorAnnouncement}
-                    </span>
+                    <ul className={styles.mentorRosterList}>
+                      {mentors.map((mentor, idx) => {
+                        const accent = (["01", "02", "03", "04"] as const)[idx % 4];
+                        return <MentorRosterRow key={mentor.id} mentor={mentor} accent={accent} />;
+                      })}
+                    </ul>
                   </section>
                 )}
               </div>

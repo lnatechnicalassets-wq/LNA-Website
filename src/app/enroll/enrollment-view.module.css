@@ -409,25 +409,61 @@
   color: var(--adm-ink);
 }
 
-/* Early-bird Offer Countdown Card Strip */
+/* Hero Early-bird Announcement + Countdown Card */
 .countdownSection {
   margin: 14px 0 18px;
-  padding: 14px 18px;
-  border: 1px solid rgba(16, 36, 60, 0.08);
-  border-left: 4px solid var(--adm-rose);
-  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(168, 40, 70, 0.22);
+  border-radius: 18px;
   background: var(--adm-surface);
   box-shadow:
-    0 6px 16px rgba(16, 36, 60, 0.06),
-    0 1px 3px rgba(16, 36, 60, 0.04);
+    0 10px 24px -8px rgba(168, 40, 70, 0.18),
+    0 2px 6px rgba(16, 36, 60, 0.05);
+}
+
+.announcementBanner {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 20px;
+  background: linear-gradient(108deg, #a82846 0%, #831d37 100%);
+  color: #ffffff;
+}
+
+.announcementBanner svg {
+  flex-shrink: 0;
+  color: #ffe4ea;
+}
+
+.announcementText {
+  margin: 0;
+  font-size: clamp(16.5px, 1.55vw, 19px);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+}
+
+.countdownBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 20px 15px;
+  background: var(--adm-surface);
+}
+
+.countdownTimerGroup {
+  min-width: 0;
 }
 
 .countdownTitle {
-  margin: 0 0 8px;
-  font-size: 13.5px;
+  margin: 0 0 6px;
+  font-size: 12.5px;
   line-height: 1.3;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--adm-rose);
 }
@@ -448,23 +484,23 @@
 }
 
 .countdownDigits {
-  font-size: clamp(24px, 3vw, 34px);
+  font-size: clamp(24px, 2.8vw, 32px);
   line-height: 1.06;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--adm-ink);
 }
 
 .countdownLabel {
-  margin-top: 4px;
-  font-size: 13.5px;
+  margin-top: 3px;
+  font-size: 13px;
   line-height: 1.25;
   font-weight: 600;
   color: var(--adm-ink-muted);
 }
 
 .countdownSep {
-  font-size: clamp(21px, 2.5vw, 28px);
+  font-size: clamp(20px, 2.4vw, 26px);
   line-height: 1.04;
   font-weight: 500;
   color: #7c8d9e;
@@ -472,7 +508,7 @@
 }
 
 .countdownExpiry {
-  margin: 10px 0 0;
+  margin: 0;
   font-size: 14.5px;
   line-height: 1.4;
   color: var(--adm-ink-muted);
@@ -957,13 +993,13 @@
   color: var(--adm-ink-muted);
 }
 
-/* Compact Fanned Mentor Slideshow Bento Card (same width as The program) */
+/* Executive Mentor Roster Bento Card (all 5 mentors visible, prominent company logos) */
 .mentorCarouselCard {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
-  padding: 18px 20px 18px;
+  padding: 20px 20px 20px;
   border: 1px solid #ffffff;
   border-radius: 22px;
   background: var(--adm-surface);
@@ -977,7 +1013,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .mentorSectionEyebrow {
@@ -1002,7 +1038,7 @@
 
 .mentorCarouselTitle {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.15;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -1011,7 +1047,7 @@
 
 .mentorsCountBadge {
   flex: 0 0 auto;
-  padding: 7px 12px;
+  padding: 6px 12px;
   border-radius: 10px;
   background: var(--adm-emerald);
   color: #ffffff;
@@ -1023,78 +1059,67 @@
   white-space: nowrap;
 }
 
-.mentorStage {
-  position: relative;
+.mentorRosterList {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mentorRosterItem {
+  --mentor-accent: var(--adm-emerald);
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: 16px 12px 14px;
-  border-radius: 18px;
-  background: linear-gradient(128deg, #0a8a9e, #065d73 46%, #10243c);
-}
-
-.mentorCardTrack {
-  position: relative;
-  width: min(62%, 232px);
-  height: 294px;
-  margin-inline: auto;
-}
-
-.mentorDeckSlot {
-  position: absolute;
-  inset: 0;
-  transition:
-    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 280ms ease;
-}
-
-.mentorDeckSlot[data-slot="current"] {
-  z-index: 3;
-  opacity: 1;
-  transform: translateX(0) scale(1) rotate(0deg);
-}
-
-.mentorDeckSlot[data-slot="prev"] {
-  z-index: 1;
-  opacity: 0.86;
-  pointer-events: none;
-  transform: translateX(-34%) scale(0.84) rotate(-6.5deg);
-}
-
-.mentorDeckSlot[data-slot="next"] {
-  z-index: 1;
-  opacity: 0.86;
-  pointer-events: none;
-  transform: translateX(34%) scale(0.84) rotate(6.5deg);
-}
-
-.mentorDeckSlot[data-slot="hidden"] {
-  z-index: 0;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateX(0) scale(0.74);
-}
-
-.mentorSlideCard {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border: 2px solid #ffffff;
-  border-radius: 18px;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(16, 36, 60, 0.09);
+  border-left: 3.5px solid var(--mentor-accent);
+  border-radius: 14px;
   background: #ffffff;
-  box-shadow: 0 18px 28px rgba(16, 36, 60, 0.34);
+  box-shadow: 0 3px 10px rgba(16, 36, 60, 0.04);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease;
 }
 
-.mentorSlidePhoto {
+.mentorRosterItem[data-accent="01"] {
+  --mentor-accent: var(--adm-emerald);
+}
+
+.mentorRosterItem[data-accent="02"] {
+  --mentor-accent: var(--adm-orange);
+}
+
+.mentorRosterItem[data-accent="03"] {
+  --mentor-accent: var(--adm-ocean);
+}
+
+.mentorRosterItem[data-accent="04"] {
+  --mentor-accent: var(--adm-rose);
+}
+
+.mentorRosterItem:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--mentor-accent) 40%, #d6dce4);
+  box-shadow:
+    0 10px 20px -8px color-mix(in srgb, var(--mentor-accent) 26%, transparent),
+    0 2px 6px rgba(16, 36, 60, 0.05);
+}
+
+.mentorRosterAvatar {
   position: relative;
-  flex: 0 0 144px;
+  width: 56px;
+  height: 58px;
+  border-radius: 12px;
   overflow: hidden;
   background: linear-gradient(145deg, #0a8a9e, #065d73);
+  box-shadow: inset 0 0 0 1px rgba(16, 36, 60, 0.08);
 }
 
 .mentorPortraitCanvas {
@@ -1118,44 +1143,27 @@
   height: 100%;
   place-items: center;
   color: #ffffff;
-  font-size: 40px;
+  font-size: 18px;
   font-weight: 700;
 }
 
-.mentorSlideIdentity {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
+.mentorRosterInfo {
   min-width: 0;
-  padding: 10px 12px 9px;
 }
 
-.mentorSlideLabel {
-  color: #087c99;
-  font-size: 9.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.mentorSlideName {
-  margin: 2px 0 0;
+.mentorRosterName {
+  margin: 0;
   color: var(--adm-ink);
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.02em;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
 }
 
-.mentorSlideRole {
-  margin: 4px 0 0;
+.mentorRosterRole {
+  margin: 3px 0 0;
   color: var(--adm-ink-muted);
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.32;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1163,96 +1171,72 @@
   overflow: hidden;
 }
 
-.mentorSlideEmployer {
+.mentorRosterOrgBox {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin-top: auto;
-  padding-top: 6px;
-  border-top: 1px solid #d6dce4;
+  justify-content: center;
+  gap: 3px;
+  min-width: 84px;
+  max-width: 112px;
+  padding: 6px 8px;
+  border: 1px solid #dce2ea;
+  border-radius: 10px;
+  background: #f8fafc;
 }
 
-.mentorEmployerLogo {
+.mentorRosterLogoWrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
-  padding-right: 8px;
-  border-right: 1px solid #d6dce4;
+  min-height: 28px;
 }
 
-.mentorEmployerLogo :global(img) {
-  max-height: 18px;
-  max-width: 62px;
+.mentorRosterLogoWrap :global(img) {
+  max-height: 28px;
+  max-width: 82px;
   width: auto;
   height: auto;
 }
 
-.mentorSlideOrg {
-  min-width: 0;
+.mentorRosterOrgName {
   color: var(--adm-ink);
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.2;
+  text-align: center;
+  max-width: 96px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.mentorStageControls {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #ffffff;
-  box-shadow: 0 8px 20px rgba(16, 36, 60, 0.28);
-}
+@media (max-width: 519px) {
+  .mentorRosterItem {
+    grid-template-columns: 50px minmax(0, 1fr);
+    gap: 10px;
+  }
 
-.mentorStageArrow {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--adm-ink);
-  cursor: pointer;
-  transition: background-color 140ms ease;
-}
+  .mentorRosterAvatar {
+    width: 50px;
+    height: 52px;
+  }
 
-.mentorStageArrow:hover {
-  background: rgba(16, 36, 60, 0.08);
-}
+  .mentorRosterOrgBox {
+    grid-column: 2;
+    flex-direction: row;
+    justify-content: flex-start;
+    justify-self: start;
+    gap: 8px;
+    max-width: 100%;
+    padding: 5px 10px;
+  }
 
-.mentorStageArrow:focus-visible {
-  outline: 2px solid var(--adm-emerald);
-  outline-offset: 2px;
-}
-
-.mentorStageCounter {
-  min-width: 48px;
-  text-align: center;
-  color: var(--adm-ink);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+  .mentorRosterOrgName {
+    max-width: none;
+    text-align: left;
+    font-size: 11.5px;
+  }
 }
 
 /* Bottom Payment Support Row (Payment problem? Contact us + WhatsApp) */
@@ -1327,22 +1311,10 @@
   .mentorCarouselCard {
     padding: 18px 16px 20px;
   }
-
-  .mentorCardTrack {
-    width: min(68%, 224px);
-    height: 312px;
-  }
-}
-
-@media (max-width: 380px) {
-  .mentorCardTrack {
-    width: min(76%, 208px);
-    height: 306px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mentorDeckSlot {
+  .mentorRosterItem {
     transition: none;
   }
 }
