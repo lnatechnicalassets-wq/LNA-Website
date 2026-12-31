@@ -109,7 +109,7 @@ CREATE POLICY "Public read current pricing of visible batches"
 
 CREATE TABLE public.enrollment_financial_agreements (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  enrollment_id uuid NOT NULL UNIQUE REFERENCES public.enrollments(id) ON DELETE RESTRICT,
+  enrollment_id uuid NOT NULL UNIQUE REFERENCES public.enrollments(id) ON DELETE CASCADE,
   pricing_version_id uuid REFERENCES public.batch_pricing_versions(id) ON DELETE RESTRICT,
   payment_option text NOT NULL CHECK (
     payment_option IN ('free', 'booking', 'full_payment', 'installment', 'manual_staff', 'waiver')
@@ -916,6 +916,8 @@ BEGIN
   END IF;
 
   IF v_pay_today = 0 THEN
+    PERFORM set_config('lna.skip_legacy_agreement_sync', 'on', true);
+
     INSERT INTO public.enrollments (
       public_ref, course_id, batch_id, full_name, email, phone, answers, program_questions_snapshot,
       payment_method, payment_status, submitted_payment_ref,
@@ -941,6 +943,8 @@ BEGIN
       0, 0, 0, 0, 0, 'not_required', v_offer
     )
     RETURNING * INTO v_agreement;
+
+    PERFORM set_config('lna.skip_legacy_agreement_sync', 'off', true);
 
     INSERT INTO public.email_outbox (
       enrollment_id, template, recipient_email, idempotency_key, payload, status
@@ -980,6 +984,7 @@ BEGIN
   END IF;
 
   v_hold_expires_at := now() + make_interval(mins => v_batch.seat_hold_duration_minutes);
+  PERFORM set_config('lna.skip_legacy_agreement_sync', 'on', true);
 
   INSERT INTO public.enrollments (
     public_ref, course_id, batch_id, full_name, email, phone, answers, program_questions_snapshot,
@@ -1007,6 +1012,8 @@ BEGIN
     v_total_fee, 'payment_initiated', v_balance_due, v_offer
   )
   RETURNING * INTO v_agreement;
+
+  PERFORM set_config('lna.skip_legacy_agreement_sync', 'off', true);
 
   v_attempt_seq := 1;
   v_tran_id := v_enrollment.public_ref || '-01-' || substr(encode(extensions.gen_random_bytes(3), 'hex'), 1, 6);
@@ -1054,6 +1061,9 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 BEGIN
+  IF current_setting('lna.skip_legacy_agreement_sync', true) = 'on' THEN
+    RETURN NEW;
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.enrollment_financial_agreements a WHERE a.enrollment_id = NEW.id
   ) THEN
@@ -1363,6 +1373,68 @@ GRANT EXECUTE ON FUNCTION public.start_balance_settlement_attempt(uuid, bigint) 
 -- 8. Multi-Collection confirm_payment() & Outcome Recording
 -- -----------------------------------------------------------------------------
 
+CREATE OR REPLACE FUNCTION public.capture_payment_receipt()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+DECLARE
+  v_course text;
+  v_batch text;
+  v_test boolean;
+  v_trx_id text;
+  v_manual_reference text;
+  v_issued_at timestamptz;
+BEGIN
+  IF current_setting('lna.skip_legacy_receipt_capture', true) = 'on' THEN RETURN NEW; END IF;
+  IF NEW.collection_origin_id IS NOT NULL THEN RETURN NEW; END IF;
+  IF NEW.status <> 'confirmed' OR NEW.payment_status <> 'verified'
+     OR NEW.payable_poisha <= 0 OR NEW.confirmed_at IS NULL OR NEW.verified_at IS NULL
+     OR NEW.payment_method NOT IN ('bkash','bank_transfer','cash') THEN RETURN NEW; END IF;
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.status = 'confirmed' AND OLD.payment_status = 'verified' THEN RETURN NEW; END IF;
+  END IF;
+
+  IF NEW.payment_method = 'bkash' AND NEW.staff_payment_details IS NULL
+     AND NEW.staff_payment_recorded_by IS NULL AND NOT NEW.applicant_payment_submitted THEN
+    SELECT pa.trx_id INTO v_trx_id
+    FROM public.payment_attempts pa
+    WHERE pa.enrollment_id = NEW.id AND pa.status = 'validated'
+      AND pa.trx_id = NEW.submitted_payment_ref
+      AND pa.validated_amount_poisha = NEW.payable_poisha AND pa.currency = 'BDT';
+    IF v_trx_id IS NULL THEN RETURN NEW; END IF;
+  ELSE
+    v_manual_reference := NULLIF(btrim(NEW.submitted_payment_ref), '');
+  END IF;
+
+  SELECT title INTO STRICT v_course FROM public.courses WHERE id=NEW.course_id;
+  SELECT name INTO STRICT v_batch FROM public.batches WHERE id=NEW.batch_id;
+  v_test := NEW.is_dev_fixture OR EXISTS (
+    SELECT 1 FROM public.payment_attempts pa WHERE pa.enrollment_id=NEW.id
+      AND (pa.bkash_sandbox_v2 OR pa.payment_id LIKE 'MOCKPAY-%')
+  );
+  v_issued_at := clock_timestamp();
+  INSERT INTO public.payment_receipts(enrollment_id, snapshot, created_at)
+  VALUES (NEW.id, jsonb_strip_nulls(jsonb_build_object(
+    'receipt_number', 'LNA-R-' || regexp_replace(NEW.public_ref, '^LNA-', ''),
+    'public_ref', NEW.public_ref,
+    'full_name', NEW.full_name,
+    'course_title', v_course,
+    'batch_name', v_batch,
+    'confirmed_at', NEW.confirmed_at,
+    'issued_at', v_issued_at,
+    'collected_poisha', NEW.payable_poisha::text,
+    'base_fee_poisha', NEW.base_fee_poisha::text,
+    'adjustment_poisha', NEW.discount_amount_poisha::text,
+    'adjustment_kind', CASE WHEN NEW.discount_amount_poisha > 0 THEN
+      CASE WHEN NEW.staff_payment_details->>'kind' = 'partial_fee_waiver' THEN 'partial_waiver'
+           ELSE 'discount' END
+    END,
+    'payment_method', NEW.payment_method,
+    'transaction_id', v_trx_id,
+    'payment_reference', v_manual_reference,
+    'is_test', v_test
+  )), v_issued_at) ON CONFLICT(enrollment_id) DO NOTHING;
+  RETURN NEW;
+END $$;
+
 CREATE OR REPLACE FUNCTION public.confirm_payment(
   p_attempt_id uuid,
   p_payment_id text,
@@ -1617,6 +1689,7 @@ BEGIN
     v_new_outstanding := 0;
   END IF;
 
+  PERFORM set_config('lna.skip_legacy_receipt_capture', 'on', true);
   UPDATE public.enrollments
   SET status = 'confirmed',
       payment_status = CASE
@@ -1629,6 +1702,7 @@ BEGIN
       confirmed_at = coalesce(confirmed_at, v_issued_at)
   WHERE id = v_enrollment.id
   RETURNING * INTO v_enrollment;
+  PERFORM set_config('lna.skip_legacy_receipt_capture', 'off', true);
 
   SELECT coalesce(max(collection_seq), 0) + 1 INTO v_seq
   FROM public.payment_collections
