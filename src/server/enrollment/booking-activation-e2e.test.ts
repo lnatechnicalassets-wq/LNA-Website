@@ -248,6 +248,15 @@ function createIsolatedNonProdDb(options: { migrationApplied: boolean }) {
       }
 
       if (fn === "start_public_enrollment_v2") {
+        if (!options.migrationApplied) {
+          return {
+            data: null,
+            error: {
+              code: "PGRST202",
+              message: "Could not find the function public.start_public_enrollment_v2",
+            },
+          };
+        }
         const active = versions.find((v) => v.batch_id === MTO_UUID && v.is_current === true);
         if (!active) return { data: null, error: { code: "PGRST202", message: "Missing RPC" } };
 
@@ -293,6 +302,21 @@ function createIsolatedNonProdDb(options: { migrationApplied: boolean }) {
           },
           error: null,
         };
+      }
+
+      if (fn === "start_checked_public_enrollment") {
+        const payload = {
+          ok: true,
+          is_free: false,
+          enrollment_id: "22222222-2222-4222-8222-999999999001",
+          attempt_id: "33333333-3333-4333-8333-999999999001",
+          public_ref: params.p_public_ref,
+          tran_id: "TRAN-LEGACY-FULL-1",
+          amount_poisha: params.p_expected_payable_poisha,
+          hold_expires_at: "2026-12-31T10:30:00Z",
+          status: "pending",
+        };
+        return { data: payload, error: null };
       }
 
       if (fn === "attach_payment_attempt_gateway" || fn === "record_payment_event") {
@@ -348,6 +372,63 @@ describe("Isolated Non-Production Booking Activation & Financial Integrity", () 
 
     const res = await saveBatchPricing({ batchId: MTO_UUID }, {}, form);
     expect(res.message).toContain("20261231100000_payment_redesign_obligations_and_pricing");
+
+    // Existing full-payment functionality remains operational BEFORE migration M34 is applied
+    const legacyGatewayMock = {
+      initiateCheckout: vi.fn(async (input: { amountPoisha: bigint; payerReference: string }) => ({
+        paymentId: `PAY-${input.payerReference}`,
+        redirectUrl: `https://sandbox.bkash.example/pay/${input.payerReference}?amt=${input.amountPoisha.toString()}`,
+        rawRedacted: { statusCode: "0000" },
+      })),
+      executePayment: vi.fn(),
+      queryPaymentStatus: vi.fn(),
+      searchTransaction: vi.fn(),
+    };
+    const fullBeforeMigration = await startEnrollmentCheckout(
+      {
+        courseId: "mto-readiness",
+        batchId: MTO_SLUG,
+        fullName: "Legacy Full Payment Student",
+        email: "legacy-full@example.invalid",
+        whatsapp: "01711000099",
+        answers: {},
+      },
+      {
+        origin: "https://www.lnabd.org",
+        programQuestionsSnapshot: [],
+        paymentOption: "full_payment",
+        expectedPayablePoisha: 750000,
+        expectedTotalFeePoisha: 750000,
+        adminOverride: db,
+        gatewayOverride: legacyGatewayMock as never,
+        checkoutModeOverride: "live",
+      }
+    );
+    expect(fullBeforeMigration.checkoutUrl).toContain("amt=750000");
+    expect(fullBeforeMigration.payableTodayPoisha).toBe(750000);
+
+    await expect(
+      startEnrollmentCheckout(
+        {
+          courseId: "mto-readiness",
+          batchId: MTO_SLUG,
+          fullName: "Booking Before Migration",
+          email: "booking-legacy@example.invalid",
+          whatsapp: "01711000098",
+          answers: {},
+        },
+        {
+          origin: "https://www.lnabd.org",
+          programQuestionsSnapshot: [],
+          paymentOption: "booking",
+          expectedPayablePoisha: 100000,
+          expectedTotalFeePoisha: 750000,
+          adminOverride: db,
+          gatewayOverride: legacyGatewayMock as never,
+          checkoutModeOverride: "live",
+        }
+      )
+    ).rejects.toMatchObject({ code: "PAYMENT_UPGRADE_REQUIRED", statusCode: 503 });
   });
 
   it("keeps live booking blocked when balance_due_at is null, enables both BDT 1,000 booking & BDT 7,500 full after Admin sets balance_due_at, and accepts authorized server checkouts", async () => {
@@ -502,6 +583,7 @@ describe("Isolated Non-Production Booking Activation & Financial Integrity", () 
     expect(fullCheckout.checkoutUrl).toContain("amt=750000");
     expect(fullCheckout.payableTodayPoisha).toBe(750000);
     expect(fullCheckout.agreedTotalFeePoisha).toBe(750000);
+    expect(enrollmentsCreated.length).toBeGreaterThanOrEqual(2);
     expect(gatewayMock.initiateCheckout).toHaveBeenCalledTimes(2);
 
     // 5. Disabled installments and tampered amounts are still rejected on server

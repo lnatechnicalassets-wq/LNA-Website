@@ -250,6 +250,10 @@ ALTER TABLE public.email_outbox
     END
   ) STORED;
 
+CREATE INDEX idx_email_outbox_priority_due
+  ON public.email_outbox(priority, next_dispatch_at, created_at, id)
+  WHERE status IN ('pending', 'failed');
+
 -- -----------------------------------------------------------------------------
 -- 3. Non-Destructive Backfill for Existing Batches, Agreements, & Receipts
 -- -----------------------------------------------------------------------------

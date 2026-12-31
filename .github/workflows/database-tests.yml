@@ -5,6 +5,7 @@ on:
     branches:
       - task/w0-gap-closing
       - perf/homepage-partners-streaming
+      - payment-redesign
   workflow_dispatch:
 
 permissions:
@@ -670,6 +671,7 @@ jobs:
           M31_PATH=supabase/migrations/20261129010000_w4_linked_admission_lifecycle.sql
           M32_PATH=supabase/migrations/20261129020000_w3_operational_email.sql
           M33_PATH=supabase/migrations/20261129030000_w5_receipt_email_attachments.sql
+          M34_PATH=supabase/migrations/20261231100000_payment_redesign_obligations_and_pricing.sql
           TMP_M22="$(mktemp)"
           TMP_M23="$(mktemp)"
           TMP_M24="$(mktemp)"
@@ -682,6 +684,7 @@ jobs:
           TMP_M31="$(mktemp)"
           TMP_M32="$(mktemp)"
           TMP_M33="$(mktemp)"
+          TMP_M34="$(mktemp)"
           TMP_M21="$(mktemp)"
           cp "$M21_PATH" "$TMP_M21"
           cp "$M22_PATH" "$TMP_M22"
@@ -696,10 +699,15 @@ jobs:
           cp "$M31_PATH" "$TMP_M31"
           cp "$M32_PATH" "$TMP_M32"
           cp "$M33_PATH" "$TMP_M33"
+          cp "$M34_PATH" "$TMP_M34"
           restore_later_migrations() {
             if [ -f "$TMP_M21" ]; then
               cp "$TMP_M21" "$M21_PATH"
               rm -f "$TMP_M21"
+            fi
+            if [ -f "$TMP_M34" ]; then
+              cp "$TMP_M34" "$M34_PATH"
+              rm -f "$TMP_M34"
             fi
             if [ -f "$TMP_M33" ]; then
               cp "$TMP_M33" "$M33_PATH"
@@ -751,7 +759,7 @@ jobs:
             fi
           }
           trap restore_later_migrations EXIT
-          rm -f "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH" "$M33_PATH"
+          rm -f "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH" "$M33_PATH" "$M34_PATH"
           supabase migration up --local
           AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           test "$AFTER" -eq 20
@@ -836,21 +844,27 @@ jobs:
           AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           test "$AFTER" -eq 33
           supabase test db --local supabase/tests/0033_w5_receipt_email_attachments.sql
+          cp "$TMP_M34" "$M34_PATH"
+          rm -f "$TMP_M34"
+          supabase migration up --local
+          AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
+          test "$AFTER" -eq 34
+          supabase test db --local supabase/tests/0034_payment_redesign_obligations_and_pricing.sql
 
       - name: Verify competing email workers on the isolated database
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: bash scripts/email-qa/concurrent-claims.sh
 
-      - name: Run current application-to-Supabase Auth/AAL2 integration tests on M33 (W2A-T03-F01)
+      - name: Run current application-to-Supabase Auth/AAL2 integration tests on M34 (W2A-T03-F01)
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
           set -euo pipefail
-          # Current application uses M33 receipt transport; never run this suite against M19.
+          # Current application uses M34 schema; never run this suite against M19.
           APPLIED="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
-          if [ "$APPLIED" -ne 33 ]; then
-            echo "::error::Expected 33 applied migrations before current application Auth tests, got $APPLIED"
+          if [ "$APPLIED" -ne 34 ]; then
+            echo "::error::Expected 34 applied migrations before current application Auth tests, got $APPLIED"
             exit 1
           fi
           STATUS_ENV="$(supabase status -o env)"

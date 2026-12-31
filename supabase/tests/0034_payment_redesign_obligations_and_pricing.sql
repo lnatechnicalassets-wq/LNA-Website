@@ -1,6 +1,6 @@
 -- Isolated pgTAP verification for versioned pricing, booking obligations, balance settlement, and RLS.
 BEGIN;
-SELECT plan(32);
+SELECT plan(36);
 
 -- RLS & privilege boundaries
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid = 'public.batch_pricing_versions'::regclass), 'batch_pricing_versions has RLS enabled');
@@ -194,6 +194,32 @@ SELECT is(
   public.retry_enrollment_payment_v2('LNA-PR34-0003', 1250000)->>'amount_poisha',
   '1250000',
   'Re-quoted regular retry creates attempt at 1250000 after explicit acceptance'
+);
+
+-- 11. Collection receipt snapshots capture sequential distinct numbers, kinds, and agreed balances
+SELECT is(
+  (SELECT count(DISTINCT receipt_number) FROM public.payment_collections WHERE enrollment_id = (SELECT id FROM public.enrollments WHERE public_ref = 'LNA-PR34-0002')),
+  2::bigint,
+  'Each verified collection issues a distinct canonical receipt number'
+);
+SELECT is(
+  (SELECT receipt_snapshot->>'outstanding_poisha' FROM public.payment_collections WHERE enrollment_id = (SELECT id FROM public.enrollments WHERE public_ref = 'LNA-PR34-0002') AND collection_seq = 1),
+  '650000',
+  'Booking receipt snapshot preserves 650000 remaining balance due'
+);
+SELECT is(
+  (SELECT receipt_snapshot->>'outstanding_poisha' FROM public.payment_collections WHERE enrollment_id = (SELECT id FROM public.enrollments WHERE public_ref = 'LNA-PR34-0002') AND collection_seq = 2),
+  '0',
+  'Balance settlement receipt snapshot preserves 0 remaining balance due'
+);
+
+-- 12. Historical legacy enrollment insert automatically initializes compatible financial agreement via trigger
+INSERT INTO public.enrollments (id, public_ref, course_id, batch_id, full_name, email, phone, payment_method, payment_status, base_fee_poisha, discount_amount_poisha, payable_poisha, status, confirmed_at)
+VALUES ('f3400000-0000-4000-8000-000000000011', 'LNA-PR34-0004', 'f3400000-0000-4000-8000-000000000002', 'f3400000-0000-4000-8000-000000000003', 'Legacy Sync Student', 'legacy@example.invalid', '01799003405', 'bkash', 'verified', 750000, 0, 750000, 'confirmed', now());
+SELECT is(
+  (SELECT financial_status || ':' || outstanding_poisha::text FROM public.enrollment_financial_agreements WHERE enrollment_id = 'f3400000-0000-4000-8000-000000000011'),
+  'fully_paid:0',
+  'Legacy verified enrollment automatically creates fully_paid financial agreement with 0 outstanding'
 );
 
 RESET ROLE;
