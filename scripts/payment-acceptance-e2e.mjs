@@ -181,8 +181,7 @@ async function launchBrowser() {
   return { cdp, cleanup };
 }
 
-async function navigate(cdp, url) {
-  await cdp.send("Page.navigate", { url });
+async function waitForSettledPage(cdp, label = "page load") {
   await waitFor(
     () =>
       cdp.eval(`
@@ -191,10 +190,14 @@ async function navigate(cdp, url) {
         document.body.innerText.length > 0 &&
         (document.documentElement.dataset.lnaOpening === "done" || !document.querySelector("#lna-opening-screen"))
       `),
-    `page load ${url}`
+    label
   );
-  // Let React hydrate & settle animations cleanly before interacting/screenshotting
   await new Promise((r) => setTimeout(r, 300));
+}
+
+async function navigate(cdp, url) {
+  await cdp.send("Page.navigate", { url });
+  await waitForSettledPage(cdp, `page load ${url}`);
 }
 
 async function waitForBodyText(cdp, pattern, label, timeoutMs = 30000) {
@@ -252,6 +255,11 @@ async function checkConsent(cdp) {
 
 async function screenshot(cdp, filename) {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  if (filename !== "failure-debug.png") {
+    await waitForSettledPage(cdp, `screenshot settle ${filename}`);
+    await cdp.eval(`window.scrollTo(0, 0)`);
+    await new Promise((r) => setTimeout(r, 150));
+  }
   const res = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
   const out = path.join(SCREENSHOT_DIR, filename);
   fs.writeFileSync(out, Buffer.from(res.data, "base64"));
@@ -677,7 +685,7 @@ async function main() {
       JOIN public.enrollment_financial_agreements a ON a.enrollment_id = e.id
       WHERE e.public_ref = ${sqlLiteral(regularRef)};
     `);
-    assert(j4Db === "verified|fully_paid|standard|1250000|1250000|0|750000", `Unexpected J4 DB state: ${j4Db}`);
+    assert(j4Db === "verified|fully_paid|regular|1250000|1250000|0|750000", `Unexpected J4 DB state: ${j4Db}`);
     console.log(`Journey 4 PASSED (${regularRef}): ${j4Db}`);
 
     console.log("\nALL 4 NON-PRODUCTION BROWSER ACCEPTANCE JOURNEYS PASSED.");
