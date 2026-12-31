@@ -599,7 +599,10 @@ export function PaymentOptionStep({
                   <div className={styles.programCardHeader}>
                     <h2 className={styles.supportHeading}>The program</h2>
                     <span className={styles.cohortPill}>
-                      {selectedCourse.deliveryMode === "offline" ? "Offline cohort" : "Cohort"}
+                      {/\bonline\b/i.test(selectedBatch.venue ?? "") ||
+                      /\bonline\b/i.test(selectedCourse.venue ?? "")
+                        ? "Online batch"
+                        : intakeLabel}
                     </span>
                   </div>
                   <p className={styles.programSummary}>{selectedCourse.summary}</p>
