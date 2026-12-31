@@ -57,9 +57,13 @@ class CdpClient {
     this.pending = new Map();
     this.ready = new Promise((resolve, reject) => {
       this.ws.addEventListener("open", resolve, { once: true });
-      this.ws.addEventListener("error", (e) => reject(new Error(`CDP WS error: ${e.message ?? e}`)), {
-        once: true,
-      });
+      this.ws.addEventListener(
+        "error",
+        (e) => reject(new Error(`CDP WS error: ${e.message ?? e}`)),
+        {
+          once: true,
+        }
+      );
     });
     this.ws.addEventListener("message", (event) => {
       const msg = JSON.parse(String(event.data));
@@ -201,10 +205,14 @@ async function navigate(cdp, url) {
 }
 
 async function waitForBodyText(cdp, pattern, label, timeoutMs = 30000) {
-  return waitFor(async () => {
-    const text = await cdp.eval(`document.body ? document.body.innerText : ""`);
-    return pattern.test(text) ? text : null;
-  }, label, timeoutMs);
+  return waitFor(
+    async () => {
+      const text = await cdp.eval(`document.body ? document.body.innerText : ""`);
+      return pattern.test(text) ? text : null;
+    },
+    label,
+    timeoutMs
+  );
 }
 
 async function clickByText(cdp, selector, textRegex) {
@@ -260,21 +268,31 @@ async function screenshot(cdp, filename) {
     await cdp.eval(`window.scrollTo(0, 0)`);
     await new Promise((r) => setTimeout(r, 150));
   }
-  const res = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+  const res = await cdp.send("Page.captureScreenshot", {
+    format: "png",
+    captureBeyondViewport: true,
+  });
   const out = path.join(SCREENSHOT_DIR, filename);
   fs.writeFileSync(out, Buffer.from(res.data, "base64"));
   console.log(`Captured screenshot: ${out}`);
 }
 
 async function fillCommonDetails(cdp, { fullName, email, whatsapp }) {
-  await waitFor(() => cdp.eval(`Boolean(document.querySelector("#enroll-full-name"))`), "Step 02 form");
+  await waitFor(
+    () => cdp.eval(`Boolean(document.querySelector("#enroll-full-name"))`),
+    "Step 02 form"
+  );
   await setFieldValue(cdp, "#enroll-full-name", fullName);
   await setFieldValue(cdp, "#enroll-email", email);
   await setFieldValue(cdp, "#enroll-whatsapp", whatsapp);
   await setFieldValue(cdp, "#enroll-question-university", "University of Dhaka");
   await setFieldValue(cdp, "#enroll-question-department", "Finance");
   await setFieldValue(cdp, "#enroll-question-professionalPhase", "Recent graduate");
-  await setFieldValue(cdp, "#enroll-question-goals", "Prepare for MTO assessment centers and interviews.");
+  await setFieldValue(
+    cdp,
+    "#enroll-question-goals",
+    "Prepare for MTO assessment centers and interviews."
+  );
   await checkConsent(cdp);
 }
 
@@ -286,7 +304,13 @@ async function completeMockCheckout(cdp, expectedAmountText) {
     `Expected mock bKash checkout amount ${expectedAmountText}, saw:\n${mockText}`
   );
   await clickByText(cdp, "a.btn", /Simulate Success \(Verified Completed\)/i);
-  await waitFor(() => cdp.eval(`window.location.pathname === "/enroll" && window.location.search.includes("outcome=confirmed")`), "callback redirect to /enroll?outcome=confirmed");
+  await waitFor(
+    () =>
+      cdp.eval(
+        `window.location.pathname === "/enroll" && window.location.search.includes("outcome=confirmed")`
+      ),
+    "callback redirect to /enroll?outcome=confirmed"
+  );
 }
 
 function issueTestRecoveryToken(email, ref) {
@@ -296,7 +320,10 @@ function issueTestRecoveryToken(email, ref) {
   const issued = psql(
     `SELECT public.issue_application_recovery(${sqlLiteral(email)}, ${sqlLiteral(emailKey)}, ${sqlLiteral(ref)}, ${sqlLiteral(tokenHash)});`
   );
-  assert(issued === "t", `Expected issue_application_recovery to return true for ${ref}, got ${issued}`);
+  assert(
+    issued === "t",
+    `Expected issue_application_recovery to return true for ${ref}, got ${issued}`
+  );
   return token;
 }
 
@@ -329,7 +356,10 @@ function seedNonProdCatalogAndEarlyBird() {
   `);
 
   const batchId = psql(`SELECT id FROM public.batches WHERE slug = 'batch-mto-2026-01';`);
-  assert(/^[0-9a-f-]{36}$/.test(batchId), `Expected batch UUID for batch-mto-2026-01, got ${batchId}`);
+  assert(
+    /^[0-9a-f-]{36}$/.test(batchId),
+    `Expected batch UUID for batch-mto-2026-01, got ${batchId}`
+  );
 
   const pubRaw = psql(`
     SELECT public.publish_batch_pricing_version(
@@ -392,13 +422,18 @@ async function main() {
     // =========================================================================
     console.log("\n--- Journey 1: Early-bird BDT 1,000 Booking ---");
     await navigate(cdp, `${BASE_URL}/enroll`);
-    const j1Step1Text = await waitForBodyText(cdp, /Choose booking/i, "Step 01 booking card", 60000);
+    const j1Step1Text = await waitForBodyText(
+      cdp,
+      /Book your seat/i,
+      "Step 01 booking card",
+      60000
+    );
     assert(j1Step1Text.includes("BDT 1,000"), "Step 01 should show BDT 1,000 booking fee");
     assert(j1Step1Text.includes("BDT 7,500"), "Step 01 should show BDT 7,500 total/full fee");
     assert(j1Step1Text.includes("BDT 6,500"), "Step 01 should show BDT 6,500 remaining balance");
     await screenshot(cdp, "journey1-step1-options.png");
 
-    await clickByText(cdp, "button", /^Choose booking$/i);
+    await clickByText(cdp, "button", /^Book your seat$/i);
     await fillCommonDetails(cdp, {
       fullName: "Nafisa Rahman",
       email: "e2e-booking@example.invalid",
@@ -409,11 +444,20 @@ async function main() {
     await clickByText(cdp, "button[type='submit']", /Continue to bKash\s*·\s*BDT 1,000/i);
     await completeMockCheckout(cdp, "BDT 1000.00");
 
-    const j1OutcomeText = await waitForBodyText(cdp, /Booking confirmed\./i, "Journey 1 outcome heading");
+    const j1OutcomeText = await waitForBodyText(
+      cdp,
+      /Booking confirmed\./i,
+      "Journey 1 outcome heading"
+    );
     assert(j1OutcomeText.includes("BDT 1,000"), "Outcome must show BDT 1,000 paid");
     assert(j1OutcomeText.includes("BDT 7,500"), "Outcome must show BDT 7,500 agreed fee");
-    assert(j1OutcomeText.includes("BDT 6,500"), "Outcome must show BDT 6,500 remaining balance due");
-    const bookingRef = await cdp.eval(`document.querySelector('[data-testid="application-id-value"]')?.innerText?.trim()`);
+    assert(
+      j1OutcomeText.includes("BDT 6,500"),
+      "Outcome must show BDT 6,500 remaining balance due"
+    );
+    const bookingRef = await cdp.eval(
+      `document.querySelector('[data-testid="application-id-value"]')?.innerText?.trim()`
+    );
     assert(/^LNA-[A-Z0-9-]+$/.test(bookingRef), `Expected valid booking ref, got ${bookingRef}`);
     await screenshot(cdp, "journey1-booking-confirmed.png");
 
@@ -425,21 +469,33 @@ async function main() {
       JOIN public.enrollment_financial_agreements a ON a.enrollment_id = e.id
       WHERE e.public_ref = ${sqlLiteral(bookingRef)};
     `);
-    assert(j1Db === "booking_confirmed|booking_confirmed|750000|100000|650000|1", `Unexpected J1 DB state: ${j1Db}`);
+    assert(
+      j1Db === "booking_confirmed|booking_confirmed|750000|100000|650000|1",
+      `Unexpected J1 DB state: ${j1Db}`
+    );
     console.log(`Journey 1 PASSED (${bookingRef}): ${j1Db}`);
 
     // =========================================================================
     // JOURNEY 2: Return via /status -> pay BDT 6,500 -> fully paid + receipts
     // =========================================================================
-    console.log("\n--- Journey 2: Application Status Balance Settlement (BDT 6,500) + Receipts ---");
+    console.log(
+      "\n--- Journey 2: Application Status Balance Settlement (BDT 6,500) + Receipts ---"
+    );
     const recoveryToken1 = issueTestRecoveryToken("e2e-booking@example.invalid", bookingRef);
     await navigate(cdp, `${BASE_URL}/status#recovery=${recoveryToken1}`);
     await waitForBodyText(cdp, /Open your applications/i, "/status recovery token ready");
     await clickByText(cdp, "button", /^View application status$/i);
 
-    const statusBookingText = await waitForBodyText(cdp, /Pay remaining balance\s*·\s*(?:BDT\s*|৳)6,500/i, "/status recovered booking details");
+    const statusBookingText = await waitForBodyText(
+      cdp,
+      /Pay remaining balance\s*·\s*(?:BDT\s*|৳)6,500/i,
+      "/status recovered booking details"
+    );
     assert(statusBookingText.includes(bookingRef), "/status must show booking ref");
-    assert(statusBookingText.includes("Early-bird booking"), "/status must show Early-bird booking");
+    assert(
+      statusBookingText.includes("Early-bird booking"),
+      "/status must show Early-bird booking"
+    );
     assert(/(?:BDT\s*|৳)7,500/.test(statusBookingText), "/status must show 7,500 agreed fee");
     assert(/(?:BDT\s*|৳)1,000/.test(statusBookingText), "/status must show 1,000 verified paid");
     assert(/(?:BDT\s*|৳)6,500/.test(statusBookingText), "/status must show 6,500 balance due");
@@ -448,9 +504,16 @@ async function main() {
     await clickByText(cdp, "button", /Pay remaining balance\s*·\s*(?:BDT\s*|৳)6,500/i);
     await completeMockCheckout(cdp, "BDT 6500.00");
 
-    const j2OutcomeText = await waitForBodyText(cdp, /Tuition balance settled\./i, "Journey 2 settlement outcome");
+    const j2OutcomeText = await waitForBodyText(
+      cdp,
+      /Tuition balance settled\./i,
+      "Journey 2 settlement outcome"
+    );
     assert(j2OutcomeText.includes("BDT 6,500"), "Settlement outcome must show BDT 6,500 received");
-    assert(j2OutcomeText.includes("BDT 7,500"), "Settlement outcome must show BDT 7,500 agreed total");
+    assert(
+      j2OutcomeText.includes("BDT 7,500"),
+      "Settlement outcome must show BDT 7,500 agreed total"
+    );
     assert(j2OutcomeText.includes("BDT 0"), "Settlement outcome must show BDT 0 remaining balance");
     await screenshot(cdp, "journey2-balance-settled.png");
 
@@ -462,11 +525,27 @@ async function main() {
 
     // By design (PAY-10), MOCKPAY- collections set is_test=true so public /status suppresses official PDFs.
     // Assert settled status first, then verify live-classified (is_test=false) collection receipt rendering & PDF download on /status.
-    const statusSettledMockText = await waitForBodyText(cdp, /Payment verified/i, "/status settled mock summary");
-    assert(/(?:BDT\s*|৳)7,500/.test(statusSettledMockText), "Settled /status must show 7,500 verified paid");
-    assert(/(?:BDT\s*|৳)0\b/.test(statusSettledMockText), "Settled /status must show 0 remaining balance due");
-    assert(!/Pay remaining balance/i.test(statusSettledMockText), "Settled /status must not offer pay-balance button");
-    assert(!/Verified payment receipts/i.test(statusSettledMockText), "Mock test receipts must stay hidden from public /status per PAY-10");
+    const statusSettledMockText = await waitForBodyText(
+      cdp,
+      /Payment verified/i,
+      "/status settled mock summary"
+    );
+    assert(
+      /(?:BDT\s*|৳)7,500/.test(statusSettledMockText),
+      "Settled /status must show 7,500 verified paid"
+    );
+    assert(
+      /(?:BDT\s*|৳)0\b/.test(statusSettledMockText),
+      "Settled /status must show 0 remaining balance due"
+    );
+    assert(
+      !/Pay remaining balance/i.test(statusSettledMockText),
+      "Settled /status must not offer pay-balance button"
+    );
+    assert(
+      !/Verified payment receipts/i.test(statusSettledMockText),
+      "Mock test receipts must stay hidden from public /status per PAY-10"
+    );
     await screenshot(cdp, "journey2-status-settled-mock.png");
 
     // Promote isolated test enrollment collections to non-test (simulating verified live gateway PGW response)
@@ -482,20 +561,43 @@ async function main() {
     `);
     const recoveryToken3 = issueTestRecoveryToken("e2e-booking@example.invalid", bookingRef);
     await navigate(cdp, `${BASE_URL}/status?check=live#recovery=${recoveryToken3}`);
-    await waitForBodyText(cdp, /Open your applications/i, "/status live-receipt recovery token ready");
+    await waitForBodyText(
+      cdp,
+      /Open your applications/i,
+      "/status live-receipt recovery token ready"
+    );
     await clickByText(cdp, "button", /^View application status$/i);
 
-    const statusSettledText = await waitForBodyText(cdp, /Verified payment receipts/i, "/status settled receipts section");
-    assert(/(?:BDT\s*|৳)7,500/.test(statusSettledText), "Settled /status must show 7,500 verified paid");
-    assert(/(?:BDT\s*|৳)0\b/.test(statusSettledText), "Settled /status must show 0 remaining balance due");
-    assert(statusSettledText.includes("Booking deposit"), "Settled /status must list Booking deposit receipt");
-    assert(statusSettledText.includes("Balance settlement"), "Settled /status must list Balance settlement receipt");
+    const statusSettledText = await waitForBodyText(
+      cdp,
+      /Verified payment receipts/i,
+      "/status settled receipts section"
+    );
+    assert(
+      /(?:BDT\s*|৳)7,500/.test(statusSettledText),
+      "Settled /status must show 7,500 verified paid"
+    );
+    assert(
+      /(?:BDT\s*|৳)0\b/.test(statusSettledText),
+      "Settled /status must show 0 remaining balance due"
+    );
+    assert(
+      statusSettledText.includes("Booking deposit"),
+      "Settled /status must list Booking deposit receipt"
+    );
+    assert(
+      statusSettledText.includes("Balance settlement"),
+      "Settled /status must list Balance settlement receipt"
+    );
 
     // Click ALL "View receipt" buttons and inspect rendered JSON snapshots in the browser
     const receiptButtonCount = await cdp.eval(`
       Array.from(document.querySelectorAll("button")).filter((b) => /View receipt/i.test(b.innerText)).length
     `);
-    assert(receiptButtonCount === 2, `Expected 2 View receipt buttons on settled application, got ${receiptButtonCount}`);
+    assert(
+      receiptButtonCount === 2,
+      `Expected 2 View receipt buttons on settled application, got ${receiptButtonCount}`
+    );
     await cdp.eval(`
       Array.from(document.querySelectorAll("button"))
         .filter((b) => /View receipt/i.test(b.innerText))
@@ -601,8 +703,8 @@ async function main() {
     // =========================================================================
     console.log("\n--- Journey 3: Early-bird BDT 7,500 Full Payment ---");
     await navigate(cdp, `${BASE_URL}/enroll`);
-    await waitForBodyText(cdp, /Choose full payment/i, "Step 01 full payment card");
-    await clickByText(cdp, "button", /^Choose full payment$/i);
+    await waitForBodyText(cdp, /Pay in full/i, "Step 01 full payment card");
+    await clickByText(cdp, "button", /^Pay in full$/i);
     await fillCommonDetails(cdp, {
       fullName: "Tanvir Hossain",
       email: "e2e-full@example.invalid",
@@ -611,11 +713,20 @@ async function main() {
     await clickByText(cdp, "button[type='submit']", /Continue to bKash\s*·\s*BDT 7,500/i);
     await completeMockCheckout(cdp, "BDT 7500.00");
 
-    const j3OutcomeText = await waitForBodyText(cdp, /Enrollment confirmed\./i, "Journey 3 outcome heading");
+    const j3OutcomeText = await waitForBodyText(
+      cdp,
+      /Enrollment confirmed\./i,
+      "Journey 3 outcome heading"
+    );
     assert(j3OutcomeText.includes("BDT 7,500"), "J3 outcome must show BDT 7,500 paid");
     assert(j3OutcomeText.includes("BDT 0"), "J3 outcome must show BDT 0 balance due");
-    const fullRef = await cdp.eval(`document.querySelector('[data-testid="application-id-value"]')?.innerText?.trim()`);
-    assert(/^LNA-[A-Z0-9-]+$/.test(fullRef) && fullRef !== bookingRef, `Expected distinct J3 ref, got ${fullRef}`);
+    const fullRef = await cdp.eval(
+      `document.querySelector('[data-testid="application-id-value"]')?.innerText?.trim()`
+    );
+    assert(
+      /^LNA-[A-Z0-9-]+$/.test(fullRef) && fullRef !== bookingRef,
+      `Expected distinct J3 ref, got ${fullRef}`
+    );
 
     // Verify PAY-10 keeps official checkout PDF disabled for MOCKPAY- test receipts (returns 404/403),
     // and then confirm full payment DB state cleanly.
@@ -628,7 +739,10 @@ async function main() {
       });
       return res.status;
     })()`);
-    assert(j3MockPdfStatus >= 400, `Expected official public PDF blocked for MOCKPAY- test receipt (PAY-10), got ${j3MockPdfStatus}`);
+    assert(
+      j3MockPdfStatus >= 400,
+      `Expected official public PDF blocked for MOCKPAY- test receipt (PAY-10), got ${j3MockPdfStatus}`
+    );
     await screenshot(cdp, "journey3-full-payment-confirmed.png");
 
     const j3Db = psql(`
@@ -639,7 +753,10 @@ async function main() {
       JOIN public.enrollment_financial_agreements a ON a.enrollment_id = e.id
       WHERE e.public_ref = ${sqlLiteral(fullRef)};
     `);
-    assert(j3Db === "verified|fully_paid|early_bird|750000|750000|0|1", `Unexpected J3 DB state: ${j3Db}`);
+    assert(
+      j3Db === "verified|fully_paid|early_bird|750000|750000|0|1",
+      `Unexpected J3 DB state: ${j3Db}`
+    );
     console.log(`Journey 3 PASSED (${fullRef}, mock PDF guard HTTP ${j3MockPdfStatus}): ${j3Db}`);
 
     // =========================================================================
@@ -649,9 +766,13 @@ async function main() {
     switchBatchToExpiredEarlyBird(adminId, batchId);
 
     await navigate(cdp, `${BASE_URL}/enroll`);
-    const j4Step1Text = await waitForBodyText(cdp, /BDT 12,500/i, "Post-deadline regular BDT 12,500 card");
+    const j4Step1Text = await waitForBodyText(
+      cdp,
+      /BDT 12,500/i,
+      "Post-deadline regular BDT 12,500 card"
+    );
     assert(
-      !/Choose booking/i.test(j4Step1Text),
+      !/Book your seat/i.test(j4Step1Text),
       "Early-bird booking button must not be active after early-bird deadline"
     );
     assert(
@@ -660,7 +781,7 @@ async function main() {
     );
     await screenshot(cdp, "journey4-regular-options.png");
 
-    await clickByText(cdp, "button", /^Choose full payment$/i);
+    await clickByText(cdp, "button", /^Pay in full$/i);
     await fillCommonDetails(cdp, {
       fullName: "Farhana Karim",
       email: "e2e-regular@example.invalid",
@@ -669,10 +790,16 @@ async function main() {
     await clickByText(cdp, "button[type='submit']", /Continue to bKash\s*·\s*BDT 12,500/i);
     await completeMockCheckout(cdp, "BDT 12500.00");
 
-    const j4OutcomeText = await waitForBodyText(cdp, /Enrollment confirmed\./i, "Journey 4 outcome heading");
+    const j4OutcomeText = await waitForBodyText(
+      cdp,
+      /Enrollment confirmed\./i,
+      "Journey 4 outcome heading"
+    );
     assert(j4OutcomeText.includes("BDT 12,500"), "J4 outcome must show BDT 12,500 paid");
     assert(j4OutcomeText.includes("BDT 0"), "J4 outcome must show BDT 0 balance due");
-    const regularRef = await cdp.eval(`document.querySelector('[data-testid="application-id-value"]')?.innerText?.trim()`);
+    const regularRef = await cdp.eval(
+      `document.querySelector('[data-testid="application-id-value"]')?.innerText?.trim()`
+    );
     assert(/^LNA-[A-Z0-9-]+$/.test(regularRef), `Expected valid J4 ref, got ${regularRef}`);
     await screenshot(cdp, "journey4-regular-confirmed.png");
 
@@ -685,14 +812,19 @@ async function main() {
       JOIN public.enrollment_financial_agreements a ON a.enrollment_id = e.id
       WHERE e.public_ref = ${sqlLiteral(regularRef)};
     `);
-    assert(j4Db === "verified|fully_paid|regular|1250000|1250000|0|750000", `Unexpected J4 DB state: ${j4Db}`);
+    assert(
+      j4Db === "verified|fully_paid|regular|1250000|1250000|0|750000",
+      `Unexpected J4 DB state: ${j4Db}`
+    );
     console.log(`Journey 4 PASSED (${regularRef}): ${j4Db}`);
 
     console.log("\nALL 4 NON-PRODUCTION BROWSER ACCEPTANCE JOURNEYS PASSED.");
   } catch (err) {
     try {
       const url = await cdp.eval(`window.location.href`).catch(() => "unknown");
-      const text = await cdp.eval(`document.body ? document.body.innerText.slice(0, 1500) : ""`).catch(() => "");
+      const text = await cdp
+        .eval(`document.body ? document.body.innerText.slice(0, 1500) : ""`)
+        .catch(() => "");
       console.error(`FAILURE DIAGNOSTIC URL=${url}\nBODY_TEXT:\n${text}`);
       await screenshot(cdp, "failure-debug.png").catch(() => {});
     } catch {

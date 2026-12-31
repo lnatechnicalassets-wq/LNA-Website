@@ -6,6 +6,7 @@ import {
   fireEvent,
   cleanup,
   waitFor,
+  act,
 } from "@testing-library/react";
 import type { Course, Batch } from "@/lib/content";
 import { MTO_BATCH_1_CANONICAL_CONFIG } from "@/lib/enrollment/pricing";
@@ -32,10 +33,12 @@ function render(ui: React.ReactElement) {
 }
 
 let mockSearchParams = new URLSearchParams();
+const mockRouterRefresh = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mockSearchParams,
   usePathname: () => "/enroll",
+  useRouter: () => ({ refresh: mockRouterRefresh }),
 }));
 
 const testProvenance = {
@@ -268,9 +271,11 @@ function createOfficialConfig(submissionEnabled: boolean): EnrollmentConfig {
 describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details -> 03 Payment)", () => {
   beforeEach(() => {
     mockSearchParams = new URLSearchParams("course=mto-readiness&batch=batch-mto-2026-01");
+    mockRouterRefresh.mockClear();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     vi.restoreAllMocks();
   });
@@ -281,26 +286,64 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
         courses={testCourses}
         batches={testBatches}
         config={createOfficialConfig(true)}
-        batchPricingMap={makeMtoPricingMap()}
+        batchPricingMap={makeMtoPricingMap({
+          earlyBirdEndsAt: "2027-01-05T23:59:59+06:00",
+          balanceDueAt: "2027-01-15T10:00:00+06:00",
+        })}
         courseMentorsMap={testMentors}
+        supportWhatsappHref="https://wa.me/message/OKHV5EGPO7MHI1"
         checkoutMode="live"
+        initialNowMs={Date.parse("2026-12-31T22:21:10+06:00")}
       />
     );
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(
       /Choose how you\s+pay\./i
     );
-    expect(screen.getByText("Early-bird booking")).toBeDefined();
-    expect(screen.getByText("Full payment")).toBeDefined();
+    expect(screen.getByText("Early-bird offer ends in")).toBeDefined();
+    expect(screen.getByText("Days")).toBeDefined();
+    expect(screen.getByText("Hours")).toBeDefined();
+    expect(screen.getByText("Minutes")).toBeDefined();
+    expect(screen.getByText("Seconds")).toBeDefined();
+    expect(screen.getByText(/Offer ends:/i)).toBeDefined();
+    expect(screen.getByText("5 January 2027.")).toBeDefined();
+
+    expect(screen.getByText("Early-bird Booking")).toBeDefined();
+    expect(screen.getByText("Book now, pay the rest later.")).toBeDefined();
+    expect(screen.getByText("Booking payment")).toBeDefined();
     expect(screen.getByText("BDT 1,000")).toBeDefined();
     expect(screen.getByText("BDT 6,500")).toBeDefined();
-    expect(screen.getAllByText("BDT 7,500").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("15 January, 10 AM.")).toBeDefined();
+
+    expect(screen.getByText("Full Payment")).toBeDefined();
+    expect(screen.getByText("One-time payment for the full course.")).toBeDefined();
+    expect(screen.getAllByText("Save BDT 5,000").length).toBe(2);
+    expect(screen.queryByText(/40% OFF/i)).toBeNull();
+    expect(screen.queryByText("Savings")).toBeNull();
+    expect(screen.getAllByText("Course fee").length).toBe(1);
+    expect(screen.getAllByText("BDT 12,500").length).toBe(2);
+    expect(screen.getByText("BDT 12,500.")).toBeDefined();
+    expect(screen.getByText("No remaining balance.")).toBeDefined();
+    expect(screen.getAllByText("BDT 7,500").length).toBe(2);
     expect(screen.queryByText(/Installment plan/i)).toBeNull();
 
-    // All 5 authentic mentor names rendered
+    // All 5 authentic mentor names, roles, and organizations rendered simultaneously + announcement banner
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === "P" &&
+          /Book before\s+6 January\s+to secure your discount\./i.test(el.textContent ?? "")
+      )
+    ).toBeDefined();
     for (const mentor of testMentors["mto-readiness"]) {
       expect(screen.getByText(mentor.name)).toBeDefined();
+      expect(screen.getByText(mentor.role)).toBeDefined();
     }
+
+    // Payment help row + WhatsApp support link
+    expect(screen.getByText("Payment problem?")).toBeDefined();
+    const waLink = screen.getByRole("link", { name: /WhatsApp/i });
+    expect(waLink.getAttribute("href")).toBe("https://wa.me/message/OKHV5EGPO7MHI1");
   });
 
   it("selects Early-bird booking -> Screen 2 -> preserves inputs when switching options -> launches bKash BDT 1,000", async () => {
@@ -319,15 +362,21 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
         config={createOfficialConfig(true)}
         batchPricingMap={makeMtoPricingMap()}
         courseMentorsMap={testMentors}
+        supportWhatsappHref="https://wa.me/message/OKHV5EGPO7MHI1"
         checkoutMode="live"
         onStartCheckout={onStartCheckout}
         onRedirectToCheckout={onRedirectToCheckout}
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Choose booking/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Book your seat/i }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(
       /Complete your\s+enrollment\./i
+    );
+    expect(screen.getByText("Save BDT 5,000")).toBeDefined();
+    expect(screen.getByText("Payment problem?")).toBeDefined();
+    expect(screen.getByRole("link", { name: /WhatsApp/i }).getAttribute("href")).toBe(
+      "https://wa.me/message/OKHV5EGPO7MHI1"
     );
     expect(screen.getByRole("button", { name: /Continue to bKash · BDT 1,000/i })).toBeDefined();
 
@@ -346,9 +395,11 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
       target: { value: "Recent graduate" },
     });
 
-    // Switch option back to Full payment and confirm form fields stayed preserved
+    // Switch option back to Full payment and confirm selected booking card & form fields stayed preserved
     fireEvent.click(screen.getByRole("button", { name: /Change option/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Choose full payment/i }));
+    const bookingCard = screen.getByText("Early-bird Booking").closest("article");
+    expect(bookingCard?.getAttribute("data-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /Pay in full/i }));
     expect((screen.getByLabelText(/Full name/i) as HTMLInputElement).value).toBe("Samira Rahman");
     expect((screen.getByLabelText(/University/i) as HTMLInputElement).value).toBe(
       "Dhaka University"
@@ -357,7 +408,7 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
 
     // Switch back to booking and submit
     fireEvent.click(screen.getByRole("button", { name: /Back to options/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Choose booking/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Book your seat/i }));
 
     fireEvent.click(screen.getByRole("checkbox", { name: /I accept the enrollment/i }));
     fireEvent.click(screen.getByRole("button", { name: /Continue to bKash · BDT 1,000/i }));
@@ -391,9 +442,11 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
       />
     );
 
-    expect(screen.queryByText("Early-bird booking")).toBeNull();
-    expect(screen.getByText("Full payment")).toBeDefined();
-    expect(screen.getAllByText("BDT 12,500").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("Early-bird Booking")).toBeNull();
+    expect(screen.queryByText("Early-bird offer ends in")).toBeNull();
+    expect(screen.queryByText(/Save BDT 5,000/i)).toBeNull();
+    expect(screen.getByText("Full Payment")).toBeDefined();
+    expect(screen.getByText("BDT 12,500")).toBeDefined();
   });
 
   it("blocks unavailable requested intakes cleanly without substituting another paid course", () => {
@@ -553,9 +606,9 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
       screen.getByText(/Booking reservation is temporarily unavailable while the balance schedule/i)
     ).toBeDefined();
     expect(screen.queryByText(/administrator/i)).toBeNull();
-    expect(screen.queryByRole("button", { name: /Choose booking/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Book your seat/i })).toBeNull();
     expect(screen.getByText("Currently unavailable")).toBeDefined();
-    expect(screen.getByRole("button", { name: /Choose full payment/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Pay in full/i })).toBeDefined();
 
     // Once admin publishes a confirmed balance_due_at, live booking immediately becomes actionable
     rerender(
@@ -565,15 +618,96 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
           batches={testBatches}
           config={createOfficialConfig(true)}
           checkoutMode="live"
-          batchPricingMap={makeMtoPricingMap({ balanceDueAt: "2027-01-20T23:59:59+06:00" })}
+          batchPricingMap={makeMtoPricingMap({ balanceDueAt: "2027-01-15T10:00:00+06:00" })}
         />
       </LoadingWrapper>
     );
 
     expect(screen.queryByText(/Booking reservation is temporarily unavailable/i)).toBeNull();
-    const bookingBtn = screen.getByRole<HTMLButtonElement>("button", { name: /Choose booking/i });
+    const bookingBtn = screen.getByRole<HTMLButtonElement>("button", { name: /Book your seat/i });
     expect(bookingBtn.disabled).toBe(false);
+    expect(screen.getByText("15 January, 10 AM.")).toBeDefined();
     fireEvent.click(bookingBtn);
-    expect(screen.getByText(/Balance due by 20 January 2027/i)).toBeDefined();
+    expect(screen.getByText(/Balance due before 15 January, 10 AM/i)).toBeDefined();
+  });
+
+  it("derives non-MTO savings and percentage dynamically from pricing data", () => {
+    render(
+      <EnrollmentView
+        courses={testCourses}
+        batches={testBatches}
+        config={createOfficialConfig(true)}
+        checkoutMode="live"
+        batchPricingMap={makeMtoPricingMap({
+          regularFeePoisha: "1000000",
+          earlyBirdFeePoisha: "750000",
+          bookingAmountPoisha: "200000",
+          earlyBirdEndsAt: "2099-02-10T23:59:59+06:00",
+          balanceDueAt: "2099-02-20T10:00:00+06:00",
+        })}
+      />
+    );
+
+    expect(screen.getByText("One-time payment for the full course.")).toBeDefined();
+    expect(screen.getAllByText("Save BDT 2,500").length).toBe(2);
+    expect(screen.queryByText(/25% OFF/i)).toBeNull();
+    expect(screen.getByText("BDT 2,000")).toBeDefined();
+    expect(screen.getByText("BDT 5,500")).toBeDefined();
+  });
+
+  it("locks selection while refreshing pricing at countdown expiry and switches to regular BDT 12,500 afterward", async () => {
+    vi.useFakeTimers();
+    const startMs = Date.parse("2027-01-05T23:59:57.000+06:00");
+    vi.setSystemTime(startMs);
+
+    let resolveRefresh: (() => void) | null = null;
+    const onRefreshPricing = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveRefresh = resolve;
+        })
+    );
+
+    render(
+      <EnrollmentView
+        courses={testCourses}
+        batches={testBatches}
+        config={createOfficialConfig(true)}
+        checkoutMode="live"
+        batchPricingMap={makeMtoPricingMap({
+          earlyBirdEndsAt: "2027-01-05T23:59:59.000+06:00",
+          balanceDueAt: "2027-01-15T10:00:00+06:00",
+        })}
+        initialNowMs={startMs}
+        onRefreshPricing={onRefreshPricing}
+      />
+    );
+
+    expect(screen.getByText("Early-bird offer ends in")).toBeDefined();
+    expect(screen.getByTestId("countdown-seconds").textContent).toBe("02");
+
+    // Advance past the 23:59:59+06:00 expiry
+    await act(async () => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    expect(onRefreshPricing).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Confirming current pricing before continuing/i)).toBeDefined();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: /Pay in full/i }).disabled).toBe(
+      true
+    );
+    expect(screen.queryByRole("button", { name: /Book your seat/i })).toBeNull();
+
+    // Complete authoritative refresh -> regular BDT 12,500 only, no countdown/discount highlights
+    await act(async () => {
+      resolveRefresh?.();
+    });
+
+    expect(screen.queryByText("Early-bird offer ends in")).toBeNull();
+    expect(screen.queryByText("Early-bird Booking")).toBeNull();
+    expect(screen.queryByText(/Save BDT 5,000/i)).toBeNull();
+    const regularBtn = screen.getByRole<HTMLButtonElement>("button", { name: /Pay in full/i });
+    expect(regularBtn.disabled).toBe(false);
+    expect(screen.getByText("BDT 12,500")).toBeDefined();
   });
 });

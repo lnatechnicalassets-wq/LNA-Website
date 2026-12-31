@@ -319,6 +319,122 @@ export function formatDhakaDate(iso: string | null | undefined): string {
   }).format(new Date(ms));
 }
 
+/**
+ * Formats an inclusive offer end date in Asia/Dhaka ("5 January 2027").
+ * Handles midnight 00:00:00+06:00 cutoffs as the ending of the previous day cleanly.
+ */
+export function formatDhakaOfferEndDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  const dhaka = new Date(ms + 6 * 60 * 60 * 1000);
+  const adjustedMs =
+    dhaka.getUTCHours() === 0 && dhaka.getUTCMinutes() === 0 && dhaka.getUTCSeconds() === 0
+      ? ms - 1
+      : ms;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Dhaka",
+  }).format(new Date(adjustedMs));
+}
+
+/**
+ * Formats the next calendar cutoff day/month in Asia/Dhaka ("6 January").
+ * Works consistently whether the stored end timestamp is 23:59:59+06:00 or 00:00:00+06:00.
+ */
+export function formatDhakaCutoffDayMonth(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Dhaka",
+  }).format(new Date(ms + 60_000));
+}
+
+/**
+ * Formats a deadline timestamp in Asia/Dhaka using concise day, month, and 12h clock
+ * (e.g. "15 January, 10 AM" or "15 January, 10:30 AM").
+ */
+export function formatDhakaDayMonthTime(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  const dateLabel = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Dhaka",
+  }).format(new Date(ms));
+  const dhaka = new Date(ms + 6 * 60 * 60 * 1000);
+  const h24 = dhaka.getUTCHours();
+  const min = dhaka.getUTCMinutes();
+  const period = h24 >= 12 ? "PM" : "AM";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  const timePart =
+    min === 0 ? `${h12} ${period}` : `${h12}:${String(min).padStart(2, "0")} ${period}`;
+  return `${dateLabel}, ${timePart}`;
+}
+
+export interface DiscountSummary {
+  hasDiscount: boolean;
+  savingsPoisha: bigint;
+  discountPercent: bigint;
+}
+
+/**
+ * Computes integer-only savings and percentage off regular course tuition.
+ */
+export function computeDiscountSummary(
+  regularFeePoisha: bigint,
+  totalFeePoisha: bigint
+): DiscountSummary {
+  if (regularFeePoisha <= 0n || totalFeePoisha >= regularFeePoisha) {
+    return { hasDiscount: false, savingsPoisha: 0n, discountPercent: 0n };
+  }
+  const savingsPoisha = regularFeePoisha - totalFeePoisha;
+  const discountPercent = (savingsPoisha * 100n + regularFeePoisha / 2n) / regularFeePoisha;
+  return { hasDiscount: true, savingsPoisha, discountPercent };
+}
+
+export interface CountdownParts {
+  expired: boolean;
+  days: string;
+  hours: string;
+  minutes: string;
+  seconds: string;
+}
+
+/**
+ * Splits remaining time before an authoritative ISO expiry into zero-padded D/H/M/S segments.
+ */
+export function getCountdownParts(
+  endIso: string | null | undefined,
+  nowMs: number
+): CountdownParts | null {
+  if (!endIso) return null;
+  const endMs = Date.parse(endIso);
+  if (!Number.isFinite(endMs)) return null;
+  const diffMs = endMs - nowMs;
+  if (diffMs <= 0) {
+    return { expired: true, days: "00", hours: "00", minutes: "00", seconds: "00" };
+  }
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSeconds / 86_400);
+  const hours = Math.floor((totalSeconds % 86_400) / 3_600);
+  const minutes = Math.floor((totalSeconds % 3_600) / 60);
+  const seconds = totalSeconds % 60;
+  return {
+    expired: false,
+    days: String(days).padStart(2, "0"),
+    hours: String(hours).padStart(2, "0"),
+    minutes: String(minutes).padStart(2, "0"),
+    seconds: String(seconds).padStart(2, "0"),
+  };
+}
+
 export const batchPricingAdminSchema = z
   .object({
     regularFeePoisha: z.bigint().min(0n),

@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { getHomeRepository } from "@/lib/content";
 import { getEnrollmentConfig } from "@/lib/enrollment/config";
 import { getCourseMentorRoster, getMentorAvatar } from "@/lib/mentors";
 import {
@@ -48,6 +49,9 @@ export default async function EnrollPage({
 }) {
   const catalogPromise = getPublicCatalogFromSupabase().catch(() => ({ courses: [], batches: [] }));
   const mentorsPromise = getPublicMentors().catch(() => []);
+  const contactPromise = getHomeRepository()
+    .getContactConfig()
+    .catch(() => null);
   const outcomePromise = searchParams.then(async (params) => {
     const outcomeParam = singleQueryParam(params.outcome);
     const initialOutcome = await getEnrollmentOutcomeSummaryByToken(
@@ -69,8 +73,9 @@ export default async function EnrollPage({
   const [
     { courses, batches, questionConfig, pricingConfigs },
     allMentors,
+    contactConfig,
     { initialOutcome, invalidOutcomeNotice },
-  ] = await Promise.all([catalogWithExtras, mentorsPromise, outcomePromise]);
+  ] = await Promise.all([catalogWithExtras, mentorsPromise, contactPromise, outcomePromise]);
 
   let checkoutReceiptAvailable = false;
   if (initialOutcome?.outcome === "confirmed" && initialOutcome.payablePoisha > 0) {
@@ -123,6 +128,7 @@ export default async function EnrollPage({
         config={effectiveConfig}
         batchPricingMap={batchPricingMap}
         courseMentorsMap={courseMentorsMap}
+        supportWhatsappHref={contactConfig?.whatsapp ?? null}
         checkoutMode={runtime.checkoutMode}
         sandboxPaymentEnabled={runtime.sandboxPaymentEnabled}
         manualPaymentEnabled={runtime.manualPaymentEnabled}
@@ -130,6 +136,7 @@ export default async function EnrollPage({
         checkoutReceiptAvailable={checkoutReceiptAvailable}
         initialOutcome={initialOutcome}
         invalidOutcomeNotice={invalidOutcomeNotice}
+        initialNowMs={Date.now()}
       />
     </Suspense>
   );

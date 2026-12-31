@@ -1,17 +1,119 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
-import { AlertCircle, ArrowRight } from "lucide-react";
-import type { Batch, Course } from "@/lib/content";
 import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  Building2,
+  CalendarClock,
+  UsersRound,
+} from "lucide-react";
+import type { Batch, Course } from "@/lib/content";
+import { OfficialCompanyLogo } from "@/components/home/company-logo";
+import { courseHeroPortraitFrames } from "@/lib/content/course-detail-hero";
+import { getMentorCompanyLogo } from "@/lib/mentors";
+import { usesMentorMediaSource } from "@/lib/mentor-media";
+import {
+  computeDiscountSummary,
   formatBdtLabel,
-  formatDhakaDate,
+  formatDhakaCutoffDayMonth,
+  formatDhakaDayMonthTime,
+  formatDhakaOfferEndDate,
+  getCountdownParts,
   type PaymentOptionCode,
   type QuotedPaymentOption,
   type ResolvedBatchPricing,
 } from "@/lib/enrollment/pricing";
+import { PaymentHelpRow } from "./payment-help-row";
 import styles from "./enrollment-view.module.css";
+
+function MentorRosterRow({
+  mentor,
+  accent,
+}: {
+  mentor: AdmissionsMentorCard;
+  accent: "01" | "02" | "03" | "04";
+}) {
+  const [failed, setFailed] = useState(false);
+  const frame = courseHeroPortraitFrames[mentor.id];
+  const calibrated = Boolean(
+    frame && mentor.portraitSrc && frame.sources.includes(mentor.portraitSrc)
+  );
+  const logo = getMentorCompanyLogo(
+    frame ? { id: mentor.id, organization: mentor.organization } : mentor
+  );
+
+  return (
+    <li className={styles.mentorRosterItem} data-accent={accent}>
+      <div className={styles.mentorRosterAvatar}>
+        {!mentor.portraitSrc || failed ? (
+          <span className={styles.mentorSlideInitials} aria-hidden="true">
+            {mentor.name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("")}
+          </span>
+        ) : calibrated && frame ? (
+          <div
+            className={styles.mentorPortraitCanvas}
+            style={{ aspectRatio: `${frame.crop[2]} / ${frame.crop[3]}` }}
+          >
+            <Image
+              src={mentor.portraitSrc}
+              alt={mentor.name}
+              width={frame.sourceWidth}
+              height={frame.sourceHeight}
+              loading="eager"
+              sizes="64px"
+              unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
+              className={styles.mentorNormalizedImage}
+              style={{
+                position: "absolute",
+                width: `${(frame.sourceWidth / frame.crop[2]) * 100}%`,
+                height: `${(frame.sourceHeight / frame.crop[3]) * 100}%`,
+                left: `${(-frame.crop[0] / frame.crop[2]) * 100}%`,
+                top: `${(-frame.crop[1] / frame.crop[3]) * 100}%`,
+                maxWidth: "none",
+              }}
+              onError={() => setFailed(true)}
+            />
+          </div>
+        ) : (
+          <Image
+            src={mentor.portraitSrc}
+            alt={mentor.name}
+            fill
+            loading="eager"
+            sizes="64px"
+            unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
+            className={styles.mentorFallbackImage}
+            onError={() => setFailed(true)}
+          />
+        )}
+      </div>
+
+      <div className={styles.mentorRosterInfo}>
+        <h3 className={styles.mentorRosterName}>{mentor.name}</h3>
+        {mentor.role && <p className={styles.mentorRosterRole}>{mentor.role}</p>}
+      </div>
+
+      {logo ? (
+        <div className={styles.mentorRosterLogoWrap} title={mentor.organization}>
+          <OfficialCompanyLogo src={logo.src} alt={mentor.organization} size="modal" />
+        </div>
+      ) : (
+        mentor.organization && (
+          <div className={styles.mentorRosterLogoWrap}>
+            <span className={styles.mentorRosterOrgFallback}>{mentor.organization}</span>
+          </div>
+        )
+      )}
+    </li>
+  );
+}
 
 export interface AdmissionsMentorCard {
   id: string;
@@ -38,8 +140,12 @@ export interface PaymentOptionStepProps {
   onToggleIntakePicker: () => void;
   onSelectIntake: (courseId: string, batchId: string) => void;
   resolvedPricing: ResolvedBatchPricing | null;
+  selectedOptionCode?: PaymentOptionCode | null;
+  nowMs?: number;
+  isRefreshingPricing?: boolean;
   mentors: readonly AdmissionsMentorCard[];
   programStats: ReadonlyArray<{ value: string; label: string }>;
+  supportWhatsappHref?: string | null;
   unavailableMessage: string | null;
   submitError?: string | null;
   canSubmitOnline: boolean;
@@ -47,20 +153,12 @@ export interface PaymentOptionStepProps {
   onChooseOption: (option: PaymentOptionCode) => void;
 }
 
-function getNextDhakaDayAfter(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return "";
-  // Add 2 hours past 23:59:59+06:00 to reach next calendar day in Asia/Dhaka cleanly
-  return formatDhakaDate(new Date(ms + 2 * 60 * 60 * 1000).toISOString());
-}
-
 function formatOptionTitle(option: QuotedPaymentOption): string {
   switch (option.option) {
     case "booking":
-      return option.pricingTier === "early_bird" ? "Early-bird booking" : "Booking deposit";
+      return option.pricingTier === "early_bird" ? "Early-bird Booking" : "Booking deposit";
     case "full_payment":
-      return "Full payment";
+      return "Full Payment";
     case "installment":
       return "Installment plan";
     case "free":
@@ -71,9 +169,9 @@ function formatOptionTitle(option: QuotedPaymentOption): string {
 function formatOptionAction(option: PaymentOptionCode): string {
   switch (option) {
     case "booking":
-      return "Choose booking";
+      return "Book your seat";
     case "full_payment":
-      return "Choose full payment";
+      return "Pay in full";
     case "installment":
       return "Choose installment";
     case "free":
@@ -91,8 +189,12 @@ export function PaymentOptionStep({
   onToggleIntakePicker,
   onSelectIntake,
   resolvedPricing,
+  selectedOptionCode = null,
+  nowMs = Date.now(),
+  isRefreshingPricing = false,
   mentors,
   programStats,
+  supportWhatsappHref = null,
   unavailableMessage,
   submitError,
   canSubmitOnline,
@@ -101,7 +203,20 @@ export function PaymentOptionStep({
 }: PaymentOptionStepProps) {
   const hasMultipleIntakes = eligibleIntakes.length > 1;
   const needsSelection = !selectedCourse || !selectedBatch || showIntakePicker;
-  const nextRegularDate = getNextDhakaDayAfter(resolvedPricing?.earlyBirdEndsAt);
+  const cutoffDayMonth = formatDhakaCutoffDayMonth(resolvedPricing?.earlyBirdEndsAt);
+  const offerEndDate = formatDhakaOfferEndDate(resolvedPricing?.earlyBirdEndsAt);
+  const countdown =
+    resolvedPricing?.isEarlyBirdActive && resolvedPricing.earlyBirdEndsAt
+      ? getCountdownParts(resolvedPricing.earlyBirdEndsAt, nowMs)
+      : null;
+  const showEarlyBirdCountdown = Boolean(
+    resolvedPricing?.isEarlyBirdActive &&
+      resolvedPricing.earlyBirdEndsAt &&
+      countdown &&
+      !countdown.expired &&
+      !isRefreshingPricing
+  );
+  const mentorCount = mentors.length;
 
   return (
     <div className={styles.container}>
@@ -130,9 +245,9 @@ export function PaymentOptionStep({
 
         {needsSelection && (
           <section aria-label="Available course intakes" className={styles.intakePicker}>
-            <h2 className="text-base font-bold text-[#102C3B]">Select program intake</h2>
+            <h2 className="text-base font-medium text-[#111216]">Select program intake</h2>
             {eligibleIntakes.length === 0 ? (
-              <p className="mt-2 text-sm text-[#3C5663]">
+              <p className="mt-2 text-sm text-[#666A73]">
                 No upcoming intakes are currently open for online enrollment.
               </p>
             ) : (
@@ -144,13 +259,17 @@ export function PaymentOptionStep({
                     <button
                       key={`${item.course.id}:${item.batch.id}`}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => onSelectIntake(item.course.id, item.batch.id)}
                       className={`${styles.intakeCard} ${isSelected ? styles.intakeCardActive : ""}`}
                     >
-                      <span className="text-sm font-bold text-[#102C3B]">
-                        {item.shortCourseTitle} / {item.intakeLabel}
+                      <span className="flex w-full items-center justify-between gap-2 text-sm font-semibold text-[#111216]">
+                        <span>
+                          {item.shortCourseTitle} / {item.intakeLabel}
+                        </span>
+                        {isSelected && <span className={styles.intakeSelectedTag}>Selected</span>}
                       </span>
-                      <span className="text-xs text-[#3C5663]">
+                      <span className="text-xs text-[#666A73]">
                         {item.batch.scheduleDescription}
                       </span>
                     </button>
@@ -183,188 +302,351 @@ export function PaymentOptionStep({
         )}
 
         {selectedCourse && selectedBatch && resolvedPricing && (
-          <div className={styles.screenOneGrid}>
-            {/* Main Column (~65%): Payment Selection Cards */}
-            <div className={styles.mainColumn}>
-              <h1 className={styles.pageTitle}>
-                Choose how you <em className={styles.serifAccent}>pay.</em>
-              </h1>
+          <>
+            <div className={styles.screenOneGrid}>
+              {/* Main Column (~63%): Eyebrow, H1, Countdown & Vibrant Payment Option Cards */}
+              <div className={styles.mainColumn}>
+                <p className={styles.pageEyebrow}>Enrollment &amp; Payment</p>
+                <h1 className={styles.pageTitle}>
+                  Choose how you <em className={styles.serifAccent}>pay.</em>
+                </h1>
 
-              {resolvedPricing.isEarlyBirdActive && resolvedPricing.earlyBirdEndsAt ? (
-                <p className={styles.deadlineLead}>
-                  Early-bird offer ends{" "}
-                  <strong className={styles.numerals}>
-                    {formatDhakaDate(resolvedPricing.earlyBirdEndsAt)}.
-                  </strong>
-                </p>
-              ) : (
-                <p className={styles.pageLead}>
-                  Select your payment option below to complete your enrollment.
-                </p>
-              )}
-
-              <div className={styles.passList}>
-                {resolvedPricing.options.map((opt) => {
-                  const tone =
-                    opt.option === "booking" || opt.option === "free"
-                      ? "teal"
-                      : opt.option === "full_payment"
-                        ? "ocean"
-                        : "orange";
-                  const canProceed = canSubmitOnline && opt.liveCheckoutAllowed;
-
-                  return (
-                    <article
-                      key={opt.option}
-                      className={styles.passCard}
-                      data-unavailable={!canProceed ? "true" : undefined}
-                    >
-                      <div className={styles.passPricePanel} data-tone={tone}>
-                        <p className={styles.passPayNow}>Pay now</p>
-                        <p className={`${styles.passAmount} ${styles.numerals}`}>
-                          {opt.payTodayPoisha === 0n ? "Free" : formatBdtLabel(opt.payTodayPoisha)}
+                {isRefreshingPricing ? (
+                  <p role="status" className={styles.refreshNotice}>
+                    Confirming current pricing before continuing…
+                  </p>
+                ) : showEarlyBirdCountdown && countdown ? (
+                  <div
+                    className={styles.countdownSection}
+                    aria-label={`Early-bird offer ends ${offerEndDate}`}
+                  >
+                    {cutoffDayMonth && (
+                      <div className={styles.announcementBanner}>
+                        <CalendarClock size={20} strokeWidth={2.2} aria-hidden="true" />
+                        <p className={styles.announcementText}>
+                          Book before <span className={styles.numerals}>{cutoffDayMonth}</span> to
+                          secure your discount.
                         </p>
                       </div>
+                    )}
 
-                      <div className={styles.passInfoPanel}>
-                        <h2 className={styles.passHeading}>{formatOptionTitle(opt)}</h2>
-
-                        <dl className={styles.feeLedger}>
-                          <div className={styles.feeLedgerRow}>
-                            <dt>Total fee</dt>
-                            <dd className={styles.numerals}>
-                              {formatBdtLabel(opt.totalFeePoisha)}
-                            </dd>
-                          </div>
-                          <div className={styles.feeLedgerRow}>
-                            <dt>Balance due</dt>
-                            <dd className={styles.numerals}>
-                              {formatBdtLabel(opt.remainingBalancePoisha)}
-                            </dd>
-                          </div>
-                        </dl>
-
-                        <p className={styles.passNote}>
-                          {opt.option === "booking"
-                            ? !opt.liveCheckoutAllowed
-                              ? "Counts toward your course fee."
-                              : opt.balanceDueAt
-                                ? `Counts toward your course fee. Balance due by ${formatDhakaDate(opt.balanceDueAt)}.`
-                                : "Counts toward your course fee. Balance due date: to be confirmed."
-                            : opt.option === "full_payment"
-                              ? "No remaining tuition balance."
-                              : opt.option === "installment"
-                                ? opt.balanceDueAt
-                                  ? `Counts toward your course fee. Remaining balance due by ${formatDhakaDate(opt.balanceDueAt)}.`
-                                  : "Counts toward your course fee."
-                                : "No tuition fee is required for this registration."}
-                        </p>
-
-                        {!opt.liveCheckoutAllowed && (
-                          <p className={styles.unavailableNote}>
-                            Booking reservation is temporarily unavailable while the balance
-                            schedule is being finalized. Full payment is open below.
-                          </p>
-                        )}
-
-                        <div className={styles.passActionWrap}>
-                          {canProceed ? (
-                            <button
-                              type="button"
-                              onClick={() => onChooseOption(opt.option)}
-                              className={styles.primaryBtn}
+                    <div className={styles.countdownBody}>
+                      <div className={styles.countdownTimerGroup}>
+                        <p className={styles.countdownTitle}>Early-bird offer ends in</p>
+                        <div className={styles.countdownRow} aria-live="off">
+                          <div className={styles.countdownUnit}>
+                            <span
+                              data-testid="countdown-days"
+                              className={`${styles.countdownDigits} ${styles.numerals}`}
                             >
-                              <span>{formatOptionAction(opt.option)}</span>
-                              <ArrowRight size={17} aria-hidden="true" />
-                            </button>
-                          ) : (
-                            <span className={styles.unavailableBadge}>
-                              {!opt.liveCheckoutAllowed
-                                ? "Currently unavailable"
-                                : "Enrollment closed"}
+                              {countdown.days}
                             </span>
-                          )}
+                            <span className={styles.countdownLabel}>Days</span>
+                          </div>
+                          <span className={styles.countdownSep} aria-hidden="true">
+                            :
+                          </span>
+                          <div className={styles.countdownUnit}>
+                            <span
+                              data-testid="countdown-hours"
+                              className={`${styles.countdownDigits} ${styles.numerals}`}
+                            >
+                              {countdown.hours}
+                            </span>
+                            <span className={styles.countdownLabel}>Hours</span>
+                          </div>
+                          <span className={styles.countdownSep} aria-hidden="true">
+                            :
+                          </span>
+                          <div className={styles.countdownUnit}>
+                            <span
+                              data-testid="countdown-minutes"
+                              className={`${styles.countdownDigits} ${styles.numerals}`}
+                            >
+                              {countdown.minutes}
+                            </span>
+                            <span className={styles.countdownLabel}>Minutes</span>
+                          </div>
+                          <span className={styles.countdownSep} aria-hidden="true">
+                            :
+                          </span>
+                          <div className={styles.countdownUnit}>
+                            <span
+                              data-testid="countdown-seconds"
+                              className={`${styles.countdownDigits} ${styles.numerals}`}
+                            >
+                              {countdown.seconds}
+                            </span>
+                            <span className={styles.countdownLabel}>Seconds</span>
+                          </div>
                         </div>
                       </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              {resolvedPricing.isEarlyBirdActive &&
-                resolvedPricing.earlyBirdEndsAt &&
-                resolvedPricing.regularFeePoisha > resolvedPricing.effectiveTotalFeePoisha && (
-                  <p className={styles.regularNotice}>
-                    Regular fee for new enrollments from{" "}
-                    <span className={styles.numerals}>{nextRegularDate}:</span>{" "}
-                    <strong className={styles.numerals}>
-                      {formatBdtLabel(resolvedPricing.regularFeePoisha)}.
-                    </strong>
+                      <p className={styles.countdownExpiry}>
+                        Offer ends: <strong className={styles.numerals}>{offerEndDate}.</strong>
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className={styles.pageLead}>
+                    Select your payment option below to complete your enrollment.
                   </p>
                 )}
-            </div>
 
-            {/* Supporting Column (~35%): Program Overview & 5 Real Mentors */}
-            <aside aria-label="Program overview and mentors" className={styles.supportColumn}>
-              <h2 className={styles.supportHeading}>The program</h2>
-              <p className={styles.programSummary}>{selectedCourse.summary}</p>
+                <div className={styles.passList}>
+                  {resolvedPricing.options.map((opt) => {
+                    const tone =
+                      opt.option === "booking" || opt.option === "free"
+                        ? "teal"
+                        : opt.option === "full_payment"
+                          ? "ocean"
+                          : "orange";
+                    const canProceed = canSubmitOnline && opt.liveCheckoutAllowed;
+                    const discount = resolvedPricing.isEarlyBirdActive
+                      ? computeDiscountSummary(resolvedPricing.regularFeePoisha, opt.totalFeePoisha)
+                      : { hasDiscount: false, savingsPoisha: 0n, discountPercent: 0n };
+                    const showDiscount = !isRefreshingPricing && discount.hasDiscount;
 
-              {programStats.length > 0 && (
-                <div className={styles.statGrid}>
-                  {programStats.map((stat) => (
-                    <div key={stat.label} className={styles.statItem}>
-                      <span className={`${styles.statValue} ${styles.numerals}`}>{stat.value}</span>
-                      <span className={styles.statLabel}>{stat.label}</span>
-                    </div>
-                  ))}
+                    return (
+                      <article
+                        key={opt.option}
+                        className={styles.passCard}
+                        data-tone={tone}
+                        data-selected={selectedOptionCode === opt.option ? "true" : undefined}
+                        data-unavailable={!canProceed ? "true" : undefined}
+                      >
+                        <div className={styles.passPricePanel} data-tone={tone}>
+                          <p className={styles.passPayNow}>Pay today</p>
+                          {opt.option === "full_payment" && showDiscount && (
+                            <p
+                              className={`${styles.passPanelStrike} ${styles.numerals}`}
+                              aria-label={`Regular fee ${formatBdtLabel(resolvedPricing.regularFeePoisha)}`}
+                            >
+                              {formatBdtLabel(resolvedPricing.regularFeePoisha)}
+                            </p>
+                          )}
+                          <p className={`${styles.passAmount} ${styles.numerals}`}>
+                            {opt.payTodayPoisha === 0n
+                              ? "Free"
+                              : formatBdtLabel(opt.payTodayPoisha)}
+                          </p>
+                          {opt.option === "booking" && (
+                            <p className={styles.passPanelSub}>Booking payment</p>
+                          )}
+                        </div>
+
+                        <div className={styles.passInfoPanel}>
+                          <div className={styles.passHeadingRow}>
+                            <h2 className={styles.passHeading}>{formatOptionTitle(opt)}</h2>
+                            {showDiscount && (
+                              <span className={`${styles.savingsBadge} ${styles.numerals}`}>
+                                {`Save ${formatBdtLabel(discount.savingsPoisha)}`}
+                              </span>
+                            )}
+                          </div>
+
+                          <p className={styles.passSupportingText}>
+                            {opt.option === "booking"
+                              ? "Book now, pay the rest later."
+                              : opt.option === "full_payment"
+                                ? "One-time payment for the full course."
+                                : opt.option === "installment"
+                                  ? "Split tuition into scheduled payments."
+                                  : "No tuition fee is required for this registration."}
+                          </p>
+
+                          <dl className={styles.feeLedger}>
+                            {opt.option !== "full_payment" && (
+                              <div className={styles.feeLedgerRow}>
+                                <dt>Course fee</dt>
+                                <dd className={styles.numerals}>
+                                  {showDiscount ? (
+                                    <span className={styles.discountedPricePair}>
+                                      <s
+                                        className={styles.strikeFee}
+                                        aria-label={`Original fee ${formatBdtLabel(resolvedPricing.regularFeePoisha)}`}
+                                      >
+                                        {formatBdtLabel(resolvedPricing.regularFeePoisha)}
+                                      </s>
+                                      <span>{formatBdtLabel(opt.totalFeePoisha)}</span>
+                                    </span>
+                                  ) : (
+                                    formatBdtLabel(opt.totalFeePoisha)
+                                  )}
+                                </dd>
+                              </div>
+                            )}
+
+                            <div className={styles.feeLedgerRow}>
+                              <dt>Remaining balance</dt>
+                              <dd className={styles.numerals}>
+                                {opt.remainingBalancePoisha === 0n
+                                  ? "No remaining balance."
+                                  : formatBdtLabel(opt.remainingBalancePoisha)}
+                              </dd>
+                            </div>
+                          </dl>
+
+                          <div className={styles.passNotesGroup}>
+                            {opt.option === "booking" && (
+                              <>
+                                {opt.liveCheckoutAllowed && opt.balanceDueAt && (
+                                  <p className={styles.passNote}>
+                                    Pay the remaining balance before{" "}
+                                    <strong className={styles.numerals}>
+                                      {formatDhakaDayMonthTime(opt.balanceDueAt)}.
+                                    </strong>
+                                  </p>
+                                )}
+                                {opt.liveCheckoutAllowed && !opt.balanceDueAt && (
+                                  <p className={styles.passNote}>
+                                    Counts toward your course fee. Balance due date: to be
+                                    confirmed.
+                                  </p>
+                                )}
+                              </>
+                            )}
+
+                            {opt.option === "full_payment" && showDiscount && cutoffDayMonth && (
+                              <p className={styles.passDeadlineLine}>
+                                Pay before <span className={styles.numerals}>{cutoffDayMonth}</span>{" "}
+                                to enjoy the discount.
+                              </p>
+                            )}
+
+                            {opt.option === "installment" && opt.balanceDueAt && (
+                              <p className={styles.passNote}>
+                                Counts toward your course fee. Remaining balance due before{" "}
+                                <strong className={styles.numerals}>
+                                  {formatDhakaDayMonthTime(opt.balanceDueAt)}.
+                                </strong>
+                              </p>
+                            )}
+                          </div>
+
+                          {!opt.liveCheckoutAllowed && (
+                            <p className={styles.unavailableNote}>
+                              Booking reservation is temporarily unavailable while the balance
+                              schedule is being finalized. Full payment is open below.
+                            </p>
+                          )}
+
+                          <div className={styles.passActionWrap}>
+                            {canProceed ? (
+                              <button
+                                type="button"
+                                disabled={isRefreshingPricing}
+                                onClick={() => onChooseOption(opt.option)}
+                                className={styles.primaryBtn}
+                              >
+                                <span>{formatOptionAction(opt.option)}</span>
+                                <ArrowRight size={17} aria-hidden="true" />
+                              </button>
+                            ) : (
+                              <span className={styles.unavailableBadge}>
+                                {!opt.liveCheckoutAllowed
+                                  ? "Currently unavailable"
+                                  : "Enrollment closed"}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
-              )}
 
-              {mentors.length > 0 && (
-                <section aria-labelledby="enroll-mentors-heading">
-                  <h2 id="enroll-mentors-heading" className={styles.mentorsHeading}>
-                    Your industry mentors
-                  </h2>
-                  <div className={styles.mentorGrid}>
-                    {mentors.map((mentor, index) => {
-                      const isTrailingOdd =
-                        mentors.length % 2 === 1 && index === mentors.length - 1;
-                      return (
-                        <figure
-                          key={mentor.id}
-                          className={`${styles.mentorCard} ${isTrailingOdd ? styles.mentorCardFeatured : ""}`}
-                        >
-                          <div className={styles.mentorPhotoWrap}>
-                            <Image
-                              src={mentor.portraitSrc}
-                              alt={mentor.name}
-                              fill
-                              loading={index < 4 ? "eager" : undefined}
-                              sizes="(max-width: 919px) 46vw, 180px"
-                              className={styles.mentorPhoto}
+                {resolvedPricing.isEarlyBirdActive &&
+                  !isRefreshingPricing &&
+                  cutoffDayMonth &&
+                  resolvedPricing.regularFeePoisha > resolvedPricing.effectiveTotalFeePoisha && (
+                    <p className={styles.regularNotice}>
+                      Regular fee from <span className={styles.numerals}>{cutoffDayMonth}:</span>{" "}
+                      <strong className={styles.numerals}>
+                        {formatBdtLabel(resolvedPricing.regularFeePoisha)}.
+                      </strong>
+                    </p>
+                  )}
+              </div>
+
+              {/* Supporting Column (~39%): The Program + Fanned Mentor Slideshow (equal card width) */}
+              <div className={styles.supportColumn}>
+                <aside aria-label="Program overview" className={styles.programCard}>
+                  <div className={styles.programCardHeader}>
+                    <h2 className={styles.supportHeading}>The program</h2>
+                    <span className={styles.cohortPill}>
+                      {/\bonline\b/i.test(selectedBatch.venue ?? "") ||
+                      /\bonline\b/i.test(selectedCourse.venue ?? "")
+                        ? "Online batch"
+                        : intakeLabel}
+                    </span>
+                  </div>
+                  <p className={styles.programSummary}>{selectedCourse.summary}</p>
+
+                  {programStats.length > 0 && (
+                    <div className={styles.statGrid}>
+                      {programStats.map((stat, idx) => {
+                        const tone = (["01", "02", "03"] as const)[idx % 3];
+                        const lowerLabel = stat.label.toLowerCase();
+                        const StatIcon = lowerLabel.includes("visit")
+                          ? Building2
+                          : lowerLabel.includes("mentor")
+                            ? UsersRound
+                            : BookOpen;
+                        return (
+                          <div key={stat.label} className={styles.statItem} data-stat-tone={tone}>
+                            <div className={styles.statTopRow}>
+                              <span className={styles.statIconBadge} aria-hidden="true">
+                                <StatIcon size={17} strokeWidth={2.2} />
+                              </span>
+                            </div>
+                            <span className={`${styles.statValue} ${styles.numerals}`}>
+                              {stat.value}
+                            </span>
+                            <span className={styles.statLabel}>{stat.label}</span>
+                            <StatIcon
+                              size={54}
+                              strokeWidth={1.25}
+                              aria-hidden="true"
+                              className={styles.statWatermark}
                             />
                           </div>
-                          {isTrailingOdd ? (
-                            <figcaption className={styles.mentorFeaturedMeta}>
-                              <span aria-hidden="true" className={styles.mentorFeaturedRule} />
-                              <span className={styles.mentorName}>{mentor.name}</span>
-                              {(mentor.role || mentor.organization) && (
-                                <span className={styles.mentorRole}>
-                                  {[mentor.role, mentor.organization].filter(Boolean).join(" · ")}
-                                </span>
-                              )}
-                            </figcaption>
-                          ) : (
-                            <figcaption className={styles.mentorName}>{mentor.name}</figcaption>
-                          )}
-                        </figure>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
-            </aside>
-          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </aside>
+
+                {mentorCount > 0 && (
+                  <section
+                    aria-labelledby="enroll-mentors-heading"
+                    className={styles.mentorCarouselCard}
+                  >
+                    <div className={styles.mentorCarouselHeader}>
+                      <div>
+                        <p className={styles.mentorSectionEyebrow}>Our mentors</p>
+                        <h2 id="enroll-mentors-heading" className={styles.mentorCarouselTitle}>
+                          Your industry <em className={styles.serifAccent}>mentors</em>
+                        </h2>
+                      </div>
+                      <span className={`${styles.mentorsCountBadge} ${styles.numerals}`}>
+                        {mentorCount} {mentorCount === 1 ? "Mentor" : "Mentors"}
+                      </span>
+                    </div>
+
+                    <ul className={styles.mentorRosterList}>
+                      {mentors.map((mentor, idx) => {
+                        const accent = (["01", "02", "03", "04"] as const)[idx % 4];
+                        return <MentorRosterRow key={mentor.id} mentor={mentor} accent={accent} />;
+                      })}
+                    </ul>
+                  </section>
+                )}
+              </div>
+            </div>
+
+            {/* Bottom Support Strip: Payment problem? Contact us + WhatsApp */}
+            <PaymentHelpRow supportWhatsappHref={supportWhatsappHref} />
+          </>
         )}
       </div>
     </div>

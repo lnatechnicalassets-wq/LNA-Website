@@ -3,10 +3,20 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, ArrowRight, Calendar } from "lucide-react";
 import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CalendarClock,
+  ClipboardList,
+  ShieldCheck,
+  UserCheck,
+} from "lucide-react";
+import {
+  computeDiscountSummary,
   formatBdtLabel,
   formatDhakaDate,
+  formatDhakaDayMonthTime,
   type QuotedPaymentOption,
   type ResolvedBatchPricing,
 } from "@/lib/enrollment/pricing";
@@ -15,6 +25,7 @@ import {
   bkashTransactionIdPattern,
 } from "@/lib/enrollment/manual-payment";
 import type { EnrollmentConfig, EnrollmentState, ProgramQuestion } from "@/lib/enrollment/types";
+import { PaymentHelpRow } from "./payment-help-row";
 import styles from "./enrollment-view.module.css";
 
 export interface DetailsPaymentStepProps {
@@ -27,6 +38,7 @@ export interface DetailsPaymentStepProps {
   manualPaymentEnabled: boolean;
   canSubmitOnline: boolean;
   config: EnrollmentConfig;
+  supportWhatsappHref?: string | null;
   transactionId: string;
   policyAccepted: boolean;
   isSubmitting: boolean;
@@ -63,6 +75,7 @@ export function DetailsPaymentStep({
   manualPaymentEnabled,
   canSubmitOnline,
   config,
+  supportWhatsappHref = null,
   transactionId,
   policyAccepted,
   isSubmitting,
@@ -180,6 +193,10 @@ export function DetailsPaymentStep({
     );
   };
 
+  const summaryDiscount = resolvedPricing.isEarlyBirdActive
+    ? computeDiscountSummary(resolvedPricing.regularFeePoisha, selectedOption.totalFeePoisha)
+    : { hasDiscount: false, savingsPoisha: 0n, discountPercent: 0n };
+
   return (
     <div className={styles.container}>
       <div className={styles.pageBody}>
@@ -188,6 +205,7 @@ export function DetailsPaymentStep({
           <span>Back to options</span>
         </button>
 
+        <p className={styles.pageEyebrow}>Applicant Details &amp; Checkout</p>
         <h1 className={styles.pageTitle}>
           Complete your <em className={styles.serifAccent}>enrollment.</em>
         </h1>
@@ -210,9 +228,15 @@ export function DetailsPaymentStep({
           {/* Form Column (~64% Desktop) */}
           <form onSubmit={onSubmit} noValidate className={styles.formColumn}>
             {/* Group 1: Your details */}
-            <section aria-labelledby="group-your-details" className={styles.formGroup}>
+            <section
+              aria-labelledby="group-your-details"
+              className={styles.formGroup}
+              data-tone="ocean"
+            >
               <div className={styles.groupHeader} data-tone="ocean">
-                <span className={styles.groupBadge} aria-hidden="true" />
+                <span className={styles.groupBadgeIcon} aria-hidden="true">
+                  <UserCheck size={16} strokeWidth={2.2} />
+                </span>
                 <h2 id="group-your-details" className={styles.groupHeading}>
                   Your details
                 </h2>
@@ -299,9 +323,15 @@ export function DetailsPaymentStep({
 
             {/* Group 2: Program questions */}
             {questions.length > 0 && (
-              <section aria-labelledby="group-program-questions" className={styles.formGroup}>
+              <section
+                aria-labelledby="group-program-questions"
+                className={styles.formGroup}
+                data-tone="orange"
+              >
                 <div className={styles.groupHeader} data-tone="orange">
-                  <span className={styles.groupBadge} aria-hidden="true" />
+                  <span className={styles.groupBadgeIcon} aria-hidden="true">
+                    <ClipboardList size={16} strokeWidth={2.2} />
+                  </span>
                   <h2 id="group-program-questions" className={styles.groupHeading}>
                     Program questions
                   </h2>
@@ -361,16 +391,22 @@ export function DetailsPaymentStep({
 
             {/* Official bKash Strip & Policy Acceptance */}
             {!isFree && !manualPaymentEnabled && (
-              <div className={styles.bkashStrip}>
-                <span>Payment via bKash</span>
+              <div className={styles.bkashStripCard}>
+                <span className={styles.bkashMethodLabel}>
+                  <ShieldCheck size={17} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Payment via bKash</span>
+                </span>
                 <span className={styles.bkashBrand}>
                   <Image src="/images/payments/bkash-bird.png" alt="bKash" width={24} height={24} />
-                  <span>bKash</span>
+                  <span>bKash Checkout</span>
                 </span>
               </div>
             )}
 
-            <label className={styles.consentLabel}>
+            <label
+              className={styles.consentLabel}
+              data-checked={policyAccepted ? "true" : undefined}
+            >
               <input
                 id="enroll-policy-consent"
                 type="checkbox"
@@ -395,6 +431,7 @@ export function DetailsPaymentStep({
 
             <button
               type="submit"
+              data-tone={summaryTone}
               disabled={!canSubmitOnline || !selectedOption.liveCheckoutAllowed || isSubmitting}
               className={`${styles.primaryBtn} ${styles.submitBtnFull}`}
             >
@@ -409,11 +446,21 @@ export function DetailsPaymentStep({
 
           {/* Financial Summary Column (~36% Desktop, Top on Mobile) */}
           <aside aria-label="Selected payment summary" className={styles.summaryColumn}>
-            <div className={`${styles.summaryPanel} ${styles.summarySticky}`}>
+            <div
+              className={`${styles.summaryPanel} ${styles.summarySticky}`}
+              data-tone={summaryTone}
+            >
               <div className={styles.summaryHeader}>
-                <h2 className={styles.summaryTitle}>
-                  {shortCourseTitle} · {intakeLabel}
-                </h2>
+                <div className={styles.summaryTitleRow}>
+                  <h2 className={styles.summaryTitle}>
+                    {shortCourseTitle} · {intakeLabel}
+                  </h2>
+                  {summaryDiscount.hasDiscount && (
+                    <span className={`${styles.savingsBadge} ${styles.numerals}`}>
+                      Save {formatBdtLabel(summaryDiscount.savingsPoisha)}
+                    </span>
+                  )}
+                </div>
                 <div className={styles.summarySubRow}>
                   <span>{formatSummaryOptionLabel(selectedOption)}</span>
                   <button
@@ -428,6 +475,11 @@ export function DetailsPaymentStep({
 
               <div className={styles.summaryPayBox} data-tone={summaryTone}>
                 <p className={styles.summaryPayLabel}>Pay now</p>
+                {summaryDiscount.hasDiscount && selectedOption.option === "full_payment" && (
+                  <p className={`${styles.passPanelStrike} ${styles.numerals}`}>
+                    {formatBdtLabel(resolvedPricing.regularFeePoisha)}
+                  </p>
+                )}
                 <p className={`${styles.summaryPayAmount} ${styles.numerals}`}>
                   {isFree ? "Free" : formatBdtLabel(selectedOption.payTodayPoisha)}
                 </p>
@@ -437,7 +489,16 @@ export function DetailsPaymentStep({
                 <div className={styles.feeLedgerRow}>
                   <dt>Total fee</dt>
                   <dd className={styles.numerals}>
-                    {formatBdtLabel(selectedOption.totalFeePoisha)}
+                    {summaryDiscount.hasDiscount ? (
+                      <span className={styles.discountedPricePair}>
+                        <s className={styles.strikeFee}>
+                          {formatBdtLabel(resolvedPricing.regularFeePoisha)}
+                        </s>
+                        <span>{formatBdtLabel(selectedOption.totalFeePoisha)}</span>
+                      </span>
+                    ) : (
+                      formatBdtLabel(selectedOption.totalFeePoisha)
+                    )}
                   </dd>
                 </div>
                 <div className={styles.feeLedgerRow}>
@@ -449,43 +510,54 @@ export function DetailsPaymentStep({
               </dl>
 
               {selectedOption.option === "booking" && (
-                <p className="mt-2.5 text-sm text-[#3C5663]">
+                <p className={styles.summaryBookingNote}>
                   Your booking payment counts toward the course fee.
                 </p>
               )}
 
-              <div className={styles.summaryMetaDivider}>
-                {resolvedPricing.isEarlyBirdActive && resolvedPricing.earlyBirdEndsAt && (
-                  <>
-                    <p className={`${styles.summaryDeadline} ${styles.numerals}`}>
-                      <Calendar size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                      <span>
+              {(resolvedPricing.isEarlyBirdActive ||
+                selectedOption.remainingBalancePoisha > 0n) && (
+                <div className={styles.summaryMetaCard}>
+                  {resolvedPricing.isEarlyBirdActive && resolvedPricing.earlyBirdEndsAt && (
+                    <div className={styles.summaryMetaBanner}>
+                      <CalendarClock size={16} strokeWidth={2.2} aria-hidden="true" />
+                      <span className={styles.numerals}>
                         Early-bird offer ends {formatDhakaDate(resolvedPricing.earlyBirdEndsAt)}
                       </span>
-                    </p>
-                    {resolvedPricing.regularFeePoisha > resolvedPricing.effectiveTotalFeePoisha && (
-                      <p className="m-0 mb-2">
-                        Regular fee for new enrollments from{" "}
-                        <span className={styles.numerals}>{nextRegularDate}:</span>{" "}
-                        <strong className={styles.numerals}>
-                          {formatBdtLabel(resolvedPricing.regularFeePoisha)}.
-                        </strong>
-                      </p>
-                    )}
-                  </>
-                )}
+                    </div>
+                  )}
 
-                {selectedOption.remainingBalancePoisha > 0n && (
-                  <p className="m-0 font-medium text-[#102C3B]">
-                    {selectedOption.balanceDueAt
-                      ? `Balance due by ${formatDhakaDate(selectedOption.balanceDueAt)}`
-                      : "Balance due date: to be confirmed"}
-                  </p>
-                )}
-              </div>
+                  {(resolvedPricing.regularFeePoisha > selectedOption.totalFeePoisha ||
+                    selectedOption.remainingBalancePoisha > 0n) && (
+                    <div className={styles.summaryMetaBody}>
+                      {resolvedPricing.isEarlyBirdActive &&
+                        resolvedPricing.regularFeePoisha > selectedOption.totalFeePoisha && (
+                          <p className={styles.summaryRegularNote}>
+                            Regular fee from{" "}
+                            <span className={styles.numerals}>{nextRegularDate}:</span>{" "}
+                            <strong className={styles.numerals}>
+                              {formatBdtLabel(resolvedPricing.regularFeePoisha)}.
+                            </strong>
+                          </p>
+                        )}
+
+                      {selectedOption.remainingBalancePoisha > 0n && (
+                        <p className={styles.summaryBalanceNote}>
+                          {selectedOption.balanceDueAt
+                            ? `Balance due before ${formatDhakaDayMonthTime(selectedOption.balanceDueAt)}`
+                            : "Balance due date: to be confirmed"}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </aside>
         </div>
+
+        {/* Bottom Support Strip: Payment problem? Contact us + WhatsApp */}
+        <PaymentHelpRow supportWhatsappHref={supportWhatsappHref} />
       </div>
     </div>
   );

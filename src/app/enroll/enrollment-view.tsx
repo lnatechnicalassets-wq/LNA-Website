@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { usePublicLoading } from "@/components/public/public-loading-controller";
 import type { Course } from "@/lib/content";
@@ -12,6 +12,7 @@ import {
 } from "@/lib/content/batches";
 import {
   deriveFallbackBatchPricingConfig,
+  isEarlyBirdWindowActive,
   resolveBatchPricing,
   selectQuotedOption,
   type BatchPricingConfig,
@@ -79,6 +80,7 @@ export interface EnrollmentViewProps {
   config: EnrollmentConfig;
   batchPricingMap?: Record<string, SerializedBatchPricingConfig>;
   courseMentorsMap?: Record<string, AdmissionsMentorCard[]>;
+  supportWhatsappHref?: string | null;
   checkoutMode?: "closed" | "mock" | "live";
   sandboxPaymentEnabled?: boolean;
   manualPaymentEnabled?: boolean;
@@ -86,6 +88,8 @@ export interface EnrollmentViewProps {
   initialOutcome?: EnrollmentOutcomeSummary | null;
   checkoutReceiptAvailable?: boolean;
   invalidOutcomeNotice?: boolean;
+  initialNowMs?: number;
+  onRefreshPricing?: () => void | Promise<void>;
   onStartCheckout?: (
     payload: EnrollmentSubmissionPayload
   ) => EnrollmentCheckoutResponse | Promise<EnrollmentCheckoutResponse>;
@@ -226,19 +230,30 @@ export function EnrollmentView({
   config,
   batchPricingMap,
   courseMentorsMap,
+  supportWhatsappHref = null,
   checkoutMode = "closed",
   manualPaymentEnabled = false,
   freeRegistrationEnabled = false,
   initialOutcome = null,
   checkoutReceiptAvailable = false,
   invalidOutcomeNotice = false,
+  initialNowMs,
+  onRefreshPricing,
   onStartCheckout,
   onRetryCheckout,
   onRedirectToCheckout,
 }: EnrollmentViewProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { start: startLoading } = usePublicLoading();
   const submissionLock = useRef(false);
+  const [nowMs, setNowMs] = useState<number>(() => initialNowMs ?? Date.now());
+  const clockOffsetRef = useRef<number>(0);
+  const sawActiveEarlyBirdRef = useRef<boolean>(false);
+  const lastPricingEpochRef = useRef<string>("");
+  const refreshedExpiryKeyRef = useRef<string>("");
+  const [refreshCallbackPending, setRefreshCallbackPending] = useState(false);
+  const [isRefreshPending, startRefreshTransition] = useTransition();
 
   const urlCourseId = searchParams.get("course") || searchParams.get("program") || "";
   const urlBatchId = searchParams.get("batch") || "";
@@ -374,11 +389,84 @@ export function EnrollmentView({
     [batches, state.batchId, state.courseId]
   );
 
-  const resolvedPricing = useMemo(() => {
+  const rawPricingConfig = useMemo(() => {
     if (!selectedBatch) return null;
-    const rawConfig = hydratePricingConfig(selectedBatch, batchPricingMap?.[selectedBatch.id]);
-    return resolveBatchPricing(rawConfig, Date.now(), { checkoutMode });
-  }, [selectedBatch, batchPricingMap, checkoutMode]);
+    return hydratePricingConfig(selectedBatch, batchPricingMap?.[selectedBatch.id]);
+  }, [selectedBatch, batchPricingMap]);
+
+  const rawEndsAtMs = useMemo(() => {
+    if (!rawPricingConfig?.earlyBirdEndsAt) return null;
+    const ms = Date.parse(rawPricingConfig.earlyBirdEndsAt);
+    return Number.isFinite(ms) ? ms : null;
+  }, [rawPricingConfig]);
+
+  const pricingEpochKey = useMemo(() => {
+    if (!selectedBatch || !rawPricingConfig) return "";
+    return `${selectedBatch.id}:${rawPricingConfig.versionNumber}:${rawPricingConfig.earlyBirdEndsAt ?? ""}`;
+  }, [selectedBatch, rawPricingConfig]);
+
+  useEffect(() => {
+    if (initialNowMs !== undefined) {
+      clockOffsetRef.current = initialNowMs - Date.now();
+      setNowMs(initialNowMs);
+    } else {
+      clockOffsetRef.current = 0;
+    }
+  }, [initialNowMs]);
+
+  useEffect(() => {
+    if (rawEndsAtMs === null) return;
+    const syncClock = () => {
+      setNowMs(Date.now() + clockOffsetRef.current);
+    };
+    syncClock();
+    if (Date.now() + clockOffsetRef.current >= rawEndsAtMs) return;
+
+    const timer = window.setInterval(syncClock, 1000);
+    document.addEventListener("visibilitychange", syncClock);
+    window.addEventListener("focus", syncClock);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", syncClock);
+      window.removeEventListener("focus", syncClock);
+    };
+  }, [rawEndsAtMs]);
+
+  useEffect(() => {
+    if (!pricingEpochKey || !rawPricingConfig) return;
+    if (lastPricingEpochRef.current !== pricingEpochKey) {
+      lastPricingEpochRef.current = pricingEpochKey;
+      sawActiveEarlyBirdRef.current = isEarlyBirdWindowActive(rawPricingConfig, nowMs);
+    } else if (isEarlyBirdWindowActive(rawPricingConfig, nowMs)) {
+      sawActiveEarlyBirdRef.current = true;
+    }
+
+    if (
+      sawActiveEarlyBirdRef.current &&
+      rawEndsAtMs !== null &&
+      nowMs >= rawEndsAtMs &&
+      refreshedExpiryKeyRef.current !== pricingEpochKey
+    ) {
+      refreshedExpiryKeyRef.current = pricingEpochKey;
+      if (onRefreshPricing) {
+        setRefreshCallbackPending(true);
+        void Promise.resolve(onRefreshPricing()).finally(() => setRefreshCallbackPending(false));
+      } else {
+        startRefreshTransition(() => {
+          router.refresh();
+        });
+      }
+    }
+  }, [pricingEpochKey, rawPricingConfig, rawEndsAtMs, nowMs, onRefreshPricing, router]);
+
+  const isRefreshingPricing = refreshCallbackPending || isRefreshPending;
+
+  const resolvedPricing = useMemo(() => {
+    if (!rawPricingConfig) return null;
+    const evaluationNowMs =
+      rawEndsAtMs !== null && nowMs >= rawEndsAtMs ? Math.max(nowMs, rawEndsAtMs + 1) : nowMs;
+    return resolveBatchPricing(rawPricingConfig, evaluationNowMs, { checkoutMode });
+  }, [rawPricingConfig, rawEndsAtMs, nowMs, checkoutMode]);
 
   const selectedOption = useMemo(() => {
     if (!resolvedPricing || !selectedOptionCode) return null;
@@ -446,6 +534,7 @@ export function EnrollmentView({
   };
 
   const handleChooseOption = (opt: PaymentOptionCode) => {
+    if (isRefreshingPricing) return;
     setSelectedOptionCode(opt);
     setSubmitError(null);
     setFieldErrors({});
@@ -670,8 +759,12 @@ export function EnrollmentView({
           onToggleIntakePicker={() => setShowIntakePicker((v) => !v)}
           onSelectIntake={handleSelectIntake}
           resolvedPricing={resolvedPricing}
+          selectedOptionCode={selectedOptionCode}
+          nowMs={nowMs}
+          isRefreshingPricing={isRefreshingPricing}
           mentors={currentMentors}
           programStats={programStats}
+          supportWhatsappHref={supportWhatsappHref}
           unavailableMessage={unavailableMessage}
           submitError={submitError}
           canSubmitOnline={canSubmitOnline}
@@ -695,6 +788,7 @@ export function EnrollmentView({
             manualPaymentEnabled={manualPaymentEnabled}
             canSubmitOnline={canSubmitOnline}
             config={config}
+            supportWhatsappHref={supportWhatsappHref}
             transactionId={transactionId}
             policyAccepted={policyAccepted}
             isSubmitting={isSubmitting}
