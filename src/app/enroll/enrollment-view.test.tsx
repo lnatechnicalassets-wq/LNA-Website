@@ -372,8 +372,10 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
       target: { value: "Recent graduate" },
     });
 
-    // Switch option back to Full payment and confirm form fields stayed preserved
+    // Switch option back to Full payment and confirm selected booking card & form fields stayed preserved
     fireEvent.click(screen.getByRole("button", { name: /Change option/i }));
+    const bookingCard = screen.getByText("Early-bird Booking").closest("article");
+    expect(bookingCard?.getAttribute("data-selected")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: /Pay in full/i }));
     expect((screen.getByLabelText(/Full name/i) as HTMLInputElement).value).toBe("Samira Rahman");
     expect((screen.getByLabelText(/University/i) as HTMLInputElement).value).toBe(

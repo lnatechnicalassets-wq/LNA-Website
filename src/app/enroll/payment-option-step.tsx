@@ -42,6 +42,7 @@ export interface PaymentOptionStepProps {
   onToggleIntakePicker: () => void;
   onSelectIntake: (courseId: string, batchId: string) => void;
   resolvedPricing: ResolvedBatchPricing | null;
+  selectedOptionCode?: PaymentOptionCode | null;
   nowMs?: number;
   isRefreshingPricing?: boolean;
   mentors: readonly AdmissionsMentorCard[];
@@ -89,6 +90,7 @@ export function PaymentOptionStep({
   onToggleIntakePicker,
   onSelectIntake,
   resolvedPricing,
+  selectedOptionCode = null,
   nowMs = Date.now(),
   isRefreshingPricing = false,
   mentors,
@@ -142,9 +144,9 @@ export function PaymentOptionStep({
 
         {needsSelection && (
           <section aria-label="Available course intakes" className={styles.intakePicker}>
-            <h2 className="text-base font-bold text-[#102C3B]">Select program intake</h2>
+            <h2 className="text-base font-medium text-[#111216]">Select program intake</h2>
             {eligibleIntakes.length === 0 ? (
-              <p className="mt-2 text-sm text-[#3C5663]">
+              <p className="mt-2 text-sm text-[#666A73]">
                 No upcoming intakes are currently open for online enrollment.
               </p>
             ) : (
@@ -156,13 +158,17 @@ export function PaymentOptionStep({
                     <button
                       key={`${item.course.id}:${item.batch.id}`}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => onSelectIntake(item.course.id, item.batch.id)}
                       className={`${styles.intakeCard} ${isSelected ? styles.intakeCardActive : ""}`}
                     >
-                      <span className="text-sm font-bold text-[#102C3B]">
-                        {item.shortCourseTitle} / {item.intakeLabel}
+                      <span className="flex w-full items-center justify-between gap-2 text-sm font-semibold text-[#111216]">
+                        <span>
+                          {item.shortCourseTitle} / {item.intakeLabel}
+                        </span>
+                        {isSelected && <span className={styles.intakeSelectedTag}>Selected</span>}
                       </span>
-                      <span className="text-xs text-[#3C5663]">
+                      <span className="text-xs text-[#666A73]">
                         {item.batch.scheduleDescription}
                       </span>
                     </button>
@@ -287,6 +293,8 @@ export function PaymentOptionStep({
                     <article
                       key={opt.option}
                       className={styles.passCard}
+                      data-tone={tone}
+                      data-selected={selectedOptionCode === opt.option ? "true" : undefined}
                       data-unavailable={!canProceed ? "true" : undefined}
                     >
                       <div className={styles.passPricePanel} data-tone={tone}>

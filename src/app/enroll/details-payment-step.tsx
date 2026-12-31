@@ -371,7 +371,10 @@ export function DetailsPaymentStep({
               </div>
             )}
 
-            <label className={styles.consentLabel}>
+            <label
+              className={styles.consentLabel}
+              data-checked={policyAccepted ? "true" : undefined}
+            >
               <input
                 id="enroll-policy-consent"
                 type="checkbox"
@@ -410,7 +413,10 @@ export function DetailsPaymentStep({
 
           {/* Financial Summary Column (~36% Desktop, Top on Mobile) */}
           <aside aria-label="Selected payment summary" className={styles.summaryColumn}>
-            <div className={`${styles.summaryPanel} ${styles.summarySticky}`}>
+            <div
+              className={`${styles.summaryPanel} ${styles.summarySticky}`}
+              data-tone={summaryTone}
+            >
               <div className={styles.summaryHeader}>
                 <h2 className={styles.summaryTitle}>
                   {shortCourseTitle} · {intakeLabel}
@@ -450,7 +456,7 @@ export function DetailsPaymentStep({
               </dl>
 
               {selectedOption.option === "booking" && (
-                <p className="mt-2.5 text-sm text-[#3C5663]">
+                <p className={styles.summaryBookingNote}>
                   Your booking payment counts toward the course fee.
                 </p>
               )}
@@ -465,9 +471,8 @@ export function DetailsPaymentStep({
                       </span>
                     </p>
                     {resolvedPricing.regularFeePoisha > resolvedPricing.effectiveTotalFeePoisha && (
-                      <p className="m-0 mb-2">
-                        Regular fee for new enrollments from{" "}
-                        <span className={styles.numerals}>{nextRegularDate}:</span>{" "}
+                      <p className={styles.summaryRegularNote}>
+                        Regular fee from <span className={styles.numerals}>{nextRegularDate}:</span>{" "}
                         <strong className={styles.numerals}>
                           {formatBdtLabel(resolvedPricing.regularFeePoisha)}.
                         </strong>
@@ -477,7 +482,7 @@ export function DetailsPaymentStep({
                 )}
 
                 {selectedOption.remainingBalancePoisha > 0n && (
-                  <p className="m-0 font-medium text-[#102C3B]">
+                  <p className={styles.summaryBalanceNote}>
                     {selectedOption.balanceDueAt
                       ? `Balance due before ${formatDhakaDayMonthTime(selectedOption.balanceDueAt)}`
                       : "Balance due date: to be confirmed"}

@@ -1,5 +1,11 @@
 # Project State: Lead Nation Academy (lnabd.org) Rebuild
 
+## Plan A `/enroll` Visual Refresh — `style/luxury-brand-refresh` (Dec 31)
+
+Applied the approved Plan A ("Obsidian, Alabaster & Warm Aura") visual direction exclusively to `/enroll` on branch `style/luxury-brand-refresh` (branched from `payment-redesign` `b2408cc`; local only — NOT pushed, merged, or deployed):
+- **Design & Constraints Preserved:** Warm Alabaster `#F7F7F8` canvas with subtle corner radial luminescence, Ceramic Pearl Booking card vs Matte Vellum Obsidian `#121318` Full Payment flagship card with Burnished Champagne `#C29B61`/`#E7C892` accents, matching Ceramic/Obsidian Step 02 summary panel, `400`-weight H1 headings without underlines, `tabular-nums` without `slashed-zero`, high-contrast input/focus/selected states (`data-selected`, `intakeCardActive`, checked consent container), and completely untouched global `brand.json`, `SiteHeader`, `SiteFooter`, mentor photos, payment logic, and database.
+- **Verification:** Updated [enrollment-view.test.tsx](file:///d:/.internship/LNA/Website%20Development/src/app/enroll/enrollment-view.test.tsx) (`data-selected` assertion); `pricing.test.ts` (`6/6`), `enrollment-view.test.tsx` (`10/10`), `booking-balance.test.ts` (`6/6`), `pnpm prettier --check`, `pnpm typecheck`, `pnpm lint`, `pnpm build` (`39` routes), and headless Chromium previews (`1440px`, `1024px`, `390px`, `320px` Step 01 + `1440px`, `390px` Step 02) all passed (`overflow: false`, `h1Weight: "400"`, `h1TextDeco: "none"`, `numeralVariant: "tabular-nums"`, `0` console errors, `0` broken images).
+
 ## Enrollment & Payment System Redesign — `payment-redesign` (Dec 31)
 
 Completed full LNA enrollment, admissions, financial obligations, bKash payment redesign, isolated non-production browser acceptance verification, and final payment-option UI refinement on branch `payment-redesign` (branched from `origin/main` `e0e430c`; DO NOT push/merge/deploy without explicit authorization):

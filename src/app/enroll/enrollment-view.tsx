@@ -757,6 +757,7 @@ export function EnrollmentView({
           onToggleIntakePicker={() => setShowIntakePicker((v) => !v)}
           onSelectIntake={handleSelectIntake}
           resolvedPricing={resolvedPricing}
+          selectedOptionCode={selectedOptionCode}
           nowMs={nowMs}
           isRefreshingPricing={isRefreshingPricing}
           mentors={currentMentors}

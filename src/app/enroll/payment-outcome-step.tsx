@@ -56,28 +56,30 @@ export function PaymentOutcomeStep({
   return (
     <div className={styles.container}>
       <div className={styles.pageBody}>
-        <div className="mx-auto max-w-2xl rounded-xl border border-[#CBD8DF] bg-white p-6 sm:p-8 shadow-sm space-y-5">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-[#E2E2E8] bg-white p-6 sm:p-8 shadow-sm space-y-5">
           <div className="flex items-start gap-3">
             {outcome.outcome === "confirmed" ? (
-              <CheckCircle2 size={28} className="mt-1 shrink-0 text-[#107C6A]" aria-hidden="true" />
+              <CheckCircle2 size={28} className="mt-1 shrink-0 text-[#111216]" aria-hidden="true" />
             ) : outcome.outcome === "review_hold" || outcome.outcome === "pending" ? (
-              <Clock size={28} className="mt-1 shrink-0 text-[#1D5C82]" aria-hidden="true" />
+              <Clock size={28} className="mt-1 shrink-0 text-[#8F6B32]" aria-hidden="true" />
             ) : (
               <AlertCircle size={28} className="mt-1 shrink-0 text-[#A82A4B]" aria-hidden="true" />
             )}
             <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#102C3B]">{heading}</h1>
-              <p className="text-sm text-[#3C5663]">
+              <h1 className="text-2xl sm:text-3xl font-normal tracking-tight text-[#111216]">
+                {heading}
+              </h1>
+              <p className="text-sm text-[#666A73]">
                 {outcome.courseTitle} · {outcome.batchName}
               </p>
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#C7DBE6] bg-[#EAF2F7] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-[#102C3B]">LNA Application ID</span>
+          <div className="rounded-xl border border-[#E4DDD0] bg-[#FAF8F4] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium text-[#111216]">LNA Application ID</span>
             <span
               data-testid="application-id-value"
-              className={`font-mono text-base font-bold text-[#107C6A] ${styles.numerals}`}
+              className={`font-mono text-base font-semibold text-[#8F6B32] ${styles.numerals}`}
             >
               {outcome.applicationReference}
             </span>
@@ -111,7 +113,7 @@ export function PaymentOutcomeStep({
               </dl>
 
               {isBookingConfirmed && outcome.outstandingPoisha !== undefined && (
-                <div className="rounded-lg border border-[#C7DBE6] bg-[#F7FAFB] p-4 space-y-2 text-[#102C3B]">
+                <div className="rounded-xl border border-[#E4DDD0] bg-[#FAF8F4] p-4 space-y-2 text-[#111216]">
                   <p className="font-semibold">
                     Your seat is confirmed with a remaining balance of{" "}
                     <span className={styles.numerals}>
@@ -119,7 +121,7 @@ export function PaymentOutcomeStep({
                     </span>
                     .
                   </p>
-                  <p className="text-xs sm:text-sm text-[#3C5663]">
+                  <p className="text-xs sm:text-sm text-[#666A73]">
                     {outcome.agreedBalanceDueAt
                       ? `Balance due by ${formatDhakaDate(outcome.agreedBalanceDueAt)}.`
                       : "Balance due date: to be confirmed."}{" "}
