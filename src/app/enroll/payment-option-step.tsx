@@ -5,8 +5,12 @@ import Image from "next/image";
 import { AlertCircle, ArrowRight } from "lucide-react";
 import type { Batch, Course } from "@/lib/content";
 import {
+  computeDiscountSummary,
   formatBdtLabel,
-  formatDhakaDate,
+  formatDhakaCutoffDayMonth,
+  formatDhakaDayMonthTime,
+  formatDhakaOfferEndDate,
+  getCountdownParts,
   type PaymentOptionCode,
   type QuotedPaymentOption,
   type ResolvedBatchPricing,
@@ -38,6 +42,8 @@ export interface PaymentOptionStepProps {
   onToggleIntakePicker: () => void;
   onSelectIntake: (courseId: string, batchId: string) => void;
   resolvedPricing: ResolvedBatchPricing | null;
+  nowMs?: number;
+  isRefreshingPricing?: boolean;
   mentors: readonly AdmissionsMentorCard[];
   programStats: ReadonlyArray<{ value: string; label: string }>;
   unavailableMessage: string | null;
@@ -47,20 +53,12 @@ export interface PaymentOptionStepProps {
   onChooseOption: (option: PaymentOptionCode) => void;
 }
 
-function getNextDhakaDayAfter(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return "";
-  // Add 2 hours past 23:59:59+06:00 to reach next calendar day in Asia/Dhaka cleanly
-  return formatDhakaDate(new Date(ms + 2 * 60 * 60 * 1000).toISOString());
-}
-
 function formatOptionTitle(option: QuotedPaymentOption): string {
   switch (option.option) {
     case "booking":
-      return option.pricingTier === "early_bird" ? "Early-bird booking" : "Booking deposit";
+      return option.pricingTier === "early_bird" ? "Early-bird Booking" : "Booking deposit";
     case "full_payment":
-      return "Full payment";
+      return "Full Payment";
     case "installment":
       return "Installment plan";
     case "free":
@@ -71,9 +69,9 @@ function formatOptionTitle(option: QuotedPaymentOption): string {
 function formatOptionAction(option: PaymentOptionCode): string {
   switch (option) {
     case "booking":
-      return "Choose booking";
+      return "Book your seat";
     case "full_payment":
-      return "Choose full payment";
+      return "Pay in full";
     case "installment":
       return "Choose installment";
     case "free":
@@ -91,6 +89,8 @@ export function PaymentOptionStep({
   onToggleIntakePicker,
   onSelectIntake,
   resolvedPricing,
+  nowMs = Date.now(),
+  isRefreshingPricing = false,
   mentors,
   programStats,
   unavailableMessage,
@@ -101,7 +101,19 @@ export function PaymentOptionStep({
 }: PaymentOptionStepProps) {
   const hasMultipleIntakes = eligibleIntakes.length > 1;
   const needsSelection = !selectedCourse || !selectedBatch || showIntakePicker;
-  const nextRegularDate = getNextDhakaDayAfter(resolvedPricing?.earlyBirdEndsAt);
+  const cutoffDayMonth = formatDhakaCutoffDayMonth(resolvedPricing?.earlyBirdEndsAt);
+  const offerEndDate = formatDhakaOfferEndDate(resolvedPricing?.earlyBirdEndsAt);
+  const countdown =
+    resolvedPricing?.isEarlyBirdActive && resolvedPricing.earlyBirdEndsAt
+      ? getCountdownParts(resolvedPricing.earlyBirdEndsAt, nowMs)
+      : null;
+  const showEarlyBirdCountdown = Boolean(
+    resolvedPricing?.isEarlyBirdActive &&
+      resolvedPricing.earlyBirdEndsAt &&
+      countdown &&
+      !countdown.expired &&
+      !isRefreshingPricing
+  );
 
   return (
     <div className={styles.container}>
@@ -190,13 +202,67 @@ export function PaymentOptionStep({
                 Choose how you <em className={styles.serifAccent}>pay.</em>
               </h1>
 
-              {resolvedPricing.isEarlyBirdActive && resolvedPricing.earlyBirdEndsAt ? (
-                <p className={styles.deadlineLead}>
-                  Early-bird offer ends{" "}
-                  <strong className={styles.numerals}>
-                    {formatDhakaDate(resolvedPricing.earlyBirdEndsAt)}.
-                  </strong>
+              {isRefreshingPricing ? (
+                <p role="status" className={styles.refreshNotice}>
+                  Confirming current pricing before continuing…
                 </p>
+              ) : showEarlyBirdCountdown && countdown ? (
+                <div
+                  className={styles.countdownSection}
+                  aria-label={`Early-bird offer ends ${offerEndDate}`}
+                >
+                  <p className={styles.countdownTitle}>Early-bird offer ends in</p>
+                  <div className={styles.countdownRow} aria-live="off">
+                    <div className={styles.countdownUnit}>
+                      <span
+                        data-testid="countdown-days"
+                        className={`${styles.countdownDigits} ${styles.numerals}`}
+                      >
+                        {countdown.days}
+                      </span>
+                      <span className={styles.countdownLabel}>Days</span>
+                    </div>
+                    <span className={styles.countdownSep} aria-hidden="true">
+                      :
+                    </span>
+                    <div className={styles.countdownUnit}>
+                      <span
+                        data-testid="countdown-hours"
+                        className={`${styles.countdownDigits} ${styles.numerals}`}
+                      >
+                        {countdown.hours}
+                      </span>
+                      <span className={styles.countdownLabel}>Hours</span>
+                    </div>
+                    <span className={styles.countdownSep} aria-hidden="true">
+                      :
+                    </span>
+                    <div className={styles.countdownUnit}>
+                      <span
+                        data-testid="countdown-minutes"
+                        className={`${styles.countdownDigits} ${styles.numerals}`}
+                      >
+                        {countdown.minutes}
+                      </span>
+                      <span className={styles.countdownLabel}>Minutes</span>
+                    </div>
+                    <span className={styles.countdownSep} aria-hidden="true">
+                      :
+                    </span>
+                    <div className={styles.countdownUnit}>
+                      <span
+                        data-testid="countdown-seconds"
+                        className={`${styles.countdownDigits} ${styles.numerals}`}
+                      >
+                        {countdown.seconds}
+                      </span>
+                      <span className={styles.countdownLabel}>Seconds</span>
+                    </div>
+                  </div>
+                  <p className={styles.countdownExpiry}>
+                    Offer ends: <strong className={styles.numerals}>{offerEndDate}.</strong>
+                  </p>
+                </div>
               ) : (
                 <p className={styles.pageLead}>
                   Select your payment option below to complete your enrollment.
@@ -212,6 +278,10 @@ export function PaymentOptionStep({
                         ? "ocean"
                         : "orange";
                   const canProceed = canSubmitOnline && opt.liveCheckoutAllowed;
+                  const discount = resolvedPricing.isEarlyBirdActive
+                    ? computeDiscountSummary(resolvedPricing.regularFeePoisha, opt.totalFeePoisha)
+                    : { hasDiscount: false, savingsPoisha: 0n, discountPercent: 0n };
+                  const showDiscount = !isRefreshingPricing && discount.hasDiscount;
 
                   return (
                     <article
@@ -220,45 +290,128 @@ export function PaymentOptionStep({
                       data-unavailable={!canProceed ? "true" : undefined}
                     >
                       <div className={styles.passPricePanel} data-tone={tone}>
-                        <p className={styles.passPayNow}>Pay now</p>
+                        <p className={styles.passPayNow}>Pay today</p>
+                        {opt.option === "full_payment" && showDiscount && (
+                          <p
+                            className={`${styles.passPanelStrike} ${styles.numerals}`}
+                            aria-label={`Regular fee ${formatBdtLabel(resolvedPricing.regularFeePoisha)}`}
+                          >
+                            {formatBdtLabel(resolvedPricing.regularFeePoisha)}
+                          </p>
+                        )}
                         <p className={`${styles.passAmount} ${styles.numerals}`}>
                           {opt.payTodayPoisha === 0n ? "Free" : formatBdtLabel(opt.payTodayPoisha)}
                         </p>
+                        {opt.option === "booking" && (
+                          <p className={styles.passPanelSub}>Booking payment</p>
+                        )}
                       </div>
 
                       <div className={styles.passInfoPanel}>
-                        <h2 className={styles.passHeading}>{formatOptionTitle(opt)}</h2>
+                        <div className={styles.passHeadingRow}>
+                          <h2 className={styles.passHeading}>{formatOptionTitle(opt)}</h2>
+                          {showDiscount && (
+                            <span className={`${styles.savingsBadge} ${styles.numerals}`}>
+                              {opt.option === "full_payment" && discount.discountPercent > 0n
+                                ? `${discount.discountPercent}% OFF`
+                                : `Save ${formatBdtLabel(discount.savingsPoisha)}`}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className={styles.passSupportingText}>
+                          {opt.option === "booking"
+                            ? "Book now, pay the rest later."
+                            : opt.option === "full_payment"
+                              ? showDiscount && discount.discountPercent > 0n
+                                ? `Pay in full and save ${discount.discountPercent}%.`
+                                : "One-time payment for the full course."
+                              : opt.option === "installment"
+                                ? "Split tuition into scheduled payments."
+                                : "No tuition fee is required for this registration."}
+                        </p>
 
                         <dl className={styles.feeLedger}>
                           <div className={styles.feeLedgerRow}>
-                            <dt>Total fee</dt>
+                            <dt>Course fee</dt>
                             <dd className={styles.numerals}>
-                              {formatBdtLabel(opt.totalFeePoisha)}
+                              {showDiscount ? (
+                                <span className={styles.discountedPricePair}>
+                                  <s
+                                    className={styles.strikeFee}
+                                    aria-label={`Original fee ${formatBdtLabel(resolvedPricing.regularFeePoisha)}`}
+                                  >
+                                    {formatBdtLabel(resolvedPricing.regularFeePoisha)}
+                                  </s>
+                                  <span>{formatBdtLabel(opt.totalFeePoisha)}</span>
+                                </span>
+                              ) : (
+                                formatBdtLabel(opt.totalFeePoisha)
+                              )}
                             </dd>
                           </div>
+
+                          {opt.option === "full_payment" && showDiscount && (
+                            <div className={styles.feeLedgerRow}>
+                              <dt>Savings</dt>
+                              <dd className={`${styles.savingsValue} ${styles.numerals}`}>
+                                Save {formatBdtLabel(discount.savingsPoisha)}
+                              </dd>
+                            </div>
+                          )}
+
                           <div className={styles.feeLedgerRow}>
-                            <dt>Balance due</dt>
+                            <dt>Remaining balance</dt>
                             <dd className={styles.numerals}>
-                              {formatBdtLabel(opt.remainingBalancePoisha)}
+                              {opt.remainingBalancePoisha === 0n
+                                ? "No remaining balance."
+                                : formatBdtLabel(opt.remainingBalancePoisha)}
                             </dd>
                           </div>
                         </dl>
 
-                        <p className={styles.passNote}>
-                          {opt.option === "booking"
-                            ? !opt.liveCheckoutAllowed
-                              ? "Counts toward your course fee."
-                              : opt.balanceDueAt
-                                ? `Counts toward your course fee. Balance due by ${formatDhakaDate(opt.balanceDueAt)}.`
-                                : "Counts toward your course fee. Balance due date: to be confirmed."
-                            : opt.option === "full_payment"
-                              ? "No remaining tuition balance."
-                              : opt.option === "installment"
-                                ? opt.balanceDueAt
-                                  ? `Counts toward your course fee. Remaining balance due by ${formatDhakaDate(opt.balanceDueAt)}.`
-                                  : "Counts toward your course fee."
-                                : "No tuition fee is required for this registration."}
-                        </p>
+                        <div className={styles.passNotesGroup}>
+                          {opt.option === "booking" && (
+                            <>
+                              {showDiscount && cutoffDayMonth && (
+                                <p className={styles.passDeadlineLine}>
+                                  Book before{" "}
+                                  <span className={styles.numerals}>{cutoffDayMonth}</span> to
+                                  secure your discount.
+                                </p>
+                              )}
+                              {opt.liveCheckoutAllowed && opt.balanceDueAt && (
+                                <p className={styles.passNote}>
+                                  Pay the remaining balance before{" "}
+                                  <strong className={styles.numerals}>
+                                    {formatDhakaDayMonthTime(opt.balanceDueAt)}.
+                                  </strong>
+                                </p>
+                              )}
+                              {opt.liveCheckoutAllowed && !opt.balanceDueAt && (
+                                <p className={styles.passNote}>
+                                  Counts toward your course fee. Balance due date: to be confirmed.
+                                </p>
+                              )}
+                            </>
+                          )}
+
+                          {opt.option === "full_payment" && showDiscount && cutoffDayMonth && (
+                            <p className={styles.passDeadlineLine}>
+                              Pay before <span className={styles.numerals}>{cutoffDayMonth}</span>{" "}
+                              to enjoy the discount.
+                            </p>
+                          )}
+
+                          {opt.option === "installment" && opt.balanceDueAt && (
+                            <p className={styles.passNote}>
+                              Counts toward your course fee. Remaining balance due before{" "}
+                              <strong className={styles.numerals}>
+                                {formatDhakaDayMonthTime(opt.balanceDueAt)}.
+                              </strong>
+                            </p>
+                          )}
+                        </div>
 
                         {!opt.liveCheckoutAllowed && (
                           <p className={styles.unavailableNote}>
@@ -271,6 +424,7 @@ export function PaymentOptionStep({
                           {canProceed ? (
                             <button
                               type="button"
+                              disabled={isRefreshingPricing}
                               onClick={() => onChooseOption(opt.option)}
                               className={styles.primaryBtn}
                             >
@@ -292,11 +446,11 @@ export function PaymentOptionStep({
               </div>
 
               {resolvedPricing.isEarlyBirdActive &&
-                resolvedPricing.earlyBirdEndsAt &&
+                !isRefreshingPricing &&
+                cutoffDayMonth &&
                 resolvedPricing.regularFeePoisha > resolvedPricing.effectiveTotalFeePoisha && (
                   <p className={styles.regularNotice}>
-                    Regular fee for new enrollments from{" "}
-                    <span className={styles.numerals}>{nextRegularDate}:</span>{" "}
+                    Regular fee from <span className={styles.numerals}>{cutoffDayMonth}:</span>{" "}
                     <strong className={styles.numerals}>
                       {formatBdtLabel(resolvedPricing.regularFeePoisha)}.
                     </strong>

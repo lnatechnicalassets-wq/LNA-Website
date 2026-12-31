@@ -130,6 +130,7 @@ export default async function EnrollPage({
         checkoutReceiptAvailable={checkoutReceiptAvailable}
         initialOutcome={initialOutcome}
         invalidOutcomeNotice={invalidOutcomeNotice}
+        initialNowMs={Date.now()}
       />
     </Suspense>
   );

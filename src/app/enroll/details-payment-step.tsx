@@ -7,6 +7,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, Calendar } from "lucide-react";
 import {
   formatBdtLabel,
   formatDhakaDate,
+  formatDhakaDayMonthTime,
   type QuotedPaymentOption,
   type ResolvedBatchPricing,
 } from "@/lib/enrollment/pricing";
@@ -478,7 +479,7 @@ export function DetailsPaymentStep({
                 {selectedOption.remainingBalancePoisha > 0n && (
                   <p className="m-0 font-medium text-[#102C3B]">
                     {selectedOption.balanceDueAt
-                      ? `Balance due by ${formatDhakaDate(selectedOption.balanceDueAt)}`
+                      ? `Balance due before ${formatDhakaDayMonthTime(selectedOption.balanceDueAt)}`
                       : "Balance due date: to be confirmed"}
                   </p>
                 )}

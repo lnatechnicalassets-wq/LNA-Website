@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   batchPricingAdminSchema,
+  computeDiscountSummary,
   deriveFallbackBatchPricingConfig,
   formatBdtLabel,
+  formatDhakaCutoffDayMonth,
   formatDhakaDate,
+  formatDhakaDayMonthTime,
+  formatDhakaOfferEndDate,
+  getCountdownParts,
   isEarlyBirdWindowActive,
   MTO_BATCH_1_CANONICAL_CONFIG,
   resolveBatchPricing,
@@ -142,5 +147,51 @@ describe("enrollment pricing and Asia/Dhaka cutoff rules", () => {
     expect(formatBdtLabel(0n)).toBe("BDT 0");
     expect(formatDhakaDate("2027-01-05T23:59:59.999+06:00")).toBe("5 January 2027");
     expect(formatDhakaDate("2027-01-06T00:00:00.000+06:00")).toBe("6 January 2027");
+    expect(formatDhakaOfferEndDate("2027-01-05T23:59:59.999+06:00")).toBe("5 January 2027");
+    expect(formatDhakaOfferEndDate("2027-01-06T00:00:00+06:00")).toBe("5 January 2027");
+    expect(formatDhakaCutoffDayMonth("2027-01-05T23:59:59+06:00")).toBe("6 January");
+    expect(formatDhakaDayMonthTime("2027-01-15T10:00:00+06:00")).toBe("15 January, 10 AM");
+    expect(formatDhakaDayMonthTime("2027-01-15T14:30:00+06:00")).toBe("15 January, 2:30 PM");
+
+    expect(computeDiscountSummary(1_250_000n, 750_000n)).toEqual({
+      hasDiscount: true,
+      savingsPoisha: 500_000n,
+      discountPercent: 40n,
+    });
+    expect(computeDiscountSummary(1_000_000n, 750_000n)).toEqual({
+      hasDiscount: true,
+      savingsPoisha: 250_000n,
+      discountPercent: 25n,
+    });
+    expect(computeDiscountSummary(1_250_000n, 1_250_000n)).toEqual({
+      hasDiscount: false,
+      savingsPoisha: 0n,
+      discountPercent: 0n,
+    });
+
+    expect(
+      getCountdownParts(
+        "2027-01-05T23:59:59.000+06:00",
+        Date.parse("2027-01-04T22:58:58.000+06:00")
+      )
+    ).toEqual({
+      expired: false,
+      days: "01",
+      hours: "01",
+      minutes: "01",
+      seconds: "01",
+    });
+    expect(
+      getCountdownParts(
+        "2027-01-05T23:59:59.000+06:00",
+        Date.parse("2027-01-06T00:00:00.000+06:00")
+      )
+    ).toEqual({
+      expired: true,
+      days: "00",
+      hours: "00",
+      minutes: "00",
+      seconds: "00",
+    });
   });
 });
