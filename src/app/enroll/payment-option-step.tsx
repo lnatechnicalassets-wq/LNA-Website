@@ -214,7 +214,11 @@ export function PaymentOptionStep({
                   const canProceed = canSubmitOnline && opt.liveCheckoutAllowed;
 
                   return (
-                    <article key={opt.option} className={styles.passCard}>
+                    <article
+                      key={opt.option}
+                      className={styles.passCard}
+                      data-unavailable={!canProceed ? "true" : undefined}
+                    >
                       <div className={styles.passPricePanel} data-tone={tone}>
                         <p className={styles.passPayNow}>Pay now</p>
                         <p className={`${styles.passAmount} ${styles.numerals}`}>
@@ -242,9 +246,11 @@ export function PaymentOptionStep({
 
                         <p className={styles.passNote}>
                           {opt.option === "booking"
-                            ? opt.balanceDueAt
-                              ? `Counts toward your course fee. Balance due by ${formatDhakaDate(opt.balanceDueAt)}.`
-                              : "Counts toward your course fee. Balance due date: to be confirmed."
+                            ? !opt.liveCheckoutAllowed
+                              ? "Counts toward your course fee."
+                              : opt.balanceDueAt
+                                ? `Counts toward your course fee. Balance due by ${formatDhakaDate(opt.balanceDueAt)}.`
+                                : "Counts toward your course fee. Balance due date: to be confirmed."
                             : opt.option === "full_payment"
                               ? "No remaining tuition balance."
                               : opt.option === "installment"
@@ -255,22 +261,29 @@ export function PaymentOptionStep({
                         </p>
 
                         {!opt.liveCheckoutAllowed && (
-                          <p className="mb-3 text-xs font-semibold text-[#A82A4B]">
-                            Live booking requires an administrator to confirm the remaining balance
-                            deadline first.
+                          <p className={styles.unavailableNote}>
+                            Booking reservation is temporarily unavailable while the balance
+                            schedule is being finalized. Full payment is open below.
                           </p>
                         )}
 
                         <div className={styles.passActionWrap}>
-                          <button
-                            type="button"
-                            disabled={!canProceed}
-                            onClick={() => onChooseOption(opt.option)}
-                            className={styles.primaryBtn}
-                          >
-                            <span>{formatOptionAction(opt.option)}</span>
-                            <ArrowRight size={17} aria-hidden="true" />
-                          </button>
+                          {canProceed ? (
+                            <button
+                              type="button"
+                              onClick={() => onChooseOption(opt.option)}
+                              className={styles.primaryBtn}
+                            >
+                              <span>{formatOptionAction(opt.option)}</span>
+                              <ArrowRight size={17} aria-hidden="true" />
+                            </button>
+                          ) : (
+                            <span className={styles.unavailableBadge}>
+                              {!opt.liveCheckoutAllowed
+                                ? "Currently unavailable"
+                                : "Enrollment closed"}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </article>

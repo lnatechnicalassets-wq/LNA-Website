@@ -25,7 +25,10 @@ function parseOptionalPoisha(raw: FormDataEntryValue | null): bigint | null {
   return takaStringToPoisha(trimmed);
 }
 
-function parseDhakaDateTimeInput(raw: FormDataEntryValue | null): string | null {
+function parseDhakaDateTimeInput(
+  raw: FormDataEntryValue | null,
+  inclusiveMinuteEnd = false
+): string | null {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -34,7 +37,10 @@ function parseDhakaDateTimeInput(raw: FormDataEntryValue | null): string | null 
     return trimmed;
   }
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
-    return trimmed.length === 16 ? `${trimmed}:00+06:00` : `${trimmed}+06:00`;
+    if (trimmed.length === 16) {
+      return inclusiveMinuteEnd ? `${trimmed}:59+06:00` : `${trimmed}:00+06:00`;
+    }
+    return `${trimmed}+06:00`;
   }
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     return `${trimmed}T23:59:59+06:00`;
@@ -75,17 +81,17 @@ export async function saveBatchPricing(
     regularFeePoisha,
     earlyBirdFeePoisha,
     earlyBirdStartsAt: parseDhakaDateTimeInput(form.get("earlyBirdStartsAt")),
-    earlyBirdEndsAt: parseDhakaDateTimeInput(form.get("earlyBirdEndsAt")),
+    earlyBirdEndsAt: parseDhakaDateTimeInput(form.get("earlyBirdEndsAt"), true),
     bookingEnabled: form.get("bookingEnabled") === "on" || form.get("bookingEnabled") === "true",
     bookingAmountPoisha,
-    balanceDueAt: parseDhakaDateTimeInput(form.get("balanceDueAt")),
+    balanceDueAt: parseDhakaDateTimeInput(form.get("balanceDueAt"), true),
     fullPaymentEnabled:
       form.get("fullPaymentEnabled") === "on" || form.get("fullPaymentEnabled") === "true",
     installmentsEnabled:
       form.get("installmentsEnabled") === "on" || form.get("installmentsEnabled") === "true",
     earlyBirdInstallmentAmountPoisha,
     regularInstallmentAmountPoisha,
-    installmentDueAt: parseDhakaDateTimeInput(form.get("installmentDueAt")),
+    installmentDueAt: parseDhakaDateTimeInput(form.get("installmentDueAt"), true),
     changeReason: String(form.get("changeReason") ?? ""),
     publishBookingLive: form.get("isAcceptingApplications") === "true",
   };

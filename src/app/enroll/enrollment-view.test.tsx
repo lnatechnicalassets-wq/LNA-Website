@@ -534,4 +534,46 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
     expect(screen.getAllByText("BDT 6,500").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("link", { name: /Open Application Status/i })).toBeDefined();
   });
+
+  it("hides internal admin copy and shows non-actionable feedback when live booking lacks a deadline, then enables booking once balanceDueAt is configured", () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const { rerender } = testingRender(
+      <LoadingWrapper>
+        <EnrollmentView
+          courses={testCourses}
+          batches={testBatches}
+          config={createOfficialConfig(true)}
+          checkoutMode="live"
+          batchPricingMap={makeMtoPricingMap({ balanceDueAt: null })}
+        />
+      </LoadingWrapper>
+    );
+
+    expect(
+      screen.getByText(/Booking reservation is temporarily unavailable while the balance schedule/i)
+    ).toBeDefined();
+    expect(screen.queryByText(/administrator/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Choose booking/i })).toBeNull();
+    expect(screen.getByText("Currently unavailable")).toBeDefined();
+    expect(screen.getByRole("button", { name: /Choose full payment/i })).toBeDefined();
+
+    // Once admin publishes a confirmed balance_due_at, live booking immediately becomes actionable
+    rerender(
+      <LoadingWrapper>
+        <EnrollmentView
+          courses={testCourses}
+          batches={testBatches}
+          config={createOfficialConfig(true)}
+          checkoutMode="live"
+          batchPricingMap={makeMtoPricingMap({ balanceDueAt: "2027-01-20T23:59:59+06:00" })}
+        />
+      </LoadingWrapper>
+    );
+
+    expect(screen.queryByText(/Booking reservation is temporarily unavailable/i)).toBeNull();
+    const bookingBtn = screen.getByRole<HTMLButtonElement>("button", { name: /Choose booking/i });
+    expect(bookingBtn.disabled).toBe(false);
+    fireEvent.click(bookingBtn);
+    expect(screen.getByText(/Balance due by 20 January 2027/i)).toBeDefined();
+  });
 });

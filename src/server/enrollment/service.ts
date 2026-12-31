@@ -1000,7 +1000,7 @@ export async function startEnrollmentCheckout(
     }
     if (errCode === "BOOKING_DEADLINE_REQUIRED") {
       throw new AppError(
-        "Paid booking cannot be initiated until an authorized remaining-balance deadline is configured.",
+        "Seat booking is temporarily unavailable while the balance schedule is being finalized. Please use Full payment or try again later.",
         "BOOKING_DEADLINE_REQUIRED",
         409
       );
