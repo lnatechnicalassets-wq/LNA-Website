@@ -254,4 +254,48 @@ describe("AdminEnrollmentDetailView (/admin/enrollments/[id])", () => {
     expect(screen.queryByRole("button", { name: /Delete/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /Refund sandbox payment/i })).toBeNull();
   });
+
+  it("displays agreed booking obligation balances and multi-collection receipt links when present", () => {
+    render(
+      <AdminEnrollmentDetailView
+        staff={SAMPLE_STAFF}
+        detail={{
+          ...SAMPLE_DETAIL,
+          paymentStatus: "booking_confirmed",
+          financialAgreement: {
+            paymentOption: "booking",
+            pricingTier: "early_bird",
+            financialStatus: "booking_confirmed",
+            agreedTotalFeePoisha: 750000,
+            initialPayablePoisha: 100000,
+            verifiedPaidPoisha: 100000,
+            adjustedPoisha: 0,
+            outstandingPoisha: 650000,
+            agreedBalanceDueAt: "2027-01-20T17:59:59+06:00",
+          },
+          paymentCollections: [
+            {
+              id: "col-uuid-1",
+              collectionSeq: 1,
+              collectionKind: "booking",
+              collectedPoisha: 100000,
+              paymentMethod: "bkash",
+              trxId: "TRX-BOOK-01",
+              receiptNumber: "LNA-R-BOOK-0001",
+              isTest: false,
+              collectedAt: "2027-01-03T10:00:00+06:00",
+            },
+          ],
+        }}
+        sandboxRefundEnabled={false}
+      />
+    );
+
+    expect(screen.getAllByText(/7,500/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/1,000/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/6,500/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/LNA-R-BOOK-0001/)).toBeDefined();
+    const colLink = screen.getByRole("link", { name: "Download receipt PDF" });
+    expect(colLink.getAttribute("href")).toContain("collectionId=col-uuid-1");
+  });
 });

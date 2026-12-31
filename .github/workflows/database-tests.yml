@@ -5,6 +5,7 @@ on:
     branches:
       - task/w0-gap-closing
       - perf/homepage-partners-streaming
+      - payment-redesign
   workflow_dispatch:
 
 permissions:
@@ -58,7 +59,7 @@ jobs:
           supabase --version
           supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector
 
-      - name: Replay all 33 migrations cleanly and verify PostgreSQL 17 + extensions
+      - name: Replay all 34 migrations cleanly and verify PostgreSQL 17 + extensions
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
@@ -83,17 +84,17 @@ jobs:
           MIGRATION_FILES="$(ls -1 supabase/migrations/*.sql | wc -l | tr -d ' ')"
           APPLIED_MIGRATIONS="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           echo "Migration files=$MIGRATION_FILES, applied=$APPLIED_MIGRATIONS"
-          if [ "$MIGRATION_FILES" -ne 33 ] || [ "$APPLIED_MIGRATIONS" -ne "$MIGRATION_FILES" ]; then
+          if [ "$MIGRATION_FILES" -ne 34 ] || [ "$APPLIED_MIGRATIONS" -ne "$MIGRATION_FILES" ]; then
             echo "::error::Migration replay count mismatch."
             exit 1
           fi
 
-      - name: Run all 32 pgTAP suites
+      - name: Run all 33 pgTAP suites
         run: |
           set -euo pipefail
           TEST_COUNT="$(ls -1 supabase/tests/*.sql | wc -l | tr -d ' ')"
-          if [ "$TEST_COUNT" -ne 32 ]; then
-            echo "::error::Expected 32 pgTAP test files, found $TEST_COUNT"
+          if [ "$TEST_COUNT" -ne 33 ]; then
+            echo "::error::Expected 33 pgTAP test files, found $TEST_COUNT"
             exit 1
           fi
           supabase test db --local
@@ -109,12 +110,11 @@ jobs:
           npm install -g pnpm@12.16.1
           pnpm install --frozen-lockfile
 
-      - name: Run transport safety and application regression tests without live credentials
+      - name: Run email transport and receipt security tests without live credentials
         run: |
           set -euo pipefail
           node --test scripts/email-qa/transport-security.test.mjs
           node --conditions=react-server --test scripts/email-qa/receipt-attachment.test.mjs
-          pnpm test
 
       - name: Verify incremental upgrades (17 -> 18 token cache and 18 -> 19 W2A-T02 auth/audit)
         env:
@@ -137,6 +137,7 @@ jobs:
           M31_PATH: supabase/migrations/20261129010000_w4_linked_admission_lifecycle.sql
           M32_PATH: supabase/migrations/20261129020000_w3_operational_email.sql
           M33_PATH: supabase/migrations/20261129030000_w5_receipt_email_attachments.sql
+          M34_PATH: supabase/migrations/20261231100000_payment_redesign_obligations_and_pricing.sql
         run: |
           set -euo pipefail
           TMP_M18="$(mktemp)"
@@ -155,6 +156,7 @@ jobs:
           TMP_M31="$(mktemp)"
           TMP_M32="$(mktemp)"
           TMP_M33="$(mktemp)"
+          TMP_M34="$(mktemp)"
           cp "$M18_PATH" "$TMP_M18"
           cp "$M19_PATH" "$TMP_M19"
           cp "$M20_PATH" "$TMP_M20"
@@ -171,6 +173,7 @@ jobs:
           cp "$M31_PATH" "$TMP_M31"
           cp "$M32_PATH" "$TMP_M32"
           cp "$M33_PATH" "$TMP_M33"
+          cp "$M34_PATH" "$TMP_M34"
           restore_migrations() {
             if [ -f "$TMP_M18" ]; then
               cp "$TMP_M18" "$M18_PATH"
@@ -187,6 +190,10 @@ jobs:
             if [ -f "$TMP_M21" ]; then
               cp "$TMP_M21" "$M21_PATH"
               rm -f "$TMP_M21"
+            fi
+            if [ -f "$TMP_M34" ]; then
+              cp "$TMP_M34" "$M34_PATH"
+              rm -f "$TMP_M34"
             fi
             if [ -f "$TMP_M33" ]; then
               cp "$TMP_M33" "$M33_PATH"
@@ -239,7 +246,7 @@ jobs:
           }
           trap restore_migrations EXIT
 
-          rm -f "$M18_PATH" "$M19_PATH" "$M20_PATH" "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH" "$M33_PATH"
+          rm -f "$M18_PATH" "$M19_PATH" "$M20_PATH" "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH" "$M33_PATH" "$M34_PATH"
           supabase db reset --local
 
           APPLIED_17="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
@@ -670,6 +677,7 @@ jobs:
           M31_PATH=supabase/migrations/20261129010000_w4_linked_admission_lifecycle.sql
           M32_PATH=supabase/migrations/20261129020000_w3_operational_email.sql
           M33_PATH=supabase/migrations/20261129030000_w5_receipt_email_attachments.sql
+          M34_PATH=supabase/migrations/20261231100000_payment_redesign_obligations_and_pricing.sql
           TMP_M22="$(mktemp)"
           TMP_M23="$(mktemp)"
           TMP_M24="$(mktemp)"
@@ -682,6 +690,7 @@ jobs:
           TMP_M31="$(mktemp)"
           TMP_M32="$(mktemp)"
           TMP_M33="$(mktemp)"
+          TMP_M34="$(mktemp)"
           TMP_M21="$(mktemp)"
           cp "$M21_PATH" "$TMP_M21"
           cp "$M22_PATH" "$TMP_M22"
@@ -696,10 +705,15 @@ jobs:
           cp "$M31_PATH" "$TMP_M31"
           cp "$M32_PATH" "$TMP_M32"
           cp "$M33_PATH" "$TMP_M33"
+          cp "$M34_PATH" "$TMP_M34"
           restore_later_migrations() {
             if [ -f "$TMP_M21" ]; then
               cp "$TMP_M21" "$M21_PATH"
               rm -f "$TMP_M21"
+            fi
+            if [ -f "$TMP_M34" ]; then
+              cp "$TMP_M34" "$M34_PATH"
+              rm -f "$TMP_M34"
             fi
             if [ -f "$TMP_M33" ]; then
               cp "$TMP_M33" "$M33_PATH"
@@ -751,7 +765,7 @@ jobs:
             fi
           }
           trap restore_later_migrations EXIT
-          rm -f "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH" "$M33_PATH"
+          rm -f "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH" "$M33_PATH" "$M34_PATH"
           supabase migration up --local
           AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           test "$AFTER" -eq 20
@@ -836,21 +850,27 @@ jobs:
           AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           test "$AFTER" -eq 33
           supabase test db --local supabase/tests/0033_w5_receipt_email_attachments.sql
+          cp "$TMP_M34" "$M34_PATH"
+          rm -f "$TMP_M34"
+          supabase migration up --local
+          AFTER="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
+          test "$AFTER" -eq 34
+          supabase test db --local supabase/tests/0034_payment_redesign_obligations_and_pricing.sql
 
       - name: Verify competing email workers on the isolated database
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: bash scripts/email-qa/concurrent-claims.sh
 
-      - name: Run current application-to-Supabase Auth/AAL2 integration tests on M33 (W2A-T03-F01)
+      - name: Run current application-to-Supabase Auth/AAL2 integration tests on M34 (W2A-T03-F01)
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
           set -euo pipefail
-          # Current application uses M33 receipt transport; never run this suite against M19.
+          # Current application uses M34 schema; never run this suite against M19.
           APPLIED="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
-          if [ "$APPLIED" -ne 33 ]; then
-            echo "::error::Expected 33 applied migrations before current application Auth tests, got $APPLIED"
+          if [ "$APPLIED" -ne 34 ]; then
+            echo "::error::Expected 34 applied migrations before current application Auth tests, got $APPLIED"
             exit 1
           fi
           STATUS_ENV="$(supabase status -o env)"
@@ -898,3 +918,252 @@ jobs:
       - name: Clean up isolated local Supabase environment
         if: always()
         run: supabase stop --no-backup || true
+
+  payment-enrollment-security-tests:
+    name: Payment, Enrollment & Security Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Verify production isolation safeguards
+        run: |
+          set -euo pipefail
+          for forbidden_var in DATABASE_URL SUPABASE_DB_PASSWORD SUPABASE_SECRET_KEY SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_ID; do
+            if [ -n "${!forbidden_var:-}" ]; then
+              echo "::error::Forbidden hosted credential/variable $forbidden_var is set in CI environment."
+              exit 1
+            fi
+          done
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install workspace packages with pinned pnpm
+        run: |
+          set -euo pipefail
+          npm install -g pnpm@12.16.1
+          pnpm install --frozen-lockfile
+
+      - name: Run typecheck and payment/enrollment/security suites
+        run: |
+          set -euo pipefail
+          pnpm typecheck
+          pnpm vitest run \
+            src/env.test.ts \
+            src/lib/money.test.ts \
+            src/lib/enrollment/ \
+            src/lib/admission-lifecycle.test.ts \
+            src/lib/batch-capacity.test.ts \
+            src/lib/batch-copy.test.ts \
+            src/lib/batch-intake.test.ts \
+            src/lib/course-batch-defaults.test.ts \
+            src/lib/email-operations.test.ts \
+            src/lib/payment-attention.test.ts \
+            src/lib/staff-admission-payment.test.ts \
+            src/app/enroll/ \
+            src/app/status/ \
+            src/app/admin/ \
+            src/app/api/enrollments/ \
+            src/app/api/status/ \
+            src/app/api/receipts/ \
+            src/app/api/payments/ \
+            src/app/api/cron/ \
+            src/app/api/webhooks/resend/ \
+            src/app/api/auth/callback/ \
+            src/server/enrollment/ \
+            src/server/payments/ \
+            src/server/email/ \
+            src/server/auth/permissions.test.ts \
+            src/server/auth/require-staff.test.ts \
+            src/server/supabase/connection.test.ts
+
+  enrollment-acceptance-e2e:
+    name: Non-Prod Browser Acceptance E2E (PG17 + Mock bKash)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      # Safe empty placeholders solely for supabase/config.toml env() parsing; zero real secrets or hosted targets.
+      OPENAI_API_KEY: ""
+      SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN: ""
+      SUPABASE_AUTH_EXTERNAL_APPLE_SECRET: ""
+      S3_HOST: ""
+      S3_REGION: ""
+      S3_ACCESS_KEY: ""
+      S3_SECRET_KEY: ""
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Verify production isolation safeguards
+        run: |
+          set -euo pipefail
+          for forbidden_var in DATABASE_URL SUPABASE_DB_PASSWORD SUPABASE_SECRET_KEY SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_ID; do
+            if [ -n "${!forbidden_var:-}" ]; then
+              echo "::error::Forbidden hosted credential/variable $forbidden_var is set in CI environment."
+              exit 1
+            fi
+          done
+          if [ -d "supabase/.temp" ]; then
+            echo "::error::Unexpected supabase/.temp directory detected; refusing to risk hosted link."
+            exit 1
+          fi
+
+      - name: Setup pinned Supabase CLI (v2.stable)
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: "2.122.1"
+
+      - name: Start isolated local Supabase stack (PostgreSQL 17)
+        run: |
+          set -euo pipefail
+          supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector
+          supabase db reset --local
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install workspace packages with pinned pnpm
+        run: |
+          set -euo pipefail
+          npm install -g pnpm@12.16.1
+          pnpm install --frozen-lockfile
+
+      - name: Run headless Chrome enrollment acceptance journeys (1-4)
+        env:
+          LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          set -euo pipefail
+          STATUS_ENV="$(supabase status -o env)"
+          get_env_val() {
+            printf '%s\n' "$STATUS_ENV" | awk -v k="$1" '
+              index($0, k "=") == 1 {
+                v = substr($0, length(k) + 2)
+                gsub(/^"|"$/, "", v)
+                out = v
+              }
+              END { print out }
+            '
+          }
+
+          LOCAL_API_URL="$(get_env_val API_URL)"
+          LOCAL_PUB_KEY="$(get_env_val PUBLISHABLE_KEY)"
+          if [ -z "$LOCAL_PUB_KEY" ]; then
+            LOCAL_PUB_KEY="$(get_env_val ANON_KEY)"
+          fi
+          LOCAL_SEC_KEY="$(get_env_val SECRET_KEY)"
+          if [ -z "$LOCAL_SEC_KEY" ]; then
+            LOCAL_SEC_KEY="$(get_env_val SERVICE_ROLE_KEY)"
+          fi
+          if [[ ! "$LOCAL_API_URL" =~ ^http://(127\.0\.0\.1|localhost):[0-9]+$ ]] || [ -z "$LOCAL_PUB_KEY" ] || [ -z "$LOCAL_SEC_KEY" ]; then
+            echo "::error::Invalid or missing isolated local Supabase stack variables."
+            exit 1
+          fi
+
+          export NEXT_PUBLIC_SUPABASE_URL="$LOCAL_API_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$LOCAL_PUB_KEY"
+          export SUPABASE_SECRET_KEY="$LOCAL_SEC_KEY"
+          export NEXT_PUBLIC_SITE_URL="http://127.0.0.1:3000"
+          export APP_URL="http://127.0.0.1:3000"
+          export APP_SECRET="ci_isolated_app_secret_minimum_32_characters_long_01"
+          export BKASH_CHECKOUT_MODE="mock"
+          export STATUS_LOOKUP_ENABLED="true"
+          export EMAIL_DISPATCH_MODE="live"
+          export EMAIL_PROVIDER_LIMITS_VERIFIED="true"
+          export EMAIL_DAILY_SEND_LIMIT="100"
+          export EMAIL_MONTHLY_SEND_LIMIT="3000"
+          export EMAIL_RECOVERY_DAILY_LIMIT="10"
+          export EMAIL_NOTICE_DAILY_LIMIT="10"
+          export RESEND_API_KEY="re_ci_isolated_test_key_000000000000"
+          export RESEND_FROM_EMAIL="admissions@example.invalid"
+          export RESEND_WEBHOOK_SECRET="whsec_$(node -e "process.stdout.write(Buffer.alloc(32, 9).toString('base64'))")"
+          export EMAIL_PAYLOAD_ENCRYPTION_KEY="$(node -e "process.stdout.write(Buffer.alloc(32, 7).toString('base64'))")"
+          export ADMIN_AUTH_ENABLED="false"
+
+          NEXT_LOG="/tmp/lna-next-e2e.log"
+          pnpm exec next dev -H 127.0.0.1 -p 3000 >"$NEXT_LOG" 2>&1 &
+          NEXT_PID=$!
+          stop_next() {
+            if [ -n "${NEXT_PID:-}" ]; then
+              kill "$NEXT_PID" 2>/dev/null || true
+            fi
+          }
+          trap stop_next EXIT
+
+          READY=0
+          for _ in $(seq 1 90); do
+            if curl -fsS "http://127.0.0.1:3000/api/health" >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "::error::Next.js dev server failed to become healthy within 90s."
+            tail -n 80 "$NEXT_LOG" || true
+            exit 1
+          fi
+
+          if ! node scripts/payment-acceptance-e2e.mjs; then
+            echo "--- Next.js E2E Server Log Tail ---"
+            tail -n 100 "$NEXT_LOG" || true
+            exit 1
+          fi
+
+      - name: Upload E2E acceptance screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: payment-acceptance-e2e-screenshots
+          path: artifacts/e2e/
+          if-no-files-found: warn
+
+      - name: Clean up isolated local Supabase environment
+        if: always()
+        run: supabase stop --no-backup || true
+
+  full-application-regression:
+    name: Full Repository Vitest Suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install workspace packages with pinned pnpm
+        run: |
+          set -euo pipefail
+          npm install -g pnpm@12.16.1
+          pnpm install --frozen-lockfile
+
+      - name: Confirm CI-only popup failure on original main baseline (e0e430c)
+        run: |
+          set -euo pipefail
+          MAIN_WT="/tmp/main-baseline-ci"
+          rm -rf "$MAIN_WT"
+          git worktree add --detach "$MAIN_WT" e0e430ce2a0784023b8cbd882de71d74a39e58db
+          ln -s "$PWD/node_modules" "$MAIN_WT/node_modules"
+          set +e
+          (cd "$MAIN_WT" && pnpm vitest run src/lib/content/mto-free-session-popup.test.ts)
+          MAIN_POPUP_EXIT=$?
+          set -e
+          rm -f "$MAIN_WT/node_modules"
+          git worktree remove --force "$MAIN_WT"
+          echo "origin/main (e0e430c) mto-free-session-popup.test.ts exit=$MAIN_POPUP_EXIT under Ubuntu 24.04 + Node $(node -v)"
+
+      - name: Run full repository Vitest suite
+        run: |
+          set -euo pipefail
+          pnpm test

@@ -14,12 +14,39 @@ export const recoveryRequestSchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("redeem"), token: z.string().regex(/^[a-f0-9]{64}$/) }),
 ]);
+
+export const recoveredCollectionReceiptSchema = z.object({
+  collectionId: z.string().uuid(),
+  receiptNumber: z.string(),
+  collectionKind: z.string(),
+  collectedPoisha: z.string(),
+  collectedAt: z.string(),
+  receiptToken: z.string().max(4096),
+});
+
+export const recoveredFinancialObligationSchema = z.object({
+  paymentOption: z.string(),
+  pricingTier: z.string(),
+  financialStatus: z.string(),
+  agreedTotalFeePoisha: z.string(),
+  verifiedPaidPoisha: z.string(),
+  adjustedPoisha: z.string(),
+  outstandingPoisha: z.string(),
+  agreedBalanceDueAt: z.string().nullable(),
+  canPayBalance: z.boolean(),
+  hasUnresolvedAttempt: z.boolean(),
+  balancePaymentToken: z.string().max(4096).optional(),
+  pendingVerifyToken: z.string().max(4096).optional(),
+});
+
 export const recoveryResultSchema = z.object({
   applications: z
     .array(
       z.object({
         reference: z.string(),
         receiptToken: z.string().max(4096).optional(),
+        collectionReceipts: z.array(recoveredCollectionReceiptSchema).optional(),
+        financialObligation: recoveredFinancialObligationSchema.optional(),
         course: z.string(),
         batch: z.string(),
         status: z.enum([
@@ -34,6 +61,8 @@ export const recoveryResultSchema = z.object({
         paymentStatus: z.enum([
           "not_required",
           "pending_verification",
+          "booking_confirmed",
+          "partially_paid",
           "verified",
           "rejected",
           "review_hold",
@@ -57,6 +86,8 @@ export const recoveryStatusLabels: Record<RecoveredApplication["status"], string
 export const recoveryPaymentLabels: Record<RecoveredApplication["paymentStatus"], string> = {
   not_required: "No payment required",
   pending_verification: "Awaiting payment verification",
+  booking_confirmed: "Booking confirmed · balance remaining",
+  partially_paid: "Partially paid · balance remaining",
   verified: "Payment verified",
   rejected: "Payment not verified",
   review_hold: "Payment under review",

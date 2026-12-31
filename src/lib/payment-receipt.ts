@@ -12,6 +12,13 @@ export const receiptSchema = z.object({
   confirmed_at: timestamp,
   issued_at: timestamp,
   collected_poisha: z.string().regex(/^[1-9]\d*$/),
+  agreed_total_fee_poisha: poisha.optional(),
+  total_paid_poisha: poisha.optional(),
+  outstanding_poisha: poisha.optional(),
+  collection_kind: z
+    .enum(["booking", "full_payment", "balance_settlement", "installment", "staff_manual"])
+    .optional(),
+  balance_due_at: timestamp.optional(),
   base_fee_poisha: poisha.optional(),
   adjustment_poisha: poisha.optional(),
   adjustment_kind: z.enum(["discount", "partial_waiver"]).optional(),

@@ -229,6 +229,7 @@ export function adminEnrollmentsHref({
   view = "applications",
   search = "",
   status = "",
+  financial = "",
   batchId,
   courseId,
   page = 1,
@@ -236,6 +237,7 @@ export function adminEnrollmentsHref({
   view?: AdmissionView;
   search?: string;
   status?: string;
+  financial?: string;
   batchId?: string;
   courseId?: string;
   page?: number;
@@ -244,6 +246,7 @@ export function adminEnrollmentsHref({
   if (view !== "applications") params.set("view", view);
   if (search) params.set("q", search);
   if (view !== "students" && status) params.set("status", status);
+  if (financial) params.set("financial", financial);
   if (courseId) params.set("courseId", courseId);
   if (batchId) params.set("batchId", batchId);
   if (page > 1) params.set("page", String(page));

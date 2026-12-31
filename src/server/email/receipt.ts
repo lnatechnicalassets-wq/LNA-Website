@@ -42,6 +42,11 @@ export function renderPaymentReceipt(input: Receipt): Buffer {
       transactionId: receipt.transaction_id,
       paymentReference: receipt.payment_reference,
       collectedPoisha: receipt.collected_poisha,
+      collectionKind: receipt.collection_kind,
+      agreedTotalFeePoisha: receipt.agreed_total_fee_poisha,
+      totalPaidPoisha: receipt.total_paid_poisha,
+      outstandingPoisha: receipt.outstanding_poisha,
+      balanceDueAt: receipt.balance_due_at,
       feeBreakdown,
       isTest: receipt.is_test,
     })
