@@ -59,7 +59,7 @@ jobs:
           supabase --version
           supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector
 
-      - name: Replay all 33 migrations cleanly and verify PostgreSQL 17 + extensions
+      - name: Replay all 34 migrations cleanly and verify PostgreSQL 17 + extensions
         env:
           LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
@@ -110,12 +110,11 @@ jobs:
           npm install -g pnpm@12.16.1
           pnpm install --frozen-lockfile
 
-      - name: Run transport safety and application regression tests without live credentials
+      - name: Run email transport and receipt security tests without live credentials
         run: |
           set -euo pipefail
           node --test scripts/email-qa/transport-security.test.mjs
           node --conditions=react-server --test scripts/email-qa/receipt-attachment.test.mjs
-          pnpm test
 
       - name: Verify incremental upgrades (17 -> 18 token cache and 18 -> 19 W2A-T02 auth/audit)
         env:
@@ -138,6 +137,7 @@ jobs:
           M31_PATH: supabase/migrations/20261129010000_w4_linked_admission_lifecycle.sql
           M32_PATH: supabase/migrations/20261129020000_w3_operational_email.sql
           M33_PATH: supabase/migrations/20261129030000_w5_receipt_email_attachments.sql
+          M34_PATH: supabase/migrations/20261231100000_payment_redesign_obligations_and_pricing.sql
         run: |
           set -euo pipefail
           TMP_M18="$(mktemp)"
@@ -156,6 +156,7 @@ jobs:
           TMP_M31="$(mktemp)"
           TMP_M32="$(mktemp)"
           TMP_M33="$(mktemp)"
+          TMP_M34="$(mktemp)"
           cp "$M18_PATH" "$TMP_M18"
           cp "$M19_PATH" "$TMP_M19"
           cp "$M20_PATH" "$TMP_M20"
@@ -172,6 +173,7 @@ jobs:
           cp "$M31_PATH" "$TMP_M31"
           cp "$M32_PATH" "$TMP_M32"
           cp "$M33_PATH" "$TMP_M33"
+          cp "$M34_PATH" "$TMP_M34"
           restore_migrations() {
             if [ -f "$TMP_M18" ]; then
               cp "$TMP_M18" "$M18_PATH"
@@ -188,6 +190,10 @@ jobs:
             if [ -f "$TMP_M21" ]; then
               cp "$TMP_M21" "$M21_PATH"
               rm -f "$TMP_M21"
+            fi
+            if [ -f "$TMP_M34" ]; then
+              cp "$TMP_M34" "$M34_PATH"
+              rm -f "$TMP_M34"
             fi
             if [ -f "$TMP_M33" ]; then
               cp "$TMP_M33" "$M33_PATH"
@@ -240,7 +246,7 @@ jobs:
           }
           trap restore_migrations EXIT
 
-          rm -f "$M18_PATH" "$M19_PATH" "$M20_PATH" "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH" "$M33_PATH"
+          rm -f "$M18_PATH" "$M19_PATH" "$M20_PATH" "$M21_PATH" "$M22_PATH" "$M23_PATH" "$M24_PATH" "$M25_PATH" "$M26_PATH" "$M27_PATH" "$M28_PATH" "$M29_PATH" "$M30_PATH" "$M31_PATH" "$M32_PATH" "$M33_PATH" "$M34_PATH"
           supabase db reset --local
 
           APPLIED_17="$(psql "$LOCAL_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
@@ -912,3 +918,89 @@ jobs:
       - name: Clean up isolated local Supabase environment
         if: always()
         run: supabase stop --no-backup || true
+
+  payment-enrollment-security-tests:
+    name: Payment, Enrollment & Security Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Verify production isolation safeguards
+        run: |
+          set -euo pipefail
+          for forbidden_var in DATABASE_URL SUPABASE_DB_PASSWORD SUPABASE_SECRET_KEY SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_ID; do
+            if [ -n "${!forbidden_var:-}" ]; then
+              echo "::error::Forbidden hosted credential/variable $forbidden_var is set in CI environment."
+              exit 1
+            fi
+          done
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install workspace packages with pinned pnpm
+        run: |
+          set -euo pipefail
+          npm install -g pnpm@12.16.1
+          pnpm install --frozen-lockfile
+
+      - name: Run typecheck and payment/enrollment/security suites
+        run: |
+          set -euo pipefail
+          pnpm typecheck
+          pnpm vitest run \
+            src/env.test.ts \
+            src/lib/money.test.ts \
+            src/lib/enrollment/ \
+            src/lib/admission-lifecycle.test.ts \
+            src/lib/batch-capacity.test.ts \
+            src/lib/batch-copy.test.ts \
+            src/lib/batch-intake.test.ts \
+            src/lib/course-batch-defaults.test.ts \
+            src/lib/email-operations.test.ts \
+            src/lib/payment-attention.test.ts \
+            src/lib/staff-admission-payment.test.ts \
+            src/app/enroll/ \
+            src/app/status/ \
+            src/app/admin/ \
+            src/app/api/enrollments/ \
+            src/app/api/status/ \
+            src/app/api/receipts/ \
+            src/app/api/payments/ \
+            src/app/api/cron/ \
+            src/app/api/webhooks/resend/ \
+            src/app/api/auth/callback/ \
+            src/server/enrollment/ \
+            src/server/payments/ \
+            src/server/email/ \
+            src/server/auth/permissions.test.ts \
+            src/server/auth/require-staff.test.ts \
+            src/server/supabase/connection.test.ts
+
+  full-application-regression:
+    name: Full Repository Vitest Suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install workspace packages with pinned pnpm
+        run: |
+          set -euo pipefail
+          npm install -g pnpm@12.16.1
+          pnpm install --frozen-lockfile
+
+      - name: Run full repository Vitest suite
+        run: |
+          set -euo pipefail
+          pnpm test

@@ -2222,5 +2222,336 @@ GRANT EXECUTE ON FUNCTION
   public.read_live_collection_receipt(uuid, uuid, bigint, uuid, bigint)
   TO service_role;
 
+-- =============================================================================
+-- Red-team cascade hardening: protect bookings, partial payments, collections,
+-- receipts, and paid/adjusted agreements across all staff cleanup paths.
+-- =============================================================================
+
+CREATE OR REPLACE FUNCTION public.guard_financial_agreement_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF (
+    OLD.verified_paid_poisha > 0
+    OR OLD.adjusted_poisha > 0
+    OR OLD.financial_status IN (
+      'booking_confirmed', 'partially_paid', 'fully_paid', 'overpaid', 'refunded_or_disputed'
+    )
+  ) AND current_setting('lna.allow_mock_agreement_cascade', true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'FINANCIAL_AGREEMENT_PROTECTED' USING ERRCODE = '23503';
+  END IF;
+
+  RETURN OLD;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.guard_financial_agreement_delete() FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS trg_guard_financial_agreement_delete ON public.enrollment_financial_agreements;
+CREATE TRIGGER trg_guard_financial_agreement_delete
+  BEFORE DELETE ON public.enrollment_financial_agreements
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_financial_agreement_delete();
+
+CREATE OR REPLACE FUNCTION public.can_purge_dev_admission(p_record public.enrollments)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = pg_catalog, public
+AS $$
+  SELECT coalesce(
+    p_record.is_dev_fixture
+    AND p_record.archived_at IS NOT NULL
+    AND p_record.status IN ('application_in_process', 'expired', 'cancelled')
+    AND p_record.payment_status IN ('not_required', 'pending_verification')
+    AND p_record.submitted_payment_ref IS NULL
+    AND p_record.staff_payment_recorded_by IS NULL
+    AND p_record.verified_at IS NULL
+    AND p_record.confirmed_at IS NULL
+    AND p_record.hold_expires_at IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM public.payment_attempts AS attempt WHERE attempt.enrollment_id = p_record.id
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.payment_collections AS collection WHERE collection.enrollment_id = p_record.id
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.payment_receipts AS receipt WHERE receipt.enrollment_id = p_record.id
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.enrollment_financial_agreements AS agreement
+      WHERE agreement.enrollment_id = p_record.id
+        AND (
+          agreement.verified_paid_poisha > 0
+          OR agreement.adjusted_poisha > 0
+          OR agreement.financial_status NOT IN ('pending', 'payment_initiated', 'payment_failed', 'expired', 'not_required')
+        )
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.email_outbox AS message WHERE message.enrollment_id = p_record.id
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.student_enrollment_links AS link WHERE link.enrollment_id = p_record.id
+    ),
+    false
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.can_purge_dev_admission(public.enrollments) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.can_purge_dev_admission(public.enrollments) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.admission_delete_eligibility(p_record public.enrollments)
+RETURNS text
+LANGUAGE sql
+STABLE
+SET search_path = pg_catalog, public
+AS $$
+  SELECT CASE
+    WHEN p_record.status = 'moved' OR p_record.collection_origin_id IS NOT NULL THEN 'payment_protected'
+    WHEN EXISTS (
+      SELECT 1 FROM public.payment_collections c
+      WHERE c.enrollment_id = p_record.id
+    ) THEN 'payment_protected'
+    WHEN EXISTS (
+      SELECT 1 FROM public.payment_receipts r
+      WHERE r.enrollment_id = p_record.id
+    ) THEN 'payment_protected'
+    WHEN EXISTS (
+      SELECT 1 FROM public.payment_attempts attempt
+      WHERE attempt.enrollment_id = p_record.id AND NOT public.is_mock_admission_payment(attempt)
+    ) THEN 'payment_protected'
+    WHEN NOT p_record.is_dev_fixture
+      AND (
+        p_record.payment_status IN ('verified', 'review_hold', 'booking_confirmed', 'partially_paid')
+        OR p_record.verified_at IS NOT NULL
+        OR p_record.submitted_payment_ref IS NOT NULL
+        OR p_record.staff_payment_recorded_by IS NOT NULL
+        OR (p_record.status = 'confirmed' AND p_record.payable_poisha > 0)
+        OR EXISTS (
+          SELECT 1 FROM public.enrollment_financial_agreements a
+          WHERE a.enrollment_id = p_record.id
+            AND (
+              a.verified_paid_poisha > 0
+              OR a.adjusted_poisha > 0
+              OR a.financial_status IN ('booking_confirmed', 'partially_paid', 'fully_paid', 'overpaid', 'refunded_or_disputed')
+            )
+        )
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.payment_attempts attempt
+        WHERE attempt.enrollment_id = p_record.id AND public.is_mock_admission_payment(attempt)
+          AND attempt.trx_id IS NOT NULL AND p_record.payment_method = 'bkash'
+          AND p_record.staff_payment_recorded_by IS NULL
+          AND upper(btrim(p_record.submitted_payment_ref)) = attempt.trx_id
+      )
+    THEN 'payment_protected'
+    ELSE 'eligible'
+  END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admission_delete_eligibility(public.enrollments) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admission_delete_eligibility(public.enrollments) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.purge_staff_student(
+  p_actor_id uuid, p_student_id uuid, p_expected_updated_at timestamptz, p_confirmation text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+SET lock_timeout = '1s'
+AS $$
+DECLARE
+  v_actor_role text;
+  v_student public.students%ROWTYPE;
+  v_enrollment_ids uuid[];
+  v_mock_attempt_ids uuid[];
+BEGIN
+  v_actor_role := public.require_staff_actor(
+    p_actor_id, ARRAY['super_admin'], 'STAFF_PURGE_FORBIDDEN'
+  );
+
+  SELECT * INTO v_student FROM public.students WHERE id = p_student_id FOR UPDATE NOWAIT;
+  IF NOT FOUND THEN RETURN 'NOT_FOUND'; END IF;
+  IF v_student.updated_at IS DISTINCT FROM p_expected_updated_at THEN RETURN 'STALE'; END IF;
+  IF lower(v_student.email) IS DISTINCT FROM lower(btrim(p_confirmation)) THEN
+    RETURN 'CONFIRMATION_MISMATCH';
+  END IF;
+
+  LOCK TABLE public.enrollments IN SHARE ROW EXCLUSIVE MODE NOWAIT;
+
+  SELECT ARRAY(
+    SELECT e.id
+    FROM public.enrollments e
+    WHERE EXISTS (
+      SELECT 1 FROM public.student_enrollment_links link
+      WHERE link.enrollment_id = e.id AND link.student_id = p_student_id
+    ) OR EXISTS (
+      SELECT 1 FROM public.student_contacts contact
+      WHERE contact.student_id = p_student_id
+        AND contact.email = lower(btrim(e.email::text)) AND contact.phone = e.phone
+    )
+    ORDER BY e.id
+    FOR UPDATE OF e NOWAIT
+  ) INTO v_enrollment_ids;
+
+  IF EXISTS (
+    SELECT 1 FROM public.enrollments e
+    WHERE e.id = ANY(v_enrollment_ids)
+      AND (
+        EXISTS (
+          SELECT 1 FROM public.student_enrollment_links link
+          WHERE link.enrollment_id = e.id AND link.student_id <> p_student_id
+        )
+        OR EXISTS (
+          SELECT 1 FROM public.student_contacts contact
+          WHERE contact.student_id <> p_student_id
+            AND contact.email = lower(btrim(e.email::text)) AND contact.phone = e.phone
+        )
+      )
+  ) THEN RETURN 'CONTACT_CONFLICT'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.payment_collections c
+    WHERE c.enrollment_id = ANY(v_enrollment_ids)
+  ) OR EXISTS (
+    SELECT 1 FROM public.payment_receipts r
+    WHERE r.enrollment_id = ANY(v_enrollment_ids)
+  ) THEN RETURN 'PAYMENT_PROTECTED'; END IF;
+
+  SELECT ARRAY(
+    SELECT attempt.id FROM public.payment_attempts attempt
+    WHERE attempt.enrollment_id = ANY(v_enrollment_ids)
+      AND attempt.payment_id = 'MOCKPAY-' || upper(left(replace(attempt.id::text, '-', ''), 12))
+      AND (attempt.trx_id IS NULL OR attempt.trx_id = 'MOCKTRX' || right(attempt.payment_id, 8))
+    ORDER BY attempt.id
+    FOR UPDATE OF attempt NOWAIT
+  ) INTO v_mock_attempt_ids;
+
+  IF EXISTS (
+    SELECT 1 FROM public.payment_attempts attempt
+    WHERE attempt.enrollment_id = ANY(v_enrollment_ids)
+      AND NOT (attempt.id = ANY(v_mock_attempt_ids))
+  ) OR EXISTS (
+    SELECT 1 FROM public.enrollments e
+    WHERE e.id = ANY(v_enrollment_ids)
+      AND NOT e.is_dev_fixture
+      AND (
+        e.payment_status IN ('verified', 'review_hold', 'booking_confirmed', 'partially_paid')
+        OR e.verified_at IS NOT NULL
+        OR e.submitted_payment_ref IS NOT NULL
+        OR e.staff_payment_recorded_by IS NOT NULL
+        OR (e.status = 'confirmed' AND e.payable_poisha > 0)
+        OR EXISTS (
+          SELECT 1 FROM public.enrollment_financial_agreements a
+          WHERE a.enrollment_id = e.id
+            AND (
+              a.verified_paid_poisha > 0
+              OR a.adjusted_poisha > 0
+              OR a.financial_status IN ('booking_confirmed', 'partially_paid', 'fully_paid', 'overpaid', 'refunded_or_disputed')
+            )
+        )
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.payment_attempts attempt
+        WHERE attempt.enrollment_id = e.id AND attempt.id = ANY(v_mock_attempt_ids)
+          AND attempt.trx_id IS NOT NULL AND e.payment_method = 'bkash'
+          AND e.staff_payment_recorded_by IS NULL
+          AND upper(btrim(e.submitted_payment_ref)) = attempt.trx_id
+      )
+  ) THEN RETURN 'PAYMENT_PROTECTED'; END IF;
+
+  DELETE FROM public.payment_events event USING public.payment_attempts attempt
+  WHERE attempt.id = ANY(v_mock_attempt_ids)
+    AND (event.payment_attempt_id = attempt.id OR (
+      event.payment_attempt_id IS NULL
+      AND (event.payment_id = attempt.payment_id OR event.tran_id = attempt.tran_id)
+    ));
+  DELETE FROM public.payment_attempts WHERE id = ANY(v_mock_attempt_ids);
+  DELETE FROM public.email_outbox WHERE enrollment_id = ANY(v_enrollment_ids);
+  DELETE FROM public.student_enrollment_links WHERE student_id = p_student_id;
+
+  PERFORM set_config('lna.allow_mock_agreement_cascade', 'on', true);
+  DELETE FROM public.enrollments WHERE id = ANY(v_enrollment_ids);
+  PERFORM set_config('lna.allow_mock_agreement_cascade', 'off', true);
+
+  DELETE FROM public.student_completions WHERE student_id = p_student_id;
+  DELETE FROM public.student_contacts WHERE student_id = p_student_id;
+  DELETE FROM public.students WHERE id = p_student_id;
+
+  INSERT INTO public.audit_events (actor_id, actor_role, action, target_entity, audit_scope)
+  VALUES (p_actor_id, v_actor_role, 'staff_deleted_student', 'students', 'global');
+
+  RETURN 'OK';
+EXCEPTION
+  WHEN lock_not_available OR deadlock_detected THEN RETURN 'BUSY';
+  WHEN foreign_key_violation THEN RETURN 'PROTECTED';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.purge_staff_student(uuid, uuid, timestamptz, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.purge_staff_student(uuid, uuid, timestamptz, text) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.purge_staff_admission(
+  p_actor_id uuid, p_enrollment_id uuid, p_expected_updated_at timestamptz, p_confirmation text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+SET lock_timeout = '1s'
+AS $$
+DECLARE
+  v_actor_role text;
+  v_record public.enrollments%ROWTYPE;
+BEGIN
+  v_actor_role := public.require_staff_actor(
+    p_actor_id, ARRAY['super_admin'], 'STAFF_PURGE_FORBIDDEN'
+  );
+
+  SELECT * INTO v_record FROM public.enrollments WHERE id = p_enrollment_id FOR UPDATE NOWAIT;
+  IF NOT FOUND THEN RETURN 'NOT_FOUND'; END IF;
+  IF v_record.updated_at IS DISTINCT FROM p_expected_updated_at THEN RETURN 'STALE'; END IF;
+  IF v_record.public_ref IS DISTINCT FROM upper(btrim(p_confirmation)) THEN
+    RETURN 'CONFIRMATION_MISMATCH';
+  END IF;
+
+  PERFORM 1 FROM public.payment_attempts WHERE enrollment_id = v_record.id
+  ORDER BY id FOR UPDATE NOWAIT;
+  IF public.admission_delete_eligibility(v_record) <> 'eligible' THEN RETURN 'PAYMENT_PROTECTED'; END IF;
+
+  DELETE FROM public.payment_events event USING public.payment_attempts attempt
+  WHERE attempt.enrollment_id = v_record.id
+    AND (event.payment_attempt_id = attempt.id OR (
+      event.payment_attempt_id IS NULL
+      AND (event.payment_id = attempt.payment_id OR event.tran_id = attempt.tran_id)
+    ));
+  DELETE FROM public.payment_attempts WHERE enrollment_id = v_record.id;
+  DELETE FROM public.email_outbox WHERE enrollment_id = v_record.id;
+  DELETE FROM public.student_enrollment_links WHERE enrollment_id = v_record.id;
+
+  PERFORM set_config('lna.allow_mock_agreement_cascade', 'on', true);
+  DELETE FROM public.enrollments WHERE id = v_record.id;
+  PERFORM set_config('lna.allow_mock_agreement_cascade', 'off', true);
+
+  INSERT INTO public.audit_events (
+    actor_id, actor_role, action, target_entity, audit_scope, batch_id
+  ) VALUES (
+    p_actor_id, v_actor_role, 'staff_deleted_admission', 'enrollments', 'batch', v_record.batch_id
+  );
+
+  RETURN 'OK';
+EXCEPTION
+  WHEN lock_not_available OR deadlock_detected THEN RETURN 'BUSY';
+  WHEN foreign_key_violation THEN RETURN 'PROTECTED';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.purge_staff_admission(uuid, uuid, timestamptz, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.purge_staff_admission(uuid, uuid, timestamptz, text) TO service_role;
+
 NOTIFY pgrst, 'reload schema';
 COMMIT;
