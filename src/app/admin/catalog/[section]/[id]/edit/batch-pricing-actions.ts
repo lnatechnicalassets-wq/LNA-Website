@@ -84,7 +84,7 @@ export async function saveBatchPricing(
     earlyBirdEndsAt: parseDhakaDateTimeInput(form.get("earlyBirdEndsAt"), true),
     bookingEnabled: form.get("bookingEnabled") === "on" || form.get("bookingEnabled") === "true",
     bookingAmountPoisha,
-    balanceDueAt: parseDhakaDateTimeInput(form.get("balanceDueAt"), true),
+    balanceDueAt: parseDhakaDateTimeInput(form.get("balanceDueAt"), false),
     fullPaymentEnabled:
       form.get("fullPaymentEnabled") === "on" || form.get("fullPaymentEnabled") === "true",
     installmentsEnabled:
