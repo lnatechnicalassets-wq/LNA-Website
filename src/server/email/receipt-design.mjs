@@ -24,6 +24,11 @@ import "server-only";
  * @property {boolean} isTest
  * @property {string} paymentMethod
  * @property {string} collectedPoisha
+ * @property {string} [collectionKind]
+ * @property {string} [agreedTotalFeePoisha]
+ * @property {string} [totalPaidPoisha]
+ * @property {string} [outstandingPoisha]
+ * @property {string} [balanceDueAt]
  * @property {string} [transactionId]   Verified gateway transaction ID.
  * @property {string} [paymentReference]   Reference recorded by staff.
  * @property {{ basePoisha: string, reductionPoisha: string, label: string }} [feeBreakdown]
@@ -398,7 +403,17 @@ function draw(data, air = 0) {
   const detailsR = L + 340;
   text("Payment details", L, y, { font: "serif", size: 16 });
   y += 12;
+  const collectionLabels = {
+    booking: "Booking deposit",
+    full_payment: "Full payment",
+    balance_settlement: "Balance settlement",
+    installment: "Installment payment",
+    staff_manual: "Verified payment",
+  };
   const details = [
+    ...(data.collectionKind && collectionLabels[data.collectionKind]
+      ? [["Payment type", collectionLabels[data.collectionKind]]]
+      : []),
     ["Payment method", f.method],
     ...(f.txn
       ? [["bKash TrxID", printable(f.txn)]]
@@ -408,12 +423,26 @@ function draw(data, air = 0) {
           ? [["bKash TrxID", "Not recorded"]]
           : []),
     ["Payment confirmed (Bangladesh time)", `${f.confirmed.day}, ${f.confirmed.time}`],
+    ...(data.agreedTotalFeePoisha
+      ? [["Agreed total fee", `BDT ${formatPoisha(BigInt(data.agreedTotalFeePoisha))}`]]
+      : []),
+    ...(data.totalPaidPoisha && data.collectionKind === "balance_settlement"
+      ? [["Total verified paid", `BDT ${formatPoisha(BigInt(data.totalPaidPoisha))}`]]
+      : []),
+    ...(data.outstandingPoisha !== undefined
+      ? [["Remaining balance due", `BDT ${formatPoisha(BigInt(data.outstandingPoisha))}`]]
+      : []),
+    ...(data.balanceDueAt && data.outstandingPoisha && BigInt(data.outstandingPoisha) > 0n
+      ? [["Balance due date", formatDate(data.balanceDueAt).day]]
+      : []),
   ];
+  const rowStep = details.length > 4 ? 22 : 30;
+  const rowTextY = rowStep < 30 ? 15 : 19;
   for (const [name, value] of details) {
     rect(L, y, detailsR - L, 0.75, LINE);
-    text(name, L, y + 19, { size: 9.5, color: MUTED });
-    fitted(value, detailsR, y + 19, 188, { font: "semibold", size: 10, align: "right" });
-    y += 30;
+    text(name, L, y + rowTextY, { size: 9.5, color: MUTED });
+    fitted(value, detailsR, y + rowTextY, 188, { font: "semibold", size: 10, align: "right" });
+    y += rowStep;
   }
   rect(L, y, detailsR - L, 0.75, LINE);
   seal((detailsR + R) / 2 + 6, (detailsTop - 12 + y) / 2, f.confirmed.day);
