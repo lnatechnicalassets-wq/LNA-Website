@@ -1113,7 +1113,7 @@ jobs:
 
       - name: Upload E2E acceptance screenshots
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b54045096b70043f85fb6226d # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: payment-acceptance-e2e-screenshots
           path: artifacts/e2e/
