@@ -1,47 +1,42 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import Link from "next/link";
+import React, { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { clsx } from "clsx";
-import { CheckoutReceiptDownload } from "./checkout-receipt-download";
+import { AlertCircle } from "lucide-react";
 import { usePublicLoading } from "@/components/public/public-loading-controller";
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Copy,
-  AlertCircle,
-  Search,
-  Lock,
-  RefreshCw,
-  Clock,
-  ShieldCheck,
-} from "lucide-react";
+import type { Course } from "@/lib/content";
 import {
   canBatchAcceptApplications,
   getBatchPayablePoisha,
-  getBatchRemainingSeats,
-  hasBatchDiscount,
-  isBatchStartDateComingSoon,
   type Batch,
 } from "@/lib/content/batches";
-import type { Course } from "@/lib/content";
-import { formatPoishaToBDT } from "@/lib/money";
-import type {
-  EnrollmentConfig,
-  EnrollmentOutcomeSummary,
-  EnrollmentStep,
-  EnrollmentState,
-} from "@/lib/enrollment/types";
 import {
-  bkashTransactionIdError,
+  deriveFallbackBatchPricingConfig,
+  resolveBatchPricing,
+  selectQuotedOption,
+  type BatchPricingConfig,
+  type PaymentOptionCode,
+} from "@/lib/enrollment/pricing";
+import {
   bkashTransactionIdPattern,
   normalizeBkashTransactionId,
 } from "@/lib/enrollment/manual-payment";
-import { formatPaymentMethodLabel, isValidBdPhone } from "@/lib/enrollment/status";
-import { EnrollmentPosterShowcase } from "./enrollment-poster-showcase";
-import { checkoutReceiptCopy } from "@/lib/enrollment/receipt-download";
+import { isValidBdPhone } from "@/lib/enrollment/status";
+import type {
+  EnrollmentConfig,
+  EnrollmentOutcomeSummary,
+  EnrollmentState,
+} from "@/lib/enrollment/types";
+import type { SerializedBatchPricingConfig } from "@/server/admin/batch-pricing";
+import { AdmissionsStepper, type AdmissionsStepId } from "./admissions-stepper";
+import { DetailsPaymentStep } from "./details-payment-step";
+import styles from "./enrollment-view.module.css";
+import {
+  PaymentOptionStep,
+  type AdmissionsMentorCard,
+  type EligibleIntakeItem,
+} from "./payment-option-step";
+import { PaymentOutcomeStep } from "./payment-outcome-step";
 
 export interface EnrollmentSubmissionPayload {
   courseId: string;
@@ -53,6 +48,8 @@ export interface EnrollmentSubmissionPayload {
   transactionId?: string;
   questionVersion?: number;
   expectedPayablePoisha: number;
+  expectedTotalFeePoisha?: number;
+  paymentOption?: PaymentOptionCode;
   policyAccepted: boolean;
 }
 
@@ -63,6 +60,10 @@ export interface EnrollmentCheckoutResponse {
   checkoutUrl?: string;
   holdExpiresAt?: string | null;
   outcomeToken?: string;
+  paymentOption?: PaymentOptionCode;
+  agreedTotalFeePoisha?: number;
+  payableTodayPoisha?: number;
+  outstandingPoisha?: number;
 }
 
 export interface RetryCheckoutResponse {
@@ -76,6 +77,8 @@ export interface EnrollmentViewProps {
   courses: Course[];
   batches: Batch[];
   config: EnrollmentConfig;
+  batchPricingMap?: Record<string, SerializedBatchPricingConfig>;
+  courseMentorsMap?: Record<string, AdmissionsMentorCard[]>;
   checkoutMode?: "closed" | "mock" | "live";
   sandboxPaymentEnabled?: boolean;
   manualPaymentEnabled?: boolean;
@@ -89,10 +92,10 @@ export interface EnrollmentViewProps {
   onRetryCheckout?: (payload: {
     applicationReference: string;
     outcomeToken: string;
+    acceptRegularFeePoisha?: number;
   }) => RetryCheckoutResponse | Promise<RetryCheckoutResponse>;
   onRedirectToCheckout?: (url: string) => void;
 }
-
 
 async function defaultStartCheckout(
   payload: EnrollmentSubmissionPayload
@@ -109,7 +112,7 @@ async function defaultStartCheckout(
     const error = new Error(
       data?.message || "Unable to submit your application right now. Please try again."
     );
-    error.name = data?.code === "FEE_CHANGED" ? "FEE_CHANGED" : "Error";
+    error.name = data?.code || "Error";
     throw error;
   }
   return data;
@@ -118,6 +121,7 @@ async function defaultStartCheckout(
 async function defaultRetryCheckout(payload: {
   applicationReference: string;
   outcomeToken: string;
+  acceptRegularFeePoisha?: number;
 }): Promise<RetryCheckoutResponse> {
   const res = await fetch("/api/enrollments/retry", {
     method: "POST",
@@ -125,78 +129,104 @@ async function defaultRetryCheckout(payload: {
     body: JSON.stringify(payload),
   });
   const data = (await res.json().catch(() => null)) as
-    | (RetryCheckoutResponse & { ok?: boolean; message?: string })
+    | (RetryCheckoutResponse & {
+        ok?: boolean;
+        message?: string;
+        code?: string;
+        regularFeePoisha?: number;
+      })
     | null;
   if (!res.ok || !data || data.ok === false) {
-    throw new Error(
+    const err = new Error(
       data?.message || "Unable to restart bKash checkout right now. Please try again."
-    );
+    ) as Error & { regularFeePoisha?: number };
+    err.name = data?.code || "Error";
+    if (typeof data?.regularFeePoisha === "number") {
+      err.regularFeePoisha = data.regularFeePoisha;
+    }
+    throw err;
   }
   return data;
 }
 
-function getInitialStepFromOutcome(outcome?: EnrollmentOutcomeSummary | null): EnrollmentStep {
-  if (!outcome) return "program";
-  switch (outcome.outcome) {
-    case "confirmed":
-      return "confirmed";
-    case "review_hold":
-      return "review_hold";
-    case "failed":
-    case "cancelled":
-      return "payment_failed";
-    default:
-      return "pending_verification";
+function hydratePricingConfig(
+  batch: Batch,
+  serialized?: SerializedBatchPricingConfig
+): BatchPricingConfig {
+  if (!serialized) {
+    return deriveFallbackBatchPricingConfig(batch);
   }
+  return {
+    id: serialized.id,
+    batchId: serialized.batchId,
+    versionNumber: serialized.versionNumber,
+    regularFeePoisha: BigInt(serialized.regularFeePoisha),
+    earlyBirdFeePoisha:
+      serialized.earlyBirdFeePoisha !== null ? BigInt(serialized.earlyBirdFeePoisha) : null,
+    earlyBirdStartsAt: serialized.earlyBirdStartsAt,
+    earlyBirdEndsAt: serialized.earlyBirdEndsAt,
+    bookingEnabled: serialized.bookingEnabled,
+    bookingAmountPoisha:
+      serialized.bookingAmountPoisha !== null ? BigInt(serialized.bookingAmountPoisha) : null,
+    balanceDueAt: serialized.balanceDueAt,
+    fullPaymentEnabled: serialized.fullPaymentEnabled,
+    installmentsEnabled: serialized.installmentsEnabled,
+    earlyBirdInstallmentAmountPoisha:
+      serialized.earlyBirdInstallmentAmountPoisha !== null
+        ? BigInt(serialized.earlyBirdInstallmentAmountPoisha)
+        : null,
+    regularInstallmentAmountPoisha:
+      serialized.regularInstallmentAmountPoisha !== null
+        ? BigInt(serialized.regularInstallmentAmountPoisha)
+        : null,
+    installmentDueAt: serialized.installmentDueAt,
+  };
 }
 
-function resolveInitialUrlSelection(
-  urlCourseId: string,
-  urlBatchId: string,
-  publishedCourses: Course[],
-  batches: Batch[]
-): { courseId: string; batchId: string } {
-  if (!urlCourseId || !publishedCourses.some((c) => c.id === urlCourseId)) {
-    return { courseId: "", batchId: "" };
-  }
-
-  const courseOpenBatches = batches.filter(
-    (b) => b.courseId === urlCourseId && b.status === "open_for_enrollment"
-  );
-  if (urlBatchId && courseOpenBatches.some((b) => b.id === urlBatchId)) {
-    return { courseId: urlCourseId, batchId: urlBatchId };
-  }
-  const bookableBatches = courseOpenBatches.filter((b) => canBatchAcceptApplications(b));
-  if (bookableBatches.length === 1) {
-    return { courseId: urlCourseId, batchId: bookableBatches[0].id };
-  }
-  return { courseId: urlCourseId, batchId: "" };
+function shortCourseLabel(course: Course): string {
+  if (course.id === "mto-readiness" || course.id === "mto") return "MTO Readiness";
+  return course.title;
 }
 
-function formatDhakaHoldExpiry(iso?: string | null): string | null {
-  if (!iso) return null;
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return null;
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Dhaka",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(parsed);
-  } catch {
-    return null;
+function shortIntakeLabel(batch: Batch): string {
+  return `Batch ${batch.batchNumber}`;
+}
+
+function deriveProgramStats(
+  course: Course,
+  batch: Batch,
+  mentorCount: number
+): Array<{ value: string; label: string }> {
+  if (course.id === "mto-readiness" || course.id === "mto") {
+    return [
+      { value: "16", label: "sessions" },
+      { value: "2", label: "industry visits" },
+      { value: String(mentorCount || 5), label: "mentors" },
+    ];
   }
+  const stats: Array<{ value: string; label: string }> = [];
+  if (course.modules.length > 0) {
+    stats.push({ value: String(course.modules.length), label: "modules" });
+  }
+  if (batch.scheduleDescription) {
+    const match = batch.scheduleDescription.match(/\d+/);
+    if (match) {
+      stats.push({ value: match[0], label: "sessions" });
+    }
+  }
+  if (mentorCount > 0) {
+    stats.push({ value: String(mentorCount), label: mentorCount === 1 ? "mentor" : "mentors" });
+  }
+  return stats;
 }
 
 export function EnrollmentView({
   courses,
   batches,
   config,
+  batchPricingMap,
+  courseMentorsMap,
   checkoutMode = "closed",
-  sandboxPaymentEnabled = false,
   manualPaymentEnabled = false,
   freeRegistrationEnabled = false,
   initialOutcome = null,
@@ -212,35 +242,97 @@ export function EnrollmentView({
 
   const urlCourseId = searchParams.get("course") || searchParams.get("program") || "";
   const urlBatchId = searchParams.get("batch") || "";
+
   const canSubmitPaid = Boolean(
     config.payment.submissionEnabled && (checkoutMode !== "closed" || manualPaymentEnabled)
   );
-
   const canSubmitFree = freeRegistrationEnabled || canSubmitPaid;
-  const canSubmitOnline =
-    canSubmitPaid ||
-    (canSubmitFree &&
-      batches.some((b) => canBatchAcceptApplications(b) && getBatchPayablePoisha(b) === 0));
 
   const publishedCourses = useMemo(
     () => courses.filter((c) => c.status === "published"),
     [courses]
   );
 
-  const enrollmentCourses = useMemo(
-    () =>
-      publishedCourses.filter((course) =>
-        batches.some((batch) => batch.courseId === course.id && canBatchAcceptApplications(batch))
-      ),
-    [publishedCourses, batches]
-  );
+  const eligibleIntakes = useMemo<EligibleIntakeItem[]>(() => {
+    const list: EligibleIntakeItem[] = [];
+    for (const course of publishedCourses) {
+      const courseBatches = batches.filter(
+        (b) => b.courseId === course.id && canBatchAcceptApplications(b)
+      );
+      for (const batch of courseBatches) {
+        list.push({
+          course,
+          batch,
+          shortCourseTitle: shortCourseLabel(course),
+          intakeLabel: shortIntakeLabel(batch),
+        });
+      }
+    }
+    return list;
+  }, [publishedCourses, batches]);
 
-  const initialSelection = resolveInitialUrlSelection(
-    urlCourseId,
-    urlBatchId,
-    publishedCourses,
-    batches
-  );
+  // Preselect intake strictly following Section 4 rules
+  const initialSelection = useMemo<{
+    courseId: string;
+    batchId: string;
+    unavailableMessage: string | null;
+  }>(() => {
+    if (urlCourseId) {
+      const matchedCourse = publishedCourses.find((c) => c.id === urlCourseId);
+      if (!matchedCourse) {
+        return {
+          courseId: "",
+          batchId: "",
+          unavailableMessage:
+            "The requested program is not currently accepting online enrollments. Select an available intake below.",
+        };
+      }
+      if (urlBatchId) {
+        const matchedBatch = batches.find(
+          (b) => b.id === urlBatchId && b.courseId === matchedCourse.id
+        );
+        if (matchedBatch && canBatchAcceptApplications(matchedBatch)) {
+          return { courseId: matchedCourse.id, batchId: matchedBatch.id, unavailableMessage: null };
+        }
+        return {
+          courseId: "",
+          batchId: "",
+          unavailableMessage:
+            "The requested batch is not open for enrollment. Choose an available intake below.",
+        };
+      }
+      const courseIntakes = eligibleIntakes.filter((i) => i.course.id === matchedCourse.id);
+      if (courseIntakes.length >= 1) {
+        return {
+          courseId: matchedCourse.id,
+          batchId: courseIntakes[0].batch.id,
+          unavailableMessage: null,
+        };
+      }
+      return {
+        courseId: "",
+        batchId: "",
+        unavailableMessage:
+          "This course currently has no open intake for online enrollment. Choose another available intake below.",
+      };
+    }
+
+    if (eligibleIntakes.length === 1) {
+      return {
+        courseId: eligibleIntakes[0].course.id,
+        batchId: eligibleIntakes[0].batch.id,
+        unavailableMessage: null,
+      };
+    }
+
+    // Also preselect if only MTO Readiness Batch 1 or a primary open intake is configured unambiguously?
+    // When multiple intakes exist and no URL selection was given, show combined picker clearly.
+    return {
+      courseId: eligibleIntakes.length > 0 ? eligibleIntakes[0].course.id : "",
+      batchId: eligibleIntakes.length === 1 ? eligibleIntakes[0].batch.id : "",
+      unavailableMessage: null,
+    };
+  }, [urlCourseId, urlBatchId, publishedCourses, batches, eligibleIntakes]);
 
   const [state, setState] = useState<EnrollmentState>(() => ({
     courseId: initialSelection.courseId,
@@ -251,1917 +343,415 @@ export function EnrollmentView({
     answers: {},
     paymentMethod: "bkash",
     applicationReference: initialOutcome?.applicationReference ?? "",
-    isFree: initialOutcome ? initialOutcome.paymentMethod === "free" : false,
+    isFree: initialOutcome?.paymentMethod === "free",
   }));
 
-  const appliedUrlSelectionRef = useRef(Boolean(initialSelection.courseId));
-  const userModifiedSelectionRef = useRef(false);
-
-  const [step, setStep] = useState<EnrollmentStep>(() => getInitialStepFromOutcome(initialOutcome));
-  const [outcomeSummary, setOutcomeSummary] = useState<EnrollmentOutcomeSummary | null>(
-    initialOutcome
+  const [activeStep, setActiveStep] = useState<AdmissionsStepId>(() =>
+    initialOutcome ? "payment" : "choose"
   );
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitError, setSubmitError] = useState<string>("");
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [showAnswersExpanded, setShowAnswersExpanded] = useState(false);
-  const [copiedRef, setCopiedRef] = useState(false);
+  const [selectedOptionCode, setSelectedOptionCode] = useState<PaymentOptionCode | null>(null);
+  const [showIntakePicker, setShowIntakePicker] = useState(false);
+  const [unavailableMessage, setUnavailableMessage] = useState<string | null>(
+    initialSelection.unavailableMessage
+  );
   const [transactionId, setTransactionId] = useState("");
   const [policyAccepted, setPolicyAccepted] = useState(false);
-  const [feeChanged, setFeeChanged] = useState(false);
-  const [reviewedPayablePoisha, setReviewedPayablePoisha] = useState<number | null>(null);
-  const [merchantCopyMessage, setMerchantCopyMessage] = useState("");
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const shouldFocusStepRef = useRef(false);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Apply URL ?course= / ?batch= selection at most once; never overwrite learner edits afterward.
-  useEffect(() => {
-    if (appliedUrlSelectionRef.current || userModifiedSelectionRef.current) {
-      return;
-    }
-    if (!urlCourseId && !urlBatchId) {
-      appliedUrlSelectionRef.current = true;
-      return;
-    }
-    const resolved = resolveInitialUrlSelection(urlCourseId, urlBatchId, publishedCourses, batches);
-    appliedUrlSelectionRef.current = true;
-    if (resolved.courseId) {
-      setState((prev) => ({
-        ...prev,
-        courseId: resolved.courseId,
-        batchId: resolved.batchId,
-      }));
-    }
-  }, [urlCourseId, urlBatchId, publishedCourses, batches]);
-
-  useEffect(() => {
-    if (!shouldFocusStepRef.current) {
-      return;
-    }
-    shouldFocusStepRef.current = false;
-    stepHeadingRef.current?.focus();
-  }, [step]);
-
-  const transitionToStep = (nextStep: EnrollmentStep) => {
-    shouldFocusStepRef.current = true;
-    setStep(nextStep);
-  };
-
-  const focusFieldById = (fieldId: string) => {
-    if (typeof document === "undefined") return;
-    requestAnimationFrame(() => {
-      const target = document.getElementById(fieldId);
-      if (target instanceof HTMLElement) {
-        target.focus();
-      }
-    });
-  };
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [outcome, setOutcome] = useState<EnrollmentOutcomeSummary | null>(initialOutcome);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const [reQuoteRegularPoisha, setReQuoteRegularPoisha] = useState<number | null>(null);
 
   const selectedCourse = useMemo(
-    () => publishedCourses.find((c) => c.id === state.courseId) || null,
+    () => publishedCourses.find((c) => c.id === state.courseId) ?? null,
     [publishedCourses, state.courseId]
   );
 
-  const availableBatches = useMemo(() => {
-    if (!state.courseId) return [];
-    return batches.filter(
-      (b) => b.courseId === state.courseId && b.status === "open_for_enrollment"
-    );
-  }, [batches, state.courseId]);
+  const selectedBatch = useMemo(
+    () => batches.find((b) => b.id === state.batchId && b.courseId === state.courseId) ?? null,
+    [batches, state.batchId, state.courseId]
+  );
 
-  const selectedBatch = useMemo(() => {
-    return availableBatches.find((b) => b.id === state.batchId) || null;
-  }, [availableBatches, state.batchId]);
+  const resolvedPricing = useMemo(() => {
+    if (!selectedBatch) return null;
+    const rawConfig = hydratePricingConfig(selectedBatch, batchPricingMap?.[selectedBatch.id]);
+    return resolveBatchPricing(rawConfig, Date.now(), { checkoutMode });
+  }, [selectedBatch, batchPricingMap, checkoutMode]);
 
-  // Rule R5: All price display uses integer poisha; zero float arithmetic.
-  const feeDetails = useMemo(() => {
-    const formatBdt = (poisha: number) =>
-      poisha === 0 ? "Free" : formatPoishaToBDT(poisha).replace("৳", "BDT ");
+  const selectedOption = useMemo(() => {
+    if (!resolvedPricing || !selectedOptionCode) return null;
+    return selectQuotedOption(resolvedPricing, selectedOptionCode);
+  }, [resolvedPricing, selectedOptionCode]);
 
-    if (!selectedBatch) {
-      return {
-        basePoisha: 0,
-        payablePoisha: outcomeSummary?.payablePoisha ?? 0,
-        hasDiscount: false,
-        isFree: outcomeSummary ? outcomeSummary.paymentMethod === "free" : false,
-        formattedBase: "BDT 0",
-        formattedPayable: outcomeSummary ? formatBdt(outcomeSummary.payablePoisha) : "BDT 0",
-      };
-    }
+  const questions = useMemo(
+    () => (state.courseId ? (config.programQuestions[state.courseId] ?? []) : []),
+    [config.programQuestions, state.courseId]
+  );
 
-    const basePoisha = selectedBatch.feePoisha;
-    const payablePoisha = getBatchPayablePoisha(selectedBatch);
-    const hasDiscount = hasBatchDiscount(selectedBatch);
-    const isFreeBatch = payablePoisha === 0;
+  const currentMentors = useMemo(
+    () => (selectedCourse ? (courseMentorsMap?.[selectedCourse.id] ?? []) : []),
+    [selectedCourse, courseMentorsMap]
+  );
 
-    return {
-      basePoisha,
-      payablePoisha,
-      hasDiscount,
-      isFree: isFreeBatch,
-      formattedBase: formatBdt(basePoisha),
-      formattedPayable: formatBdt(payablePoisha),
-    };
-  }, [selectedBatch, outcomeSummary]);
+  const programStats = useMemo(() => {
+    if (!selectedCourse || !selectedBatch) return [];
+    return deriveProgramStats(selectedCourse, selectedBatch, currentMentors.length);
+  }, [selectedCourse, selectedBatch, currentMentors.length]);
 
-  const isFree = feeDetails.isFree;
-  const selectedBatchCanSubmit =
-    canBatchAcceptApplications(selectedBatch) && (isFree ? canSubmitFree : canSubmitPaid);
+  const batchPayablePoisha = selectedBatch ? getBatchPayablePoisha(selectedBatch) : 0;
+  const canSubmitOnline =
+    selectedOption !== null
+      ? selectedOption.payTodayPoisha === 0n
+        ? canSubmitFree
+        : canSubmitPaid
+      : batchPayablePoisha === 0
+        ? canSubmitFree
+        : canSubmitPaid;
 
-  const selectedBatchSeatsRemaining = useMemo(() => {
-    if (!selectedBatch) return 0;
-    return getBatchRemainingSeats(selectedBatch);
-  }, [selectedBatch]);
+  const submissionClosedMessage =
+    selectedBatch && !canSubmitOnline
+      ? "Online applications for paid enrollment are currently closed."
+      : null;
 
-  const programQuestions = useMemo(() => {
-    if (!state.courseId) return [];
-    return config.programQuestions[state.courseId] || [];
-  }, [config.programQuestions, state.courseId]);
-
-  const navigateToCheckout = (url: string) => {
-    if (onRedirectToCheckout) {
-      onRedirectToCheckout(url);
-      return;
-    }
-    window.location.assign(url);
-  };
-
-  const handleProgramChange = (newCourseId: string) => {
-    userModifiedSelectionRef.current = true;
-    appliedUrlSelectionRef.current = true;
-    setErrors({});
-    setSubmitError("");
-    setPolicyAccepted(false);
-    setFeeChanged(false);
-    setTransactionId("");
-    const courseBatches = batches.filter(
-      (b) => b.courseId === newCourseId && b.status === "open_for_enrollment"
-    );
-    const bookableBatches = courseBatches.filter((b) => canBatchAcceptApplications(b));
-    const defaultBatchId = bookableBatches.length === 1 ? bookableBatches[0].id : "";
-
-    setState((prev) => ({
-      ...prev,
-      courseId: newCourseId,
-      batchId: defaultBatchId,
-      answers: prev.courseId === newCourseId ? prev.answers : {},
-    }));
-  };
-
-  const handleBatchChange = (newBatchId: string) => {
-    userModifiedSelectionRef.current = true;
-    appliedUrlSelectionRef.current = true;
-    setErrors({});
-    setSubmitError("");
-    setPolicyAccepted(false);
-    setFeeChanged(false);
-    setTransactionId("");
-    setState((prev) => ({ ...prev, batchId: newBatchId }));
-  };
-
-  const handleContinueFromProgram = () => {
-    if (!canSubmitOnline) return;
-    const newErrors: Record<string, string> = {};
-    if (!state.courseId) newErrors.courseId = "Please select a program.";
-    else if (!selectedBatch) newErrors.batchId = "Please select an available batch.";
-    else if (!canBatchAcceptApplications(selectedBatch))
-      newErrors.batchId = "This batch is currently unavailable.";
-    else if (!selectedBatchCanSubmit)
-      newErrors.batchId = "Paid online enrollment is currently closed.";
-    if (selectedBatchCanSubmit) {
-      if (state.fullName.trim().length < 2) newErrors.fullName = "Please enter your full name.";
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.email.trim()))
-        newErrors.email = "Please enter a valid email address.";
-      if (!isValidBdPhone(state.whatsapp))
-        newErrors.whatsapp = "Please enter a valid 11-digit Bangladeshi mobile number.";
-      for (const question of programQuestions) {
-        const answer = state.answers[question.id]?.trim() ?? "";
-        if (question.required && !answer) newErrors[question.id] = "Please answer this question.";
-        else if (answer && question.type === "select" && !question.options?.includes(answer))
-          newErrors[question.id] = "Choose a valid option.";
+  const completedSteps = useMemo(() => {
+    const done = new Set<AdmissionsStepId>();
+    if (activeStep === "details") {
+      done.add("choose");
+    } else if (activeStep === "payment") {
+      done.add("choose");
+      done.add("details");
+      if (outcome?.outcome === "confirmed") {
+        done.add("payment");
       }
     }
-    setErrors(newErrors);
-    const firstId = Object.keys(newErrors)[0];
-    if (firstId) {
-      focusFieldById(
-        firstId === "courseId" ? "program-select" : firstId === "batchId" ? "batch-select" : firstId
-      );
-      return;
-    }
-    setPolicyAccepted(false);
-    setReviewedPayablePoisha(feeDetails.payablePoisha);
-    transitionToStep("review");
+    return done;
+  }, [activeStep, outcome]);
+
+  const handleSelectIntake = (courseId: string, batchId: string) => {
+    const changingCourse = courseId !== state.courseId;
+    setState((prev) => ({
+      ...prev,
+      courseId,
+      batchId,
+      // Keep compatible answers when switching batch in same course; reset course-specific answers when course changes
+      answers: changingCourse ? {} : prev.answers,
+    }));
+    setSelectedOptionCode(null);
+    setShowIntakePicker(false);
+    setUnavailableMessage(null);
+    setFieldErrors({});
+    setSubmitError(null);
   };
 
-  const handleSubmitEnrollment = async () => {
+  const handleChooseOption = (opt: PaymentOptionCode) => {
+    setSelectedOptionCode(opt);
+    setSubmitError(null);
+    setFieldErrors({});
+    setActiveStep("details");
+    if (typeof window !== "undefined") {
+      try {
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo?.({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      } catch {
+        // jsdom does not implement scrollTo
+      }
+    }
+  };
+
+  const handleBackToOptions = () => {
+    setSubmitError(null);
+    setActiveStep("choose");
+  };
+
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    if (state.fullName.trim().length < 2) {
+      errors.fullName = "Enter your full name.";
+    }
+    const emailTrimmed = state.email.trim();
+    if (!emailTrimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
+      errors.email = "Enter a valid email address.";
+    }
+    if (!isValidBdPhone(state.whatsapp)) {
+      errors.whatsapp = "Enter a valid Bangladesh phone number (e.g. 017XXXXXXXX).";
+    }
+
+    for (const q of questions) {
+      const val = (state.answers[q.id] ?? "").trim();
+      if (q.required && !val) {
+        errors[q.id] = `Please complete ${q.label.toLowerCase()}.`;
+      }
+    }
+
+    if (manualPaymentEnabled && selectedOption && selectedOption.payTodayPoisha > 0n) {
+      const cleanTrx = normalizeBkashTransactionId(transactionId);
+      if (!bkashTransactionIdPattern.test(cleanTrx)) {
+        errors.transactionId = "Enter the bKash Transaction ID from your payment receipt.";
+      }
+    }
+
+    if (!policyAccepted) {
+      errors.policyAccepted = "Accept the enrollment terms and privacy policy before continuing.";
+    }
+
+    setFieldErrors(errors);
+    const firstKey = Object.keys(errors)[0];
+    if (firstKey && typeof document !== "undefined") {
+      const targetId =
+        firstKey === "fullName"
+          ? "enroll-full-name"
+          : firstKey === "email"
+            ? "enroll-email"
+            : firstKey === "whatsapp"
+              ? "enroll-whatsapp"
+              : firstKey === "transactionId"
+                ? "enroll-manual-trx"
+                : firstKey === "policyAccepted"
+                  ? "enroll-policy-consent"
+                  : `enroll-question-${firstKey}`;
+      requestAnimationFrame(() => document.getElementById(targetId)?.focus());
+    }
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSubmitDetails = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (
-      !selectedBatchCanSubmit ||
+      submissionLock.current ||
+      isSubmitting ||
       !selectedCourse ||
       !selectedBatch ||
-      !policyAccepted ||
-      feeChanged ||
-      isSubmitting ||
-      submissionLock.current ||
-      reviewedPayablePoisha === null
+      !selectedOption
     ) {
       return;
     }
 
-    if (reviewedPayablePoisha !== feeDetails.payablePoisha) {
-      setFeeChanged(true);
-      setPolicyAccepted(false);
-      setSubmitError("The batch fee changed. Review the updated fee before applying.");
-      return;
-    }
-    const manualPaid = manualPaymentEnabled && !isFree;
-    const normalizedId = normalizeBkashTransactionId(transactionId);
-    setSubmitError("");
-    if (manualPaid && !bkashTransactionIdPattern.test(normalizedId)) {
-      setErrors({ transactionId: bkashTransactionIdError });
-      focusFieldById("bkash-transaction-id");
+    if (!validateForm()) {
+      setSubmitError("Check the highlighted fields below before continuing.");
       return;
     }
 
-    setErrors({});
     submissionLock.current = true;
     setIsSubmitting(true);
-    const finishLoading = startLoading("Submitting your application…");
+    setSubmitError(null);
+    const finishLoading = startLoading("Preparing payment checkout");
+
     try {
+      const isFree = selectedOption.payTodayPoisha === 0n;
       const startFn = onStartCheckout ?? defaultStartCheckout;
-      const response = await startFn({
+      const questionVersion = config.programQuestionVersions?.[selectedCourse.id];
+      const payload: EnrollmentSubmissionPayload = {
         courseId: selectedCourse.id,
         batchId: selectedBatch.id,
         fullName: state.fullName.trim(),
         email: state.email.trim(),
         whatsapp: state.whatsapp.trim(),
         answers: state.answers,
-        expectedPayablePoisha: reviewedPayablePoisha,
-        policyAccepted,
-        ...(config.programQuestionVersions
-          ? { questionVersion: config.programQuestionVersions[selectedCourse.id] ?? 0 }
+        ...(manualPaymentEnabled && !isFree
+          ? { transactionId: normalizeBkashTransactionId(transactionId) }
           : {}),
-        ...(manualPaid ? { transactionId: normalizedId } : {}),
-      });
+        ...(questionVersion !== undefined ? { questionVersion } : {}),
+        expectedPayablePoisha: Number(selectedOption.payTodayPoisha),
+        expectedTotalFeePoisha: Number(selectedOption.totalFeePoisha),
+        paymentOption: selectedOption.option,
+        policyAccepted: true,
+      };
 
-      setCopiedRef(false);
-      setState((prev) => ({
-        ...prev,
-        applicationReference: response.applicationReference,
-        isFree: response.isFree,
-      }));
-
-      if (response.status === "confirmed") {
-        transitionToStep("confirmed");
+      const res = await startFn(payload);
+      if (res.isFree || !res.checkoutUrl) {
+        const freeOutcome: EnrollmentOutcomeSummary = {
+          outcome: res.status === "confirmed" ? "confirmed" : "pending",
+          applicationReference: res.applicationReference,
+          courseTitle: selectedCourse.title,
+          batchName: selectedBatch.name,
+          payablePoisha: Number(selectedOption.payTodayPoisha),
+          paymentMethod: isFree ? "free" : "bkash",
+          status: res.status,
+          holdExpiresAt: res.holdExpiresAt ?? null,
+          canRetry: false,
+          outcomeToken: res.outcomeToken ?? "",
+          paymentOption: selectedOption.option,
+          agreedTotalFeePoisha: Number(selectedOption.totalFeePoisha),
+          verifiedPaidPoisha: isFree ? 0 : undefined,
+          outstandingPoisha: Number(selectedOption.remainingBalancePoisha),
+        };
+        setOutcome(freeOutcome);
+        setActiveStep("payment");
         return;
       }
 
-      if (response.checkoutUrl) {
-        navigateToCheckout(response.checkoutUrl);
-        return;
+      if (onRedirectToCheckout) {
+        onRedirectToCheckout(res.checkoutUrl);
+      } else {
+        window.location.assign(res.checkoutUrl);
       }
-
-      transitionToStep("pending_verification");
     } catch (err) {
-      if (err instanceof Error && err.name === "FEE_CHANGED") {
-        setFeeChanged(true);
-        setPolicyAccepted(false);
+      const e = err as Error;
+      if (e.name === "FEE_CHANGED" || e.name === "BOOKING_DEADLINE_REQUIRED") {
+        setSubmitError(e.message);
+        setActiveStep("choose");
+      } else {
+        setSubmitError(
+          e.message || "Unable to continue to bKash right now. Please try again shortly."
+        );
       }
-      setSubmitError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Unable to submit your application right now. Please try again."
-      );
     } finally {
-      finishLoading();
       submissionLock.current = false;
       setIsSubmitting(false);
+      finishLoading();
     }
   };
 
-  const handleContinueFromReview = async () => {
-    if (!selectedBatchCanSubmit || !policyAccepted || feeChanged) {
-      return;
-    }
-    setErrors({});
-    setSubmitError("");
-
-    if (!isFree) {
-      transitionToStep("payment");
-      return;
-    }
-
-    await handleSubmitEnrollment();
-  };
-
-  const handleRetryPayment = async () => {
-    if (submissionLock.current || !outcomeSummary?.outcomeToken || !outcomeSummary.applicationReference) {
-      return;
-    }
-    setSubmitError("");
-    submissionLock.current = true;
-    setIsSubmitting(true);
-    const finishLoading = startLoading("Restarting bKash checkout…");
+  const handleRetryPayment = async (acceptRegularPoisha?: number) => {
+    if (!outcome || retrying) return;
+    setRetrying(true);
+    setRetryError(null);
+    const finishLoading = startLoading("Restarting bKash checkout");
     try {
       const retryFn = onRetryCheckout ?? defaultRetryCheckout;
       const res = await retryFn({
-        applicationReference: outcomeSummary.applicationReference,
-        outcomeToken: outcomeSummary.outcomeToken,
+        applicationReference: outcome.applicationReference,
+        outcomeToken: outcome.outcomeToken,
+        ...(acceptRegularPoisha !== undefined
+          ? { acceptRegularFeePoisha: acceptRegularPoisha }
+          : {}),
       });
-      setOutcomeSummary((prev) =>
-        prev
-          ? {
-              ...prev,
-              outcomeToken: res.outcomeToken ?? prev.outcomeToken,
-              holdExpiresAt: res.holdExpiresAt ?? prev.holdExpiresAt,
-            }
-          : prev
-      );
-      navigateToCheckout(res.checkoutUrl);
-    } catch (err) {
-      setSubmitError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Unable to restart bKash checkout right now. Please try again."
-      );
-    } finally {
-      finishLoading();
-      submissionLock.current = false;
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleCopyApplicationId = async () => {
-    const refToCopy = state.applicationReference || outcomeSummary?.applicationReference;
-    if (!refToCopy) {
-      return;
-    }
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(refToCopy);
-        setCopiedRef(true);
+      setReQuoteRegularPoisha(null);
+      if (onRedirectToCheckout) {
+        onRedirectToCheckout(res.checkoutUrl);
       } else {
-        setCopiedRef(true);
+        window.location.assign(res.checkoutUrl);
       }
-    } catch {
-      setCopiedRef(true);
-    }
-
-    if (copyTimerRef.current) {
-      clearTimeout(copyTimerRef.current);
-    }
-    copyTimerRef.current = setTimeout(() => {
-      setCopiedRef(false);
-    }, 2500);
-  };
-
-  const isCompletedStep =
-    step === "confirmed" ||
-    step === "pending_verification" ||
-    step === "review_hold" ||
-    step === "payment_failed";
-  const isClosedBeforeForm = !canSubmitOnline && !isCompletedStep;
-
-  const formatStartDate = (dateStr?: string) => {
-    if (!dateStr) return "Upcoming";
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      return new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(d);
-    } catch {
-      return dateStr;
+    } catch (err) {
+      const e = err as Error & { regularFeePoisha?: number };
+      if (e.name === "QUOTE_EXPIRED" && typeof e.regularFeePoisha === "number") {
+        setReQuoteRegularPoisha(e.regularFeePoisha);
+      } else {
+        setRetryError(e.message || "Unable to restart payment right now.");
+      }
+    } finally {
+      setRetrying(false);
+      finishLoading();
     }
   };
-
-  const activeReference = state.applicationReference || outcomeSummary?.applicationReference || "";
-  const statusHref = activeReference
-    ? `/status?ref=${encodeURIComponent(activeReference)}`
-    : "/status";
-  const summaryCourseTitle = selectedCourse?.title ?? outcomeSummary?.courseTitle ?? "";
-  const summaryBatchName = selectedBatch?.name ?? outcomeSummary?.batchName ?? "";
-  const summaryPaymentMethod = outcomeSummary?.paymentMethod ?? (isFree ? "free" : "bkash");
-  const formattedHoldExpiry = formatDhakaHoldExpiry(outcomeSummary?.holdExpiresAt);
-  const isManualReceipt = manualPaymentEnabled && !outcomeSummary;
-
-  const errorEntries = useMemo(() => {
-    const list: Array<{ fieldId: string; message: string }> = [];
-    if (step === "program") {
-      if (errors.courseId) list.push({ fieldId: "program-select", message: errors.courseId });
-      if (errors.batchId) list.push({ fieldId: "batch-select", message: errors.batchId });
-      if (errors.fullName) list.push({ fieldId: "fullName", message: errors.fullName });
-      if (errors.email) list.push({ fieldId: "email", message: errors.email });
-      if (errors.whatsapp) list.push({ fieldId: "whatsapp", message: errors.whatsapp });
-      programQuestions.forEach((q) => {
-        if (errors[q.id]) list.push({ fieldId: q.id, message: errors[q.id] });
-      });
-    }
-    return list;
-  }, [errors, programQuestions, step]);
-
-  const renderErrorSummary = () => {
-    if (errorEntries.length === 0) return null;
-    return (
-      <div
-        role="region"
-        aria-labelledby="enrollment-error-summary-heading"
-        data-testid="enrollment-error-summary"
-        className="p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs sm:text-sm text-[#991B1B]"
-      >
-        <div className="flex items-start gap-2.5">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#991B1B]" aria-hidden="true" />
-          <div className="space-y-1.5">
-            <h2 id="enrollment-error-summary-heading" className="font-bold text-[#991B1B]">
-              Please review the highlighted fields before continuing
-            </h2>
-            <ul className="list-disc list-inside space-y-1 text-xs">
-              {errorEntries.map((item) => (
-                <li key={item.fieldId}>
-                  <a
-                    href={`#${item.fieldId}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      focusFieldById(item.fieldId);
-                    }}
-                    className="underline font-semibold hover:text-[#7F1D1D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#991B1B] rounded"
-                  >
-                    {item.message}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const renderProgramQuestions = () =>
-    programQuestions.map((q) => {
-      const errId = `${q.id}-error`;
-      if (q.type === "select") {
-        return (
-          <div key={q.id}>
-            <label htmlFor={q.id} className="block text-sm font-semibold text-[#172E35] mb-1.5">
-              {q.label}
-            </label>
-            <div className="relative">
-              <select
-                id={q.id}
-                value={state.answers[q.id] || ""}
-                onChange={(e) => {
-                  setErrors((prev) => ({ ...prev, [q.id]: "" }));
-                  setState((prev) => ({
-                    ...prev,
-                    answers: { ...prev.answers, [q.id]: e.target.value },
-                  }));
-                }}
-                aria-invalid={Boolean(errors[q.id])}
-                aria-describedby={errors[q.id] ? errId : undefined}
-                className="w-full min-h-[44px] appearance-none px-4 py-3 rounded-xl bg-white border border-[#73939C] text-sm text-[#172E35] focus:outline-none focus:border-[#086477] focus:ring-2 focus:ring-[#086477]/25 shadow-2xs cursor-pointer pr-10"
-              >
-                <option value="">{q.placeholder || "Select an option"}</option>
-                {q.options?.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="w-4 h-4 text-[#526E77] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-            </div>
-            {errors[q.id] && (
-              <p id={errId} role="alert" className="mt-1.5 text-xs text-rose-700 font-medium">
-                {errors[q.id]}
-              </p>
-            )}
-          </div>
-        );
-      }
-
-      if (q.type === "textarea") {
-        return (
-          <div key={q.id}>
-            <label htmlFor={q.id} className="block text-sm font-semibold text-[#172E35] mb-1.5">
-              {q.label}
-            </label>
-            <textarea
-              id={q.id}
-              rows={3}
-              value={state.answers[q.id] || ""}
-              onChange={(e) => {
-                setErrors((prev) => ({ ...prev, [q.id]: "" }));
-                setState((prev) => ({
-                  ...prev,
-                  answers: { ...prev.answers, [q.id]: e.target.value },
-                }));
-              }}
-              placeholder={q.placeholder || "Share a short answer"}
-              aria-invalid={Boolean(errors[q.id])}
-              aria-describedby={errors[q.id] ? errId : undefined}
-              className="w-full px-4 py-3 rounded-xl bg-white border border-[#73939C] text-sm text-[#172E35] placeholder:text-[#526E77] focus:outline-none focus:border-[#086477] focus:ring-2 focus:ring-[#086477]/25 shadow-2xs resize-none"
-            />
-            {errors[q.id] && (
-              <p id={errId} role="alert" className="mt-1.5 text-xs text-rose-700 font-medium">
-                {errors[q.id]}
-              </p>
-            )}
-          </div>
-        );
-      }
-
-      return (
-        <div key={q.id}>
-          <label htmlFor={q.id} className="block text-sm font-semibold text-[#172E35] mb-1.5">
-            {q.label}
-          </label>
-          <input
-            id={q.id}
-            type="text"
-            value={state.answers[q.id] || ""}
-            onChange={(e) => {
-              setErrors((prev) => ({ ...prev, [q.id]: "" }));
-              setState((prev) => ({
-                ...prev,
-                answers: { ...prev.answers, [q.id]: e.target.value },
-              }));
-            }}
-            placeholder={q.placeholder || ""}
-            aria-invalid={Boolean(errors[q.id])}
-            aria-describedby={errors[q.id] ? errId : undefined}
-            className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-white border border-[#73939C] text-sm text-[#172E35] placeholder:text-[#526E77] focus:outline-none focus:border-[#086477] focus:ring-2 focus:ring-[#086477]/25 shadow-2xs"
-          />
-          {errors[q.id] && (
-            <p id={errId} role="alert" className="mt-1.5 text-xs text-rose-700 font-medium">
-              {errors[q.id]}
-            </p>
-          )}
-        </div>
-      );
-    });
-
-  if (outcomeSummary?.outcome === "moved") {
-    return (
-      <main className="min-h-screen bg-[#F6FAFA] px-4 py-12 text-[#172E35]">
-        <section className="mx-auto max-w-xl space-y-4 rounded-xl border border-[#C5E2E5] bg-white p-6">
-          <h1 className="text-2xl font-bold">Admission moved to another batch</h1>
-          <p>Your original application {activeReference} remains on record. No additional payment is required for the move.</p>
-          <Link href={statusHref} className="font-semibold text-[#086477] underline">Find your latest application status</Link>
-        </section>
-      </main>
-    );
-  }
 
   return (
-    <div className="w-full bg-[#F6FAFA] text-[#172E35] min-h-screen py-8 sm:py-12 lg:py-16">
-      <div className="max-w-7xl xl:max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-12 lg:gap-14 xl:gap-20">
-          <div className="flex min-w-0 flex-col justify-start md:order-2 md:col-span-7 lg:col-span-6">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#086477] mb-2">
-              PROGRAM ENROLLMENT
+    <div className={styles.root}>
+      <AdmissionsStepper
+        activeStep={activeStep}
+        completedSteps={completedSteps}
+        onSelectStep={(step) => {
+          if (step === "choose" && activeStep === "details") handleBackToOptions();
+        }}
+      />
+
+      {invalidOutcomeNotice && !outcome && (
+        <div className={styles.container}>
+          <div role="status" className={`${styles.warningBanner} mt-6`}>
+            <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              We could not verify that checkout link. Check your Application Status using your email
+              address or start an application below.
             </span>
-
-            <div className="mb-6 sm:mb-8">
-              {isClosedBeforeForm ? (
-                <>
-                  <h1
-                    ref={stepHeadingRef}
-                    tabIndex={-1}
-                    className="text-3xl sm:text-4xl lg:text-[46px] font-serif font-bold text-[#172E35] leading-[1.08] tracking-tight mb-2 focus:outline-none"
-                  >
-                    Online enrollment{" "}
-                    <span className="italic font-normal text-[#086477]">is coming soon.</span>
-                  </h1>
-                  <p className="text-sm sm:text-base text-[#526E77]">
-                    Online application submission and hosted bKash Checkout are currently closed
-                    until production verification completes.
-                  </p>
-                </>
-              ) : (
-                <>
-                  {step === "program" && (
-                    <>
-                      <h1
-                        ref={stepHeadingRef}
-                        tabIndex={-1}
-                        className="text-3xl sm:text-4xl lg:text-[46px] font-serif font-bold text-[#172E35] leading-[1.08] tracking-tight mb-2 focus:outline-none"
-                      >
-                        Choose what{" "}
-                        <span className="italic font-normal text-[#086477]">comes next.</span>
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#526E77]">
-                        Choose a program and batch, then complete your application below.
-                      </p>
-                    </>
-                  )}
-
-                  {step === "review" && (
-                    <>
-                      <h1
-                        ref={stepHeadingRef}
-                        tabIndex={-1}
-                        className="text-3xl sm:text-4xl lg:text-[44px] font-serif font-bold text-[#172E35] leading-tight tracking-tight mb-2 focus:outline-none"
-                      >
-                        {isFree
-                          ? "Review your registration."
-                          : manualPaymentEnabled
-                            ? "Review and pay."
-                            : "Review your application."}
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#526E77]">
-                        {isFree
-                          ? "Check your details before confirming your free registration."
-                          : manualPaymentEnabled
-                            ? "Check your details, then pay with bKash and submit your Transaction ID."
-                            : "Check your details before continuing to bKash Checkout."}
-                      </p>
-                    </>
-                  )}
-
-                  {step === "payment" && (
-                    <>
-                      <h1
-                        ref={stepHeadingRef}
-                        tabIndex={-1}
-                        className="text-3xl sm:text-4xl lg:text-[44px] font-serif font-bold text-[#172E35] leading-tight tracking-tight mb-2 focus:outline-none"
-                      >
-                        Continue to bKash Checkout.
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#526E77]">
-                        Review the payable fee and proceed to authorize your payment on hosted bKash
-                        Checkout.
-                      </p>
-                    </>
-                  )}
-
-                  {step === "pending_verification" && (
-                    <>
-                      <h1
-                        ref={stepHeadingRef}
-                        tabIndex={-1}
-                        className="text-3xl sm:text-4xl lg:text-[44px] font-serif font-bold text-[#172E35] leading-tight tracking-tight mb-2 focus:outline-none"
-                      >
-                        Application in process.
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#526E77]">
-                        {isManualReceipt
-                          ? "We received your application and bKash Transaction ID. Admissions will verify your payment before confirming your seat."
-                          : "Your application and seat hold are recorded while your bKash payment is being verified."}
-                      </p>
-                    </>
-                  )}
-
-                  {step === "review_hold" && (
-                    <>
-                      <h1
-                        ref={stepHeadingRef}
-                        tabIndex={-1}
-                        className="text-3xl sm:text-4xl lg:text-[44px] font-serif font-bold text-[#172E35] leading-tight tracking-tight mb-2 focus:outline-none"
-                      >
-                        Payment under review.
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#526E77]">
-                        We saved your application, and staff will verify your transaction details
-                        before seat activation.
-                      </p>
-                    </>
-                  )}
-
-                  {step === "payment_failed" && (
-                    <>
-                      <h1
-                        ref={stepHeadingRef}
-                        tabIndex={-1}
-                        className="text-3xl sm:text-4xl lg:text-[44px] font-serif font-bold text-[#172E35] leading-tight tracking-tight mb-2 focus:outline-none"
-                      >
-                        Payment not completed.
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#526E77]">
-                        Your application is saved and your temporary seat reservation stays intact
-                        until its expiry window.
-                      </p>
-                    </>
-                  )}
-
-                  {step === "confirmed" && (
-                    <>
-                      <h1
-                        ref={stepHeadingRef}
-                        tabIndex={-1}
-                        className="text-3xl sm:text-4xl lg:text-[44px] font-serif font-bold text-[#172E35] leading-tight tracking-tight mb-2 focus:outline-none"
-                      >
-                        {summaryPaymentMethod === "free"
-                          ? "You're registered."
-                          : "You're enrolled."}
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#526E77]">
-                        {summaryPaymentMethod === "free"
-                          ? "Your place in the program is confirmed."
-                          : isManualReceipt
-                            ? "Admissions verified your bKash payment and confirmed your seat."
-                            : "Your bKash payment was verified server-side and your seat is confirmed."}
-                      </p>
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-
-            {invalidOutcomeNotice && !isCompletedStep && (
-              <div
-                role="alert"
-                className="mb-6 p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs sm:text-sm text-[#991B1B] flex items-start gap-2.5"
-              >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  The payment verification link is invalid or has expired. Check your application on{" "}
-                  <Link href="/status" className="underline font-semibold">
-                    the status page
-                  </Link>{" "}
-                  or start a fresh application below.
-                </div>
-              </div>
-            )}
-
-            {isClosedBeforeForm && (
-              <div
-                role="status"
-                data-testid="online-enrollment-coming-soon"
-                className="mb-6 p-5 rounded-2xl bg-[#FEF3C7]/75 border border-[#FDE68A] text-xs sm:text-sm text-[#78350F] flex items-start gap-3 shadow-2xs"
-              >
-                <AlertCircle
-                  className="w-5 h-5 text-[#B45309] shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <div className="space-y-1.5">
-                  <div className="font-bold text-sm sm:text-base text-[#92400E]">
-                    Online enrollment is coming soon
-                  </div>
-                  <p className="text-xs sm:text-sm text-[#78350F] leading-relaxed">
-                    Hosted bKash Checkout and online application submission remain closed until
-                    production verification completes. Personal details are not being collected here
-                    right now.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {(isClosedBeforeForm || step === "program") && (
-              <div className="mb-6 p-3.5 sm:p-4 rounded-xl bg-[#EBF5F6] border border-[#C5E2E5] flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#172E35]">
-                  <Search className="w-4 h-4 text-[#086477] shrink-0" aria-hidden="true" />
-                  <span>Already submitted an application?</span>
-                </div>
-                <Link
-                  href="/status"
-                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-[#086477] hover:bg-white/70 underline underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                >
-                  <span>Check application status</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            )}
-
-            {/* Gate before asking learners for personal details when checkout is closed */}
-            {isClosedBeforeForm ? (
-              <div className="space-y-5">
-                {selectedCourse && selectedBatch && (
-                  <div className="bg-white border border-[#E5ECEE] rounded-2xl p-5 shadow-2xs space-y-3">
-                    <span className="text-[11px] font-bold tracking-wider uppercase text-[#086477] block">
-                      SELECTED BATCH PREVIEW
-                    </span>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <div>
-                        <h2 className="font-serif font-bold text-lg text-[#172E35]">
-                          {selectedCourse.title}
-                        </h2>
-                        <p className="text-xs sm:text-sm text-[#526E77]">{selectedBatch.name}</p>
-                      </div>
-                      <div className="text-right">
-                        {feeDetails.hasDiscount && (
-                          <span className="text-xs line-through text-[#526E77] mr-2">
-                            {feeDetails.formattedBase}
-                          </span>
-                        )}
-                        <span className="font-bold text-base text-[#086477]">
-                          {feeDetails.formattedPayable}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-xs text-[#526E77]">
-                      {isBatchStartDateComingSoon(selectedBatch)
-                        ? "Coming Soon"
-                        : `Starts ${formatStartDate(selectedBatch.startDate)}`}{" "}
-                      · {selectedBatch.scheduleDescription}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-[#E2ECEF] text-[#3B555E] border border-[#94B0B8] font-semibold text-sm cursor-not-allowed"
-                  >
-                    <span>Online enrollment is coming soon</span>
-                  </button>
-                  <Link
-                    href={selectedCourse ? `/courses/${selectedCourse.id}` : "/#courses"}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#086477] hover:bg-[#06505F] text-white font-semibold text-sm transition-colors shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                  >
-                    <span>{selectedCourse ? "Back to program details" : "Explore programs"}</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <>
-                {!isCompletedStep && (
-                  <nav aria-label="Enrollment progress" className="mb-6">
-                    <ol className="grid grid-cols-2 gap-3 text-sm font-semibold text-[#172E35]">
-                      <li
-                        aria-current={step === "program" ? "step" : undefined}
-                        className="border-t-4 border-[#086477] pt-2"
-                      >
-                        01 Application
-                      </li>
-                      <li
-                        aria-current={step !== "program" ? "step" : undefined}
-                        className={clsx(
-                          "border-t-4 pt-2",
-                          step === "program" ? "border-[#C5DDE0]" : "border-[#086477]"
-                        )}
-                      >
-                        02 Review{isFree ? " and confirm" : " and payment"}
-                      </li>
-                    </ol>
-                  </nav>
-                )}
-
-                {selectedCourse && selectedBatch && step !== "program" && !isCompletedStep && (
-                  <div className="mb-6 p-4 rounded-xl bg-[#EBF5F6] border border-[#C5E2E5] flex items-center justify-between gap-3 shadow-2xs">
-                    <div className="min-w-0">
-                      <h2 className="font-semibold text-sm sm:text-base text-[#172E35] truncate">
-                        {selectedCourse.title}
-                      </h2>
-                      <p className="text-xs text-[#526E77] mt-0.5">{selectedBatch.name}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setErrors({});
-                        setSubmitError("");
-                        transitionToStep("program");
-                      }}
-                      className="shrink-0 min-h-[44px] px-2 rounded text-xs sm:text-sm font-semibold text-[#086477] underline hover:text-[#06505F] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                    >
-                      Change
-                    </button>
-                  </div>
-                )}
-
-                {/* STEP 1: PROGRAM & BATCH SELECTION */}
-                {step === "program" && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleContinueFromProgram();
-                    }}
-                    noValidate
-                    className="space-y-6"
-                  >
-                    {renderErrorSummary()}
-
-                    <div>
-                      <label
-                        htmlFor="program-select"
-                        className="block text-sm font-semibold text-[#172E35] mb-2"
-                      >
-                        Program
-                      </label>
-                      <div className="relative">
-                        <select
-                          id="program-select"
-                          value={state.courseId}
-                          onChange={(e) => handleProgramChange(e.target.value)}
-                          aria-invalid={Boolean(errors.courseId)}
-                          aria-describedby={errors.courseId ? "program-select-error" : undefined}
-                          className="w-full min-h-[44px] appearance-none px-4 py-3 rounded-xl bg-white border border-[#73939C] text-sm text-[#172E35] focus:outline-none focus:border-[#086477] focus:ring-2 focus:ring-[#086477]/25 shadow-2xs cursor-pointer pr-10"
-                        >
-                          <option value="">
-                            {enrollmentCourses.length > 0
-                              ? "Select a program"
-                              : "No programs currently accepting applications"}
-                          </option>
-                          {selectedCourse &&
-                            !enrollmentCourses.some(
-                              (course) => course.id === selectedCourse.id
-                            ) && (
-                              <option value={selectedCourse.id} disabled>
-                                {selectedCourse.title} (not accepting applications)
-                              </option>
-                            )}
-                          {enrollmentCourses.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.title}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          className="w-4 h-4 text-[#526E77] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                          aria-hidden="true"
-                        />
-                      </div>
-                      {errors.courseId && (
-                        <p
-                          id="program-select-error"
-                          role="alert"
-                          className="mt-1.5 text-xs text-rose-700 font-medium"
-                        >
-                          {errors.courseId}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="batch-select"
-                        className="block text-sm font-semibold text-[#172E35] mb-2"
-                      >
-                        Batch
-                      </label>
-                      <div className="relative">
-                        <select
-                          id="batch-select"
-                          disabled={!state.courseId || availableBatches.length === 0}
-                          value={state.batchId}
-                          onChange={(e) => handleBatchChange(e.target.value)}
-                          aria-invalid={Boolean(errors.batchId)}
-                          aria-describedby={errors.batchId ? "batch-select-error" : undefined}
-                          className={`w-full min-h-[44px] appearance-none px-4 py-3 rounded-xl border text-sm focus:outline-none shadow-2xs pr-10 transition-colors ${
-                            !state.courseId || availableBatches.length === 0
-                              ? "bg-[#F0F5F6] border-[#94B0B8] text-[#526E77] cursor-not-allowed"
-                              : "bg-white border-[#73939C] text-[#172E35] focus:border-[#086477] focus:ring-2 focus:ring-[#086477]/25 cursor-pointer"
-                          }`}
-                        >
-                          {!state.courseId ? (
-                            <option value="">Choose a program first</option>
-                          ) : availableBatches.length === 0 ? (
-                            <option value="">No batches open</option>
-                          ) : (
-                            <>
-                              <option value="">Select an intake</option>
-                              {availableBatches.map((b) => (
-                                <option key={b.id} value={b.id}>
-                                  {b.name}
-                                </option>
-                              ))}
-                            </>
-                          )}
-                        </select>
-                        <ChevronDown
-                          className="w-4 h-4 text-[#526E77] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                          aria-hidden="true"
-                        />
-                      </div>
-
-                      {selectedBatch && (
-                        <p className="mt-2 text-xs font-medium text-[#526E77]">
-                          {isBatchStartDateComingSoon(selectedBatch)
-                            ? "Coming Soon"
-                            : `Starts ${formatStartDate(selectedBatch.startDate)}`}{" "}
-                          |{" "}
-                          {selectedBatchCanSubmit
-                            ? "Open for enrollment"
-                            : selectedBatchSeatsRemaining <= 0
-                              ? "Batch full"
-                              : "Online enrollment unavailable"}{" "}
-                          |{" "}
-                          {feeDetails.hasDiscount && (
-                            <span className="line-through mr-1.5 text-[#526E77]">
-                              {feeDetails.formattedBase}
-                            </span>
-                          )}
-                          <span className="font-semibold text-[#172E35]">
-                            {feeDetails.formattedPayable}
-                          </span>
-                        </p>
-                      )}
-
-                      {state.courseId && availableBatches.length === 0 && (
-                        <div className="mt-4 p-4 rounded-xl bg-[#EBF5F6] border border-[#C5E2E5] shadow-2xs">
-                          <h2 className="font-semibold text-xs sm:text-sm text-[#086477]">
-                            No open batches
-                          </h2>
-                          <p className="text-xs text-[#526E77] mt-1">
-                            Choose another program to view its available batches.
-                          </p>
-                          <div className="mt-3">
-                            <Link
-                              href="/#courses"
-                              className="inline-flex items-center min-h-[44px] text-xs font-semibold text-[#086477] underline hover:text-[#06505F] rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                            >
-                              Explore programs
-                            </Link>
-                          </div>
-                        </div>
-                      )}
-
-                      {errors.batchId && (
-                        <p
-                          id="batch-select-error"
-                          role="alert"
-                          className="mt-1.5 text-xs text-rose-700 font-medium"
-                        >
-                          {errors.batchId}
-                        </p>
-                      )}
-                    </div>
-
-                    {selectedBatch && !selectedBatchCanSubmit && (
-                      <p role="status" className="text-sm text-[#526E77]">
-                        This batch is not available for online applications right now.
-                      </p>
-                    )}
-                    {selectedBatchCanSubmit && (
-                      <fieldset className="space-y-5 border-t border-[#C5E2E5] pt-5">
-                        <legend className="pr-3 font-semibold text-[#172E35]">
-                          Applicant details
-                        </legend>
-                        <div>
-                          <label
-                            htmlFor="fullName"
-                            className="block text-sm font-semibold text-[#172E35] mb-1.5"
-                          >
-                            Full name
-                          </label>
-                          <input
-                            id="fullName"
-                            maxLength={120}
-                            type="text"
-                            autoComplete="name"
-                            value={state.fullName}
-                            onChange={(e) => {
-                              setErrors((prev) => ({ ...prev, fullName: "" }));
-                              setState((prev) => ({ ...prev, fullName: e.target.value }));
-                            }}
-                            placeholder="Enter your full name"
-                            aria-invalid={Boolean(errors.fullName)}
-                            aria-describedby={errors.fullName ? "fullName-error" : undefined}
-                            className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-white border border-[#73939C] text-sm text-[#172E35] placeholder:text-[#526E77] focus:outline-none focus:border-[#086477] focus:ring-2 focus:ring-[#086477]/25 shadow-2xs"
-                          />
-                          {errors.fullName && (
-                            <p
-                              id="fullName-error"
-                              role="alert"
-                              className="mt-1.5 text-xs text-rose-700 font-medium"
-                            >
-                              {errors.fullName}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label
-                              htmlFor="email"
-                              className="block text-sm font-semibold text-[#172E35] mb-1.5"
-                            >
-                              Email address
-                            </label>
-                            <input
-                              id="email"
-                              maxLength={160}
-                              type="email"
-                              autoComplete="email"
-                              inputMode="email"
-                              value={state.email}
-                              onChange={(e) => {
-                                setErrors((prev) => ({ ...prev, email: "" }));
-                                setState((prev) => ({ ...prev, email: e.target.value }));
-                              }}
-                              placeholder="name@example.com"
-                              aria-invalid={Boolean(errors.email)}
-                              aria-describedby={errors.email ? "email-error" : undefined}
-                              className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-white border border-[#73939C] text-sm text-[#172E35] placeholder:text-[#526E77] focus:outline-none focus:border-[#086477] focus:ring-2 focus:ring-[#086477]/25 shadow-2xs"
-                            />
-                            {errors.email && (
-                              <p
-                                id="email-error"
-                                role="alert"
-                                className="mt-1.5 text-xs text-rose-700 font-medium"
-                              >
-                                {errors.email}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <label
-                              htmlFor="whatsapp"
-                              className="block text-sm font-semibold text-[#172E35] mb-1.5"
-                            >
-                              WhatsApp / Phone number
-                            </label>
-                            <input
-                              id="whatsapp"
-                              maxLength={24}
-                              type="tel"
-                              autoComplete="tel"
-                              inputMode="tel"
-                              value={state.whatsapp}
-                              onChange={(e) => {
-                                setErrors((prev) => ({ ...prev, whatsapp: "" }));
-                                setState((prev) => ({ ...prev, whatsapp: e.target.value }));
-                              }}
-                              placeholder="01XXXXXXXXX"
-                              aria-invalid={Boolean(errors.whatsapp)}
-                              aria-describedby={errors.whatsapp ? "whatsapp-error" : undefined}
-                              className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-white border border-[#73939C] text-sm text-[#172E35] placeholder:text-[#526E77] focus:outline-none focus:border-[#086477] focus:ring-2 focus:ring-[#086477]/25 shadow-2xs"
-                            />
-                            {errors.whatsapp && (
-                              <p
-                                id="whatsapp-error"
-                                role="alert"
-                                className="mt-1.5 text-xs text-rose-700 font-medium"
-                              >
-                                {errors.whatsapp}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        {programQuestions.length > 0 && (
-                          <fieldset className="space-y-4 border-t border-[#C5E2E5] pt-4">
-                            <legend className="pr-3 text-sm font-semibold text-[#172E35]">
-                              Program questions
-                            </legend>
-                            {renderProgramQuestions()}
-                          </fieldset>
-                        )}
-
-                        <p className="text-xs text-[#526E77] pt-1">
-                          We&apos;ll use your email or phone number to verify your application
-                          status later.
-                        </p>
-                      </fieldset>
-                    )}
-                    {(!state.courseId || availableBatches.length > 0) && (
-                      <div className="pt-2">
-                        <button
-                          type="submit"
-                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-[#086477] hover:bg-[#06505F] text-white font-semibold text-sm transition-all duration-200 cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                        >
-                          <span>Continue</span>
-                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                    )}
-                  </form>
-                )}
-
-                {/* STEP 3: REVIEW APPLICATION */}
-                {step === "review" && (
-                  <div className="space-y-6">
-                    <div className="border border-[#E5ECEE] bg-white rounded-xl p-5 shadow-2xs">
-                      <div className="flex items-center justify-between pb-3 border-b border-[#E5ECEE]">
-                        <h3 className="font-serif font-bold text-lg text-[#172E35]">
-                          Applicant details
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPolicyAccepted(false);
-                            transitionToStep("program");
-                          }}
-                          className="min-h-[44px] px-2 rounded text-xs sm:text-sm font-semibold text-[#086477] underline hover:text-[#06505F] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                        >
-                          Edit
-                        </button>
-                      </div>
-
-                      <dl className="divide-y divide-[#E5ECEE] text-xs sm:text-sm">
-                        <div className="py-2.5 flex items-center justify-between gap-4">
-                          <dt className="text-[#526E77]">Name</dt>
-                          <dd className="font-semibold text-[#172E35] text-right">
-                            {state.fullName}
-                          </dd>
-                        </div>
-                        <div className="py-2.5 flex items-center justify-between gap-4">
-                          <dt className="text-[#526E77]">Email</dt>
-                          <dd className="font-semibold text-[#172E35] text-right break-all">
-                            {state.email}
-                          </dd>
-                        </div>
-                        <div className="py-2.5 flex items-center justify-between gap-4">
-                          <dt className="text-[#526E77]">Phone / WhatsApp</dt>
-                          <dd className="font-semibold text-[#172E35] text-right">
-                            {state.whatsapp}
-                          </dd>
-                        </div>
-
-                        {programQuestions.length > 0 && (
-                          <div className="py-2.5 flex items-center justify-between gap-4">
-                            <dt className="text-[#526E77]">Program questions</dt>
-                            <dd>
-                              <button
-                                type="button"
-                                aria-expanded={showAnswersExpanded}
-                                onClick={() => setShowAnswersExpanded(!showAnswersExpanded)}
-                                className="min-h-[44px] px-1 rounded font-semibold text-[#086477] underline hover:text-[#06505F] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                              >
-                                {showAnswersExpanded ? "Hide answers" : "View answers"}
-                              </button>
-                            </dd>
-                          </div>
-                        )}
-                      </dl>
-
-                      {showAnswersExpanded && programQuestions.length > 0 && (
-                        <div className="mt-3 pt-3 border-t border-[#E5ECEE] bg-[#F6FAFA] p-3 rounded-lg space-y-2 text-xs">
-                          {programQuestions.map((q) => (
-                            <div key={q.id}>
-                              <span className="font-medium text-[#526E77]">{q.label}:</span>{" "}
-                              <span className="font-semibold text-[#172E35]">
-                                {state.answers[q.id] || "—"}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between py-3 px-4 rounded-xl bg-white border border-[#E5ECEE]">
-                      <span className="text-sm font-semibold text-[#172E35]">Amount due</span>
-                      <div className="text-right">
-                        {feeDetails.hasDiscount && (
-                          <span className="text-xs line-through text-[#526E77] mr-2">
-                            {feeDetails.formattedBase}
-                          </span>
-                        )}
-                        <span className="font-bold text-lg text-[#086477]">
-                          {feeDetails.formattedPayable}
-                        </span>
-                      </div>
-                    </div>
-
-                    {manualPaymentEnabled && !isFree && (
-                      <section
-                        aria-labelledby="manual-bkash-heading"
-                        className="space-y-5 rounded-xl border border-[#C5E2E5] bg-white p-4 sm:p-5"
-                      >
-                        <div>
-                          <h2
-                            id="manual-bkash-heading"
-                            className="text-lg font-semibold text-[#172E35]"
-                          >
-                            Pay with bKash
-                          </h2>
-                          <p className="mt-1 text-sm text-[#526E77]">
-                            Open your bKash app, choose Payment, and enter the merchant number
-                            below. Admissions confirms your seat after verifying payment, subject
-                            to availability.
-                          </p>
-                        </div>
-                        <div className="rounded-lg border border-[#C5E2E5] bg-[#F6FAFA] p-4">
-                          <p className="text-sm font-semibold text-[#172E35]">
-                            {config.payment.bkash.merchantName}
-                          </p>
-                          <p className="mt-1 text-xs text-[#526E77]">Merchant number</p>
-                          <p className="mt-0.5 font-mono tabular-nums text-[#172E35]">
-                            {config.payment.bkash.merchantNumber}
-                          </p>
-                          <button
-                            type="button"
-                            className="inline-flex min-h-[44px] items-center gap-2 rounded text-sm font-semibold text-[#086477] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(
-                                  config.payment.bkash.merchantNumber.replace(/\s/g, "")
-                                );
-                                setMerchantCopyMessage("Merchant number copied.");
-                              } catch {
-                                setMerchantCopyMessage("Enter the merchant number shown above.");
-                              }
-                            }}
-                          >
-                            <Copy className="h-4 w-4" aria-hidden="true" />
-                            Copy merchant number
-                          </button>
-                          <p role="status" className="text-xs text-[#526E77]">
-                            {merchantCopyMessage}
-                          </p>
-                        </div>
-                        <form
-                          id="manual-bkash-proof"
-                          onSubmit={(event) => {
-                            event.preventDefault();
-                            if (!isSubmitting) void handleSubmitEnrollment();
-                          }}
-                        >
-                          <label
-                            htmlFor="bkash-transaction-id"
-                            className="block text-sm font-semibold text-[#172E35]"
-                          >
-                            bKash Transaction ID
-                          </label>
-                          <p id="bkash-transaction-help" className="mt-1 text-xs text-[#526E77]">
-                            Copy the TrxID from your bKash receipt after paying. Keep the receipt
-                            until Admissions confirms your application.
-                          </p>
-                          <input
-                            id="bkash-transaction-id"
-                            type="text"
-                            autoComplete="off"
-                            autoCapitalize="characters"
-                            spellCheck={false}
-                            maxLength={64}
-                            aria-required="true"
-                            aria-invalid={Boolean(errors.transactionId)}
-                            aria-describedby={
-                              errors.transactionId
-                                ? "bkash-transaction-help bkash-transaction-error"
-                                : "bkash-transaction-help"
-                            }
-                            value={transactionId}
-                            onChange={(event) => {
-                              setTransactionId(event.target.value);
-                              setErrors({});
-                              setSubmitError("");
-                            }}
-                            className="mt-2 min-h-[44px] w-full rounded-lg border border-[#73939C] px-3 py-2 font-mono text-[#172E35] focus:outline-2 focus:outline-[#086477]"
-                          />
-                          {errors.transactionId && (
-                            <p
-                              id="bkash-transaction-error"
-                              role="alert"
-                              className="mt-2 text-xs font-medium text-rose-700"
-                            >
-                              {errors.transactionId}
-                            </p>
-                          )}
-                        </form>
-                      </section>
-                    )}
-
-                    {submitError && (
-                      <p role="alert" className="text-xs text-rose-700 font-medium">
-                        {submitError}
-                      </p>
-                    )}
-
-                    <div className="flex items-start gap-2 text-sm text-[#526E77]">
-                      <input
-                        id="accept-enrollment-policy"
-                        type="checkbox"
-                        checked={policyAccepted}
-                        onChange={(event) => setPolicyAccepted(event.target.checked)}
-                        className="mt-1 h-4 w-4"
-                      />
-                      <label htmlFor="accept-enrollment-policy">
-                        I accept the enrollment{" "}
-                        <Link
-                          href="/terms"
-                          className="underline text-[#086477] rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                        >
-                          terms
-                        </Link>{" "}
-                        and{" "}
-                        <Link
-                          href="/privacy"
-                          className="underline text-[#086477] rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                        >
-                          privacy policy
-                        </Link>
-                        .
-                      </label>
-                    </div>
-                    {feeChanged && (
-                      <button
-                        type="button"
-                        className="text-sm font-semibold underline text-[#086477]"
-                        onClick={() => window.location.reload()}
-                      >
-                        Reload and review updated fee
-                      </button>
-                    )}
-
-                    <div className="flex items-center justify-between pt-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setErrors({});
-                          setSubmitError("");
-                          setPolicyAccepted(false);
-                          transitionToStep("program");
-                        }}
-                        className="min-h-[44px] px-2 rounded text-sm font-semibold text-[#086477] hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                      >
-                        Back
-                      </button>
-                      <button
-                        type={manualPaymentEnabled && !isFree ? "submit" : "button"}
-                        form={manualPaymentEnabled && !isFree ? "manual-bkash-proof" : undefined}
-                        disabled={isSubmitting || !policyAccepted || feeChanged}
-                        aria-disabled={isSubmitting || !policyAccepted || feeChanged}
-                        aria-busy={isSubmitting ? "true" : undefined}
-                        onClick={
-                          manualPaymentEnabled && !isFree ? undefined : handleContinueFromReview
-                        }
-                        className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg font-semibold text-sm transition-all duration-200 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477] ${
-                          isSubmitting || !policyAccepted || feeChanged
-                            ? "bg-[#E2ECEF] text-[#3B555E] border border-[#94B0B8] cursor-not-allowed"
-                            : "bg-[#086477] hover:bg-[#06505F] text-white cursor-pointer"
-                        }`}
-                      >
-                        <span>
-                          {isFree
-                            ? isSubmitting
-                              ? "Confirming..."
-                              : "Confirm registration"
-                            : manualPaymentEnabled
-                              ? isSubmitting
-                                ? "Submitting..."
-                                : "Submit application"
-                              : "Continue to payment"}
-                        </span>
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 4: HOSTED BKASH CHECKOUT CONFIRMATION (Paid; Bank Transfer Disabled) */}
-                {step === "payment" && (
-                  <div className="space-y-6">
-                    <div className="p-4 rounded-xl bg-white border border-[#C5E2E5] shadow-2xs flex items-center justify-between gap-4">
-                      <div>
-                        <span className="text-[11px] font-bold tracking-wider uppercase text-[#086477] block">
-                          Amount due
-                        </span>
-                        <span className="text-xs text-[#526E77]">
-                          {feeDetails.hasDiscount
-                            ? "Discounted batch fee applied"
-                            : "Server-verified batch fee (BDT)"}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        {feeDetails.hasDiscount && (
-                          <span className="text-xs line-through text-[#526E77] block">
-                            {feeDetails.formattedBase}
-                          </span>
-                        )}
-                        <span
-                          data-testid="payment-amount-due"
-                          className="font-bold text-xl text-[#172E35]"
-                        >
-                          {feeDetails.formattedPayable}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div
-                      data-testid="hosted-bkash-checkout-panel"
-                      className="border border-[#C5E2E5] bg-[#EBF5F6] rounded-xl p-5 space-y-4 shadow-2xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-[#086477]">
-                          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>HOSTED BKASH CHECKOUT</span>
-                        </span>
-                        {(checkoutMode === "mock" || sandboxPaymentEnabled) && (
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
-                            {sandboxPaymentEnabled
-                              ? config.payment.bkash.sandboxLabel
-                              : "Mock Gateway Mode (Dev)"}
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="text-xs sm:text-sm text-[#172E35] leading-relaxed">
-                        {config.payment.bkash.hostedInstruction ?? config.payment.bkash.instruction}
-                      </p>
-
-                      <ul className="space-y-2 text-xs text-[#526E77]">
-                        <li className="flex items-start gap-2">
-                          <Check
-                            className="w-4 h-4 text-[#086477] shrink-0 mt-0.5"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            Your application record and a 30-minute temporary seat hold are saved
-                            before redirection.
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <Check
-                            className="w-4 h-4 text-[#086477] shrink-0 mt-0.5"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            bKash PIN and OTP verification stay strictly inside the official bKash
-                            interface.
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <Check
-                            className="w-4 h-4 text-[#086477] shrink-0 mt-0.5"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            Confirmation happens only after LNA verifies the transaction server-side
-                            with bKash.
-                          </span>
-                        </li>
-                      </ul>
-                    </div>
-
-                    {submitError && (
-                      <p role="alert" className="text-xs text-rose-700 font-medium">
-                        {submitError}
-                      </p>
-                    )}
-
-                    {feeChanged && (
-                      <button
-                        type="button"
-                        className="text-sm font-semibold underline text-[#086477]"
-                        onClick={() => window.location.reload()}
-                      >
-                        Reload and review updated fee
-                      </button>
-                    )}
-                    <div className="flex items-center justify-between gap-4 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setErrors({});
-                          setSubmitError("");
-                          transitionToStep("review");
-                        }}
-                        className="min-h-[44px] px-2 rounded text-sm font-semibold text-[#086477] hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                      >
-                        Back
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isSubmitting || !policyAccepted || feeChanged}
-                        aria-disabled={isSubmitting || !policyAccepted || feeChanged}
-                        aria-busy={isSubmitting ? "true" : undefined}
-                        onClick={handleSubmitEnrollment}
-                        className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg font-semibold text-sm transition-all duration-200 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477] ${
-                          isSubmitting || !policyAccepted || feeChanged
-                            ? "bg-[#E2ECEF] text-[#3B555E] border border-[#94B0B8] cursor-not-allowed"
-                            : "bg-[#086477] hover:bg-[#06505F] text-white cursor-pointer"
-                        }`}
-                      >
-                        <span>
-                          {isSubmitting ? "Redirecting to bKash..." : "Continue to bKash Checkout"}
-                        </span>
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* OUTCOME: PAYMENT FAILED OR CANCELLED (SEAT HOLD PRESERVED) */}
-                {step === "payment_failed" && (
-                  <div className="space-y-6">
-                    <div
-                      role="alert"
-                      data-testid="payment-failed-alert"
-                      className="p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs sm:text-sm text-[#991B1B] flex items-start gap-2.5"
-                    >
-                      <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-                      <div>
-                        <div className="font-bold">
-                          {outcomeSummary?.outcome === "cancelled"
-                            ? "bKash checkout was cancelled"
-                            : "bKash payment failed or was declined"}
-                        </div>
-                        {outcomeSummary?.paymentErrorMessage && (
-                          <p className="mt-1 leading-relaxed">
-                            {outcomeSummary.paymentErrorMessage}
-                          </p>
-                        )}
-                        <p className="mt-1 leading-relaxed">
-                          Your application is saved under{" "}
-                          <span className="font-mono font-bold">{activeReference}</span>. Your seat
-                          hold has not been released yet so you can retry payment cleanly.
-                        </p>
-                        {formattedHoldExpiry && (
-                          <p className="mt-1 text-xs font-medium">
-                            Seat hold expires: {formattedHoldExpiry} (BDT / Dhaka time).
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {submitError && (
-                      <p role="alert" className="text-xs text-rose-700 font-medium">
-                        {submitError}
-                      </p>
-                    )}
-
-                    <div className="border border-[#E5ECEE] bg-white rounded-xl p-5 shadow-2xs space-y-2 text-xs sm:text-sm">
-                      <div className="flex items-center justify-between gap-4">
-                        <span className="text-[#526E77]">Program</span>
-                        <span className="font-semibold text-[#172E35] text-right">
-                          {summaryCourseTitle}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-4">
-                        <span className="text-[#526E77]">Batch</span>
-                        <span className="font-semibold text-[#172E35] text-right">
-                          {summaryBatchName}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-4 pt-2 border-t border-[#E5ECEE]">
-                        <span className="text-[#526E77]">Payable fee</span>
-                        <span className="font-bold text-[#086477]">
-                          {feeDetails.formattedPayable}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
-                      {outcomeSummary?.canRetry && checkoutMode !== "closed" && canSubmitPaid && (
-                        <button
-                          type="button"
-                          disabled={isSubmitting}
-                          aria-busy={isSubmitting ? "true" : undefined}
-                          onClick={handleRetryPayment}
-                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-[#086477] hover:bg-[#06505F] text-white font-semibold text-sm transition-all duration-200 cursor-pointer shadow-xs disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                        >
-                          <RefreshCw className="w-4 h-4" aria-hidden="true" />
-                          <span>
-                            {isSubmitting ? "Restarting checkout..." : "Retry bKash payment"}
-                          </span>
-                        </button>
-                      )}
-
-                      <Link
-                        href={statusHref}
-                        className="inline-flex items-center min-h-[44px] px-3 py-2 rounded text-xs sm:text-sm font-semibold text-[#086477] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                      >
-                        Check application status
-                      </Link>
-                    </div>
-                  </div>
-                )}
-
-                {/* OUTCOME: APPLICATION IN PROCESS / PENDING VERIFICATION / REVIEW HOLD */}
-                {(step === "pending_verification" || step === "review_hold") && (
-                  <div className="space-y-6">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-[0.04em] bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
-                        <Clock className="w-3.5 h-3.5 text-[#D97706] shrink-0" aria-hidden="true" />
-                        {step === "review_hold" ? "Under manual review" : "Application in process"}
-                      </span>
-                    </div>
-
-                    <div className="border border-[#C5E2E5] bg-[#EBF5F6] rounded-xl p-5 shadow-2xs space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold tracking-wider uppercase text-[#086477]">
-                          LNA Application ID
-                        </span>
-                        <span className="text-[11px] text-[#526E77]">
-                          Keep this ID to check status later
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#C5E2E5] rounded-xl px-4 py-3">
-                        <span
-                          data-testid="application-id-value"
-                          className="font-mono font-bold text-lg sm:text-xl text-[#086477] tracking-wide break-all"
-                        >
-                          {activeReference}
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={handleCopyApplicationId}
-                          aria-label={
-                            copiedRef ? "Copied LNA Application ID" : "Copy LNA Application ID"
-                          }
-                          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-[#086477] hover:bg-[#06505F] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                        >
-                          {copiedRef ? (
-                            <>
-                              <Check className="w-4 h-4" aria-hidden="true" />
-                              <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-4 h-4" aria-hidden="true" />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="border border-[#E5ECEE] bg-white rounded-xl p-5 shadow-2xs">
-                      <span className="text-[11px] font-bold tracking-wider uppercase text-[#086477] block mb-3">
-                        YOUR APPLICATION
-                      </span>
-                      <dl className="space-y-2.5 text-xs sm:text-sm">
-                        <div className="flex items-center justify-between gap-4">
-                          <dt className="text-[#526E77]">Program</dt>
-                          <dd className="font-semibold text-[#172E35] text-right">
-                            {summaryCourseTitle}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between gap-4">
-                          <dt className="text-[#526E77]">Batch</dt>
-                          <dd className="font-semibold text-[#172E35] text-right">
-                            {summaryBatchName}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between gap-4">
-                          <dt className="text-[#526E77]">Payment method</dt>
-                          <dd className="font-semibold text-[#172E35] text-right">
-                            {formatPaymentMethodLabel(summaryPaymentMethod)}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between gap-4 pt-2 border-t border-[#E5ECEE]">
-                          <dt className="text-[#526E77]">Payable amount</dt>
-                          <dd className="font-bold text-[#172E35] text-right">
-                            {feeDetails.formattedPayable}
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-
-                    <p className="text-xs sm:text-sm text-[#526E77] leading-relaxed">
-                      {step === "review_hold"
-                        ? "Our team is verifying the transaction details reported by the gateway. Please do not submit a duplicate payment."
-                        : isManualReceipt
-                          ? "Keep your bKash receipt and use your LNA Application ID to check your status."
-                          : "Gateway confirmation is still processing. Check your application status anytime with your LNA Application ID."}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
-                      <Link
-                        href={statusHref}
-                        className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-[#086477] hover:bg-[#06505F] text-white font-semibold text-sm transition-all duration-200 cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                      >
-                        <span>Check application status</span>
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </Link>
-                      <Link
-                        href="/#courses"
-                        className="inline-flex items-center min-h-[44px] px-3 py-2 rounded text-xs sm:text-sm font-semibold text-[#086477] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                      >
-                        Back to programs
-                      </Link>
-                    </div>
-                  </div>
-                )}
-
-                {/* OUTCOME: CONFIRMED */}
-                {step === "confirmed" && (
-                  <div className="space-y-6">
-                    <div>
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-[0.04em] bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]">
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A] shrink-0" aria-hidden="true" />
-                        Enrollment confirmed
-                      </span>
-                    </div>
-
-                    <div className="border border-[#C5E2E5] bg-[#EBF5F6] rounded-xl p-5 shadow-2xs space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold tracking-wider uppercase text-[#086477]">
-                          LNA Application ID
-                        </span>
-                        <span className="text-[11px] text-[#526E77]">
-                          Keep this ID to verify status anytime
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#C5E2E5] rounded-xl px-4 py-3">
-                        <span
-                          data-testid="application-id-value"
-                          className="font-mono font-bold text-lg sm:text-xl text-[#086477] tracking-wide break-all"
-                        >
-                          {activeReference}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleCopyApplicationId}
-                          aria-label={
-                            copiedRef ? "Copied LNA Application ID" : "Copy LNA Application ID"
-                          }
-                          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-[#086477] hover:bg-[#06505F] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                        >
-                          {copiedRef ? (
-                            <>
-                              <Check className="w-4 h-4" aria-hidden="true" />
-                              <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-4 h-4" aria-hidden="true" />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="border border-[#E5ECEE] bg-white rounded-xl p-5 shadow-2xs">
-                      <span className="text-[11px] font-bold tracking-wider uppercase text-[#086477] block mb-3">
-                        YOUR ENROLLMENT
-                      </span>
-                      <dl className="space-y-2.5 text-xs sm:text-sm">
-                        <div className="flex items-center justify-between gap-4">
-                          <dt className="text-[#526E77]">Program</dt>
-                          <dd className="font-semibold text-[#172E35] text-right">
-                            {summaryCourseTitle}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between gap-4">
-                          <dt className="text-[#526E77]">Batch</dt>
-                          <dd className="font-semibold text-[#172E35] text-right">
-                            {summaryBatchName}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between gap-4">
-                          <dt className="text-[#526E77]">Payment method</dt>
-                          <dd className="font-semibold text-[#172E35] text-right">
-                            {formatPaymentMethodLabel(summaryPaymentMethod)}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between gap-4 pt-2 border-t border-[#E5ECEE]">
-                          <dt className="text-[#526E77]">Fee</dt>
-                          <dd className="font-bold text-[#086477]">
-                            {feeDetails.formattedPayable}
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-
-                    <p className="text-xs sm:text-sm text-[#526E77]">
-                      Your seat in this batch is confirmed. Save your LNA Application ID and use
-                      Check application status anytime to verify your enrollment.
-                    </p>
-
-                    {outcomeSummary?.outcome === "confirmed" &&
-                      outcomeSummary.payablePoisha > 0 &&
-                      activeReference === outcomeSummary.applicationReference &&
-                      (checkoutReceiptAvailable ? (
-                        <CheckoutReceiptDownload reference={activeReference} />
-                      ) : (
-                        <p className="text-sm text-text-secondary">
-                          {checkoutReceiptCopy.confirmedUnavailable}
-                        </p>
-                      ))}
-
-                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
-                      <Link
-                        href={statusHref}
-                        className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-[#086477] hover:bg-[#06505F] text-white font-semibold text-sm transition-all duration-200 cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                      >
-                        <span>Check application status</span>
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </Link>
-                      <Link
-                        href="/#courses"
-                        className="inline-flex items-center min-h-[44px] px-3 py-2 rounded text-xs sm:text-sm font-semibold text-[#086477] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                      >
-                        Back to programs
-                      </Link>
-                      <a
-                        href="mailto:admissions@lnabd.org"
-                        className="inline-flex items-center min-h-[44px] px-2 py-2 rounded text-xs sm:text-sm font-semibold text-[#526E77] hover:text-[#086477] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#086477]"
-                      >
-                        Contact admissions
-                      </a>
-                    </div>
-
-                  </div>
-                )}
-              </>
-            )}
           </div>
-
-          <EnrollmentPosterShowcase />
         </div>
-      </div>
+      )}
+
+      {activeStep === "choose" && (
+        <PaymentOptionStep
+          selectedCourse={selectedCourse}
+          selectedBatch={selectedBatch}
+          shortCourseTitle={selectedCourse ? shortCourseLabel(selectedCourse) : ""}
+          intakeLabel={selectedBatch ? shortIntakeLabel(selectedBatch) : ""}
+          eligibleIntakes={eligibleIntakes}
+          showIntakePicker={showIntakePicker}
+          onToggleIntakePicker={() => setShowIntakePicker((v) => !v)}
+          onSelectIntake={handleSelectIntake}
+          resolvedPricing={resolvedPricing}
+          mentors={currentMentors}
+          programStats={programStats}
+          unavailableMessage={unavailableMessage}
+          submitError={submitError}
+          canSubmitOnline={canSubmitOnline}
+          submissionClosedMessage={submissionClosedMessage}
+          onChooseOption={handleChooseOption}
+        />
+      )}
+
+      {activeStep === "details" &&
+        selectedCourse &&
+        selectedBatch &&
+        resolvedPricing &&
+        selectedOption && (
+          <DetailsPaymentStep
+            shortCourseTitle={shortCourseLabel(selectedCourse)}
+            intakeLabel={shortIntakeLabel(selectedBatch)}
+            resolvedPricing={resolvedPricing}
+            selectedOption={selectedOption}
+            questions={questions}
+            state={state}
+            manualPaymentEnabled={manualPaymentEnabled}
+            canSubmitOnline={canSubmitOnline}
+            config={config}
+            transactionId={transactionId}
+            policyAccepted={policyAccepted}
+            isSubmitting={isSubmitting}
+            submitError={submitError}
+            fieldErrors={fieldErrors}
+            onBackToOptions={handleBackToOptions}
+            onUpdateField={(field, value) => {
+              setState((prev) => ({ ...prev, [field]: value }));
+              setFieldErrors((prev) => {
+                const next = { ...prev };
+                delete next[field];
+                return next;
+              });
+            }}
+            onUpdateAnswer={(qId, value) => {
+              setState((prev) => ({ ...prev, answers: { ...prev.answers, [qId]: value } }));
+              setFieldErrors((prev) => {
+                const next = { ...prev };
+                delete next[qId];
+                return next;
+              });
+            }}
+            onChangeTransactionId={(val) => {
+              setTransactionId(val);
+              setFieldErrors((prev) => {
+                const next = { ...prev };
+                delete next.transactionId;
+                return next;
+              });
+            }}
+            onChangePolicyAccepted={(accepted) => {
+              setPolicyAccepted(accepted);
+              setFieldErrors((prev) => {
+                const next = { ...prev };
+                delete next.policyAccepted;
+                return next;
+              });
+            }}
+            onSubmit={handleSubmitDetails}
+          />
+        )}
+
+      {activeStep === "payment" && outcome && (
+        <PaymentOutcomeStep
+          outcome={outcome}
+          checkoutReceiptAvailable={checkoutReceiptAvailable}
+          retrying={retrying}
+          retryError={retryError}
+          reQuoteRegularPoisha={reQuoteRegularPoisha}
+          onRetryPayment={handleRetryPayment}
+          onResetToStart={() => {
+            setOutcome(null);
+            setSelectedOptionCode(null);
+            setActiveStep("choose");
+          }}
+        />
+      )}
     </div>
   );
 }

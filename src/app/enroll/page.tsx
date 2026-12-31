@@ -1,27 +1,37 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { checkoutReceiptCookieName, getAuthorizedCheckoutReceipt } from "@/server/enrollment/checkout-receipt";
 import { getEnrollmentConfig } from "@/lib/enrollment/config";
-import { loadProgramQuestionSets } from "@/server/enrollment/program-questions";
+import { getCourseMentorRoster, getMentorAvatar } from "@/lib/mentors";
+import {
+  loadBatchPricingConfigsMap,
+  serializeBatchPricingConfig,
+} from "@/server/admin/batch-pricing";
+import { getPublicMentors } from "@/server/catalog/mentors";
+import {
+  checkoutReceiptCookieName,
+  getAuthorizedCheckoutReceipt,
+} from "@/server/enrollment/checkout-receipt";
 import { getEnrollmentRuntimeConfig } from "@/server/enrollment/config";
+import { loadProgramQuestionSets } from "@/server/enrollment/program-questions";
 import {
   getEnrollmentOutcomeSummaryByToken,
   getPublicCatalogFromSupabase,
 } from "@/server/enrollment/service";
 import { EnrollmentLoading } from "./enrollment-loading";
 import { EnrollmentView } from "./enrollment-view";
+import type { AdmissionsMentorCard } from "./payment-option-step";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Program Enrollment — Lead Nation Academy",
   description:
-    "Choose a program and an available batch to get started with practical, offline executive training at Lead Nation Academy.",
+    "Choose your payment option and complete your application for Lead Nation Academy's executive training programs.",
   openGraph: {
     title: "Program Enrollment — Lead Nation Academy",
     description:
-      "Choose a program and an available batch to get started with practical, offline executive training at Lead Nation Academy.",
+      "Choose your payment option and complete your application for Lead Nation Academy's executive training programs.",
   },
 };
 
@@ -36,8 +46,9 @@ export default async function EnrollPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const catalog = getPublicCatalogFromSupabase().catch(() => ({ courses: [], batches: [] }));
-  const outcome = searchParams.then(async (params) => {
+  const catalogPromise = getPublicCatalogFromSupabase().catch(() => ({ courses: [], batches: [] }));
+  const mentorsPromise = getPublicMentors().catch(() => []);
+  const outcomePromise = searchParams.then(async (params) => {
     const outcomeParam = singleQueryParam(params.outcome);
     const initialOutcome = await getEnrollmentOutcomeSummaryByToken(
       outcomeParam,
@@ -46,21 +57,49 @@ export default async function EnrollPage({
     );
     return { initialOutcome, invalidOutcomeNotice: outcomeParam === "invalid" && !initialOutcome };
   });
-  const catalogWithQuestions = catalog.then(async ({ courses, batches }) => ({
-    courses,
-    batches,
-    questionConfig: await loadProgramQuestionSets(courses.map((course) => course.id)).catch(
-      () => null
-    ),
-  }));
-  const [{ courses, batches, questionConfig }, { initialOutcome, invalidOutcomeNotice }] =
-    await Promise.all([catalogWithQuestions, outcome]);
+
+  const catalogWithExtras = catalogPromise.then(async ({ courses, batches }) => {
+    const [questionConfig, pricingConfigs] = await Promise.all([
+      loadProgramQuestionSets(courses.map((course) => course.id)).catch(() => null),
+      loadBatchPricingConfigsMap(batches).catch(() => ({})),
+    ]);
+    return { courses, batches, questionConfig, pricingConfigs };
+  });
+
+  const [
+    { courses, batches, questionConfig, pricingConfigs },
+    allMentors,
+    { initialOutcome, invalidOutcomeNotice },
+  ] = await Promise.all([catalogWithExtras, mentorsPromise, outcomePromise]);
+
   let checkoutReceiptAvailable = false;
   if (initialOutcome?.outcome === "confirmed" && initialOutcome.payablePoisha > 0) {
     const ref = initialOutcome.applicationReference;
     const grant = (await cookies()).get(checkoutReceiptCookieName(ref))?.value;
-    checkoutReceiptAvailable = Boolean(await getAuthorizedCheckoutReceipt(ref, grant).catch(() => null));
+    checkoutReceiptAvailable = Boolean(
+      await getAuthorizedCheckoutReceipt(ref, grant).catch(() => null)
+    );
   }
+
+  const batchPricingMap = Object.fromEntries(
+    Object.entries(pricingConfigs).map(([batchId, cfg]) => [
+      batchId,
+      serializeBatchPricingConfig(cfg),
+    ])
+  );
+
+  const courseMentorsMap: Record<string, AdmissionsMentorCard[]> = {};
+  for (const course of courses) {
+    const roster = getCourseMentorRoster(allMentors, course, courses);
+    courseMentorsMap[course.id] = roster.map((mentor, index) => ({
+      id: mentor.id,
+      name: mentor.name,
+      role: mentor.role,
+      organization: mentor.organization,
+      portraitSrc: getMentorAvatar(mentor, index),
+    }));
+  }
+
   const runtime = getEnrollmentRuntimeConfig();
   const baseConfig = getEnrollmentConfig();
   const effectiveConfig = {
@@ -82,6 +121,8 @@ export default async function EnrollPage({
         courses={courses}
         batches={batches}
         config={effectiveConfig}
+        batchPricingMap={batchPricingMap}
+        courseMentorsMap={courseMentorsMap}
         checkoutMode={runtime.checkoutMode}
         sandboxPaymentEnabled={runtime.sandboxPaymentEnabled}
         manualPaymentEnabled={runtime.manualPaymentEnabled}

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import {
   deriveFallbackBatchPricingConfig,
+  MTO_BATCH_1_CANONICAL_CONFIG,
   type BatchPricingConfig,
 } from "@/lib/enrollment/pricing";
 import type { Batch } from "@/lib/content/batches";
@@ -208,6 +209,54 @@ export async function loadBatchPricingWorkspace(
   };
 }
 
+export interface SerializedBatchPricingConfig {
+  id: string;
+  batchId: string;
+  versionNumber: number;
+  regularFeePoisha: string;
+  earlyBirdFeePoisha: string | null;
+  earlyBirdStartsAt: string | null;
+  earlyBirdEndsAt: string | null;
+  bookingEnabled: boolean;
+  bookingAmountPoisha: string | null;
+  balanceDueAt: string | null;
+  fullPaymentEnabled: boolean;
+  installmentsEnabled: boolean;
+  earlyBirdInstallmentAmountPoisha: string | null;
+  regularInstallmentAmountPoisha: string | null;
+  installmentDueAt: string | null;
+}
+
+export function serializeBatchPricingConfig(
+  config: BatchPricingConfig
+): SerializedBatchPricingConfig {
+  return {
+    id: config.id,
+    batchId: config.batchId,
+    versionNumber: config.versionNumber,
+    regularFeePoisha: config.regularFeePoisha.toString(),
+    earlyBirdFeePoisha:
+      config.earlyBirdFeePoisha !== null ? config.earlyBirdFeePoisha.toString() : null,
+    earlyBirdStartsAt: config.earlyBirdStartsAt,
+    earlyBirdEndsAt: config.earlyBirdEndsAt,
+    bookingEnabled: config.bookingEnabled,
+    bookingAmountPoisha:
+      config.bookingAmountPoisha !== null ? config.bookingAmountPoisha.toString() : null,
+    balanceDueAt: config.balanceDueAt,
+    fullPaymentEnabled: config.fullPaymentEnabled,
+    installmentsEnabled: config.installmentsEnabled,
+    earlyBirdInstallmentAmountPoisha:
+      config.earlyBirdInstallmentAmountPoisha !== null
+        ? config.earlyBirdInstallmentAmountPoisha.toString()
+        : null,
+    regularInstallmentAmountPoisha:
+      config.regularInstallmentAmountPoisha !== null
+        ? config.regularInstallmentAmountPoisha.toString()
+        : null,
+    installmentDueAt: config.installmentDueAt,
+  };
+}
+
 /**
  * Loads current BatchPricingConfig entries for public course batches, gracefully falling
  * back to batches.fee_poisha/discount_fee_poisha when M34 pricing versions are absent.
@@ -218,7 +267,15 @@ export async function loadBatchPricingConfigsMap(
 ): Promise<Record<string, BatchPricingConfig>> {
   const result: Record<string, BatchPricingConfig> = {};
   for (const batch of batches) {
-    result[batch.id] = deriveFallbackBatchPricingConfig(batch);
+    if (batch.id === "batch-mto-2026-01") {
+      result[batch.id] = {
+        id: "fallback-batch-mto-2026-01",
+        batchId: batch.id,
+        ...MTO_BATCH_1_CANONICAL_CONFIG,
+      };
+    } else {
+      result[batch.id] = deriveFallbackBatchPricingConfig(batch);
+    }
   }
   const uuidBatches = batches.filter((b) =>
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id)

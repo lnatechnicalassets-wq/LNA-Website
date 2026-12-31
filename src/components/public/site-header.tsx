@@ -30,6 +30,7 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
   const headerRef = React.useRef<HTMLElement>(null);
   const progress = React.useRef<HTMLSpanElement>(null);
   const pathname = usePathname();
+  const isEnrollmentRoute = Boolean(pathname?.startsWith("/enroll"));
   const { header } = navigation;
 
   React.useEffect(() => {
@@ -103,6 +104,48 @@ export function SiteHeader({ navigation, organization, className = "" }: SiteHea
       }
     }
   };
+
+  if (isEnrollmentRoute) {
+    return (
+      <header className={cn("w-full bg-white border-b border-[#D7E2E7]", className)} role="banner">
+        <div className="mx-auto flex h-16 sm:h-[72px] w-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link
+            prefetch={false}
+            href="/"
+            className="flex items-center shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102C3B]"
+            aria-label={`${organization.name} Home`}
+          >
+            <DemoLogo
+              size="sm"
+              name={organization.name}
+              showTagline={false}
+              showDemoBadge={false}
+            />
+          </Link>
+          <nav
+            aria-label="Admissions utility links"
+            className="flex items-center gap-2.5 sm:gap-4 text-sm font-medium text-[#102C3B]"
+          >
+            <Link
+              href="/status"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded px-1 hover:text-[#107C6A] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102C3B]"
+            >
+              Application status
+            </Link>
+            <span aria-hidden="true" className="text-[#CBD8DF]">
+              |
+            </span>
+            <Link
+              href="/#contact"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded px-1 hover:text-[#107C6A] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102C3B]"
+            >
+              Need help?
+            </Link>
+          </nav>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header

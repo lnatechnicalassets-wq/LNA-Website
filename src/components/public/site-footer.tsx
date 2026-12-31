@@ -59,6 +59,45 @@ export function SiteFooter({ organization, className = "" }: SiteFooterProps) {
     }
   };
 
+  if (pathname?.startsWith("/enroll")) {
+    return (
+      <footer
+        className={`w-full bg-white border-t border-[#D7E2E7] text-[#354F5C] ${className}`}
+        role="contentinfo"
+      >
+        <nav
+          aria-label="Admissions policies"
+          className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-3 px-4 py-4 sm:px-6 lg:px-8 text-sm"
+        >
+          <Link
+            href="/terms"
+            className="inline-flex min-h-11 items-center hover:text-[#102C3B] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102C3B]"
+          >
+            Terms
+          </Link>
+          <span aria-hidden="true" className="text-[#8FA8B5]">
+            ·
+          </span>
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 items-center hover:text-[#102C3B] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102C3B]"
+          >
+            Privacy
+          </Link>
+          <span aria-hidden="true" className="text-[#8FA8B5]">
+            ·
+          </span>
+          <Link
+            href="/refund-policy"
+            className="inline-flex min-h-11 items-center hover:text-[#102C3B] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102C3B]"
+          >
+            Refund policy
+          </Link>
+        </nav>
+      </footer>
+    );
+  }
+
   return (
     <footer
       className={`relative w-full bg-gradient-to-br from-[#0B2239] via-[#073647] to-[#064A58] text-[#E0ECEE] border-t border-[#8ABBC2]/30 overflow-hidden ${className}`}
