@@ -326,14 +326,14 @@
 .screenOneGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
-  gap: 28px 34px;
-  align-items: start;
+  gap: 24px 32px;
+  align-items: stretch;
 }
 
 .supportColumn {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -411,8 +411,8 @@
 
 /* Early-bird Offer Countdown Card Strip */
 .countdownSection {
-  margin: 16px 0 22px;
-  padding: 16px 20px;
+  margin: 14px 0 18px;
+  padding: 14px 18px;
   border: 1px solid rgba(16, 36, 60, 0.08);
   border-left: 4px solid var(--adm-rose);
   border-radius: 16px;
@@ -487,7 +487,7 @@
 .passList {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .passCard {
@@ -626,7 +626,7 @@
 .passInfoPanel {
   display: flex;
   flex-direction: column;
-  padding: 20px 24px 22px;
+  padding: 18px 22px 20px;
   min-width: 0;
   background: var(--adm-surface);
   color: var(--adm-ink);
@@ -838,12 +838,12 @@
   white-space: nowrap;
 }
 
-/* Supporting Program Bento Card (Right column on Screen 1, mirrors Certificate Of Completion) */
+/* Supporting Program Bento Card (Right column on Screen 1) */
 .programCard {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 26px 24px 24px;
+  padding: 20px 22px 20px;
   border: 1px solid #ffffff;
   border-radius: 22px;
   background: var(--adm-surface);
@@ -857,12 +857,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .supportHeading {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -871,11 +871,11 @@
 
 .cohortPill {
   flex: 0 0 auto;
-  padding: 7px 13px;
+  padding: 6px 12px;
   border-radius: 10px;
   background: var(--adm-ink);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.04em;
@@ -884,24 +884,24 @@
 }
 
 .programSummary {
-  margin: 0 0 20px;
-  font-size: 15.5px;
-  line-height: 1.5;
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  line-height: 1.48;
   color: var(--adm-ink-muted);
 }
 
 .statGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 10px;
+  margin-bottom: 0;
 }
 
 .statItem {
   position: relative;
   overflow: hidden;
   min-width: 0;
-  padding: 15px 12px 13px;
+  padding: 13px 12px 11px;
   border: 1px solid rgba(16, 36, 60, 0.08);
   border-radius: 14px;
   background: #ffffff;
@@ -957,57 +957,13 @@
   color: var(--adm-ink-muted);
 }
 
-.cohortFactsPanel {
-  padding: 15px 18px 17px;
-  border: 1px solid var(--adm-border);
-  border-radius: 14px;
-  background: #ffffff;
-}
-
-.cohortFactsHeading {
-  margin: 0;
-  font-size: 16.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  color: var(--adm-ink);
-}
-
-.cohortFactsList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cohortFactsList li {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  font-size: 14.5px;
-  line-height: 1.4;
-  color: var(--adm-ink);
-}
-
-.cohortFactsList li svg {
-  box-sizing: border-box;
-  flex: 0 0 26px;
-  width: 26px;
-  height: 26px;
-  padding: 5px;
-  border-radius: 50%;
-  background: var(--adm-emerald);
-  color: #ffffff;
-}
-
 /* Compact Fanned Mentor Slideshow Bento Card (same width as The program) */
 .mentorCarouselCard {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
-  padding: 22px 22px 22px;
+  padding: 18px 20px 18px;
   border: 1px solid #ffffff;
   border-radius: 22px;
   background: var(--adm-surface);
@@ -1021,7 +977,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .mentorSectionEyebrow {
@@ -1070,18 +1026,20 @@
 .mentorStage {
   position: relative;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   overflow: hidden;
-  padding: 20px 12px 16px;
+  padding: 16px 12px 14px;
   border-radius: 18px;
   background: linear-gradient(128deg, #0a8a9e, #065d73 46%, #10243c);
 }
 
 .mentorCardTrack {
   position: relative;
-  width: min(62%, 236px);
-  height: 318px;
+  width: min(62%, 232px);
+  height: 294px;
   margin-inline: auto;
 }
 
@@ -1134,7 +1092,7 @@
 
 .mentorSlidePhoto {
   position: relative;
-  flex: 0 0 162px;
+  flex: 0 0 144px;
   overflow: hidden;
   background: linear-gradient(145deg, #0a8a9e, #065d73);
 }

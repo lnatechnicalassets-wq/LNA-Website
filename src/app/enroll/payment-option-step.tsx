@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import type { Batch, Course } from "@/lib/content";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
 import { courseHeroPortraitFrames } from "@/lib/content/course-detail-hero";
@@ -658,45 +658,6 @@ export function PaymentOptionStep({
                       })}
                     </div>
                   )}
-
-                  <div className={styles.cohortFactsPanel}>
-                    <h3 className={styles.cohortFactsHeading}>Cohort overview</h3>
-                    <ul className={styles.cohortFactsList}>
-                      {selectedBatch.scheduleDescription && (
-                        <li>
-                          <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-                          <span>{selectedBatch.scheduleDescription}</span>
-                        </li>
-                      )}
-                      {(() => {
-                        const batchVenue = selectedBatch.venue?.trim();
-                        const courseVenue = selectedCourse.venue?.trim();
-                        const isOfflineCourse = selectedCourse.deliveryMode === "offline";
-                        const resolvedVenue =
-                          batchVenue && !(isOfflineCourse && /^online$/i.test(batchVenue))
-                            ? batchVenue
-                            : courseVenue && !(isOfflineCourse && /^online$/i.test(courseVenue))
-                              ? courseVenue
-                              : isOfflineCourse
-                                ? "In-person campus session (Dhaka)"
-                                : null;
-                        return resolvedVenue ? (
-                          <li>
-                            <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-                            <span>{resolvedVenue}</span>
-                          </li>
-                        ) : null;
-                      })()}
-                      <li>
-                        <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-                        <span>
-                          {resolvedPricing.effectiveTotalFeePoisha === 0n
-                            ? "Direct online seat confirmation"
-                            : "Verified payment via bKash gateway"}
-                        </span>
-                      </li>
-                    </ul>
-                  </div>
                 </aside>
 
                 {mentorCount > 0 && (
