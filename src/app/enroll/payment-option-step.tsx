@@ -320,9 +320,7 @@ export function PaymentOptionStep({
                           <h2 className={styles.passHeading}>{formatOptionTitle(opt)}</h2>
                           {showDiscount && (
                             <span className={`${styles.savingsBadge} ${styles.numerals}`}>
-                              {opt.option === "full_payment" && discount.discountPercent > 0n
-                                ? `${discount.discountPercent}% OFF`
-                                : `Save ${formatBdtLabel(discount.savingsPoisha)}`}
+                              {`Save ${formatBdtLabel(discount.savingsPoisha)}`}
                             </span>
                           )}
                         </div>
@@ -331,39 +329,30 @@ export function PaymentOptionStep({
                           {opt.option === "booking"
                             ? "Book now, pay the rest later."
                             : opt.option === "full_payment"
-                              ? showDiscount && discount.discountPercent > 0n
-                                ? `Pay in full and save ${discount.discountPercent}%.`
-                                : "One-time payment for the full course."
+                              ? "One-time payment for the full course."
                               : opt.option === "installment"
                                 ? "Split tuition into scheduled payments."
                                 : "No tuition fee is required for this registration."}
                         </p>
 
                         <dl className={styles.feeLedger}>
-                          <div className={styles.feeLedgerRow}>
-                            <dt>Course fee</dt>
-                            <dd className={styles.numerals}>
-                              {showDiscount ? (
-                                <span className={styles.discountedPricePair}>
-                                  <s
-                                    className={styles.strikeFee}
-                                    aria-label={`Original fee ${formatBdtLabel(resolvedPricing.regularFeePoisha)}`}
-                                  >
-                                    {formatBdtLabel(resolvedPricing.regularFeePoisha)}
-                                  </s>
-                                  <span>{formatBdtLabel(opt.totalFeePoisha)}</span>
-                                </span>
-                              ) : (
-                                formatBdtLabel(opt.totalFeePoisha)
-                              )}
-                            </dd>
-                          </div>
-
-                          {opt.option === "full_payment" && showDiscount && (
+                          {opt.option !== "full_payment" && (
                             <div className={styles.feeLedgerRow}>
-                              <dt>Savings</dt>
-                              <dd className={`${styles.savingsValue} ${styles.numerals}`}>
-                                Save {formatBdtLabel(discount.savingsPoisha)}
+                              <dt>Course fee</dt>
+                              <dd className={styles.numerals}>
+                                {showDiscount ? (
+                                  <span className={styles.discountedPricePair}>
+                                    <s
+                                      className={styles.strikeFee}
+                                      aria-label={`Original fee ${formatBdtLabel(resolvedPricing.regularFeePoisha)}`}
+                                    >
+                                      {formatBdtLabel(resolvedPricing.regularFeePoisha)}
+                                    </s>
+                                    <span>{formatBdtLabel(opt.totalFeePoisha)}</span>
+                                  </span>
+                                ) : (
+                                  formatBdtLabel(opt.totalFeePoisha)
+                                )}
                               </dd>
                             </div>
                           )}
@@ -488,40 +477,28 @@ export function PaymentOptionStep({
                     Your industry mentors
                   </h2>
                   <div className={styles.mentorGrid}>
-                    {mentors.map((mentor, index) => {
-                      const isTrailingOdd =
-                        mentors.length % 2 === 1 && index === mentors.length - 1;
-                      return (
-                        <figure
-                          key={mentor.id}
-                          className={`${styles.mentorCard} ${isTrailingOdd ? styles.mentorCardFeatured : ""}`}
-                        >
-                          <div className={styles.mentorPhotoWrap}>
-                            <Image
-                              src={mentor.portraitSrc}
-                              alt={mentor.name}
-                              fill
-                              loading={index < 4 ? "eager" : undefined}
-                              sizes="(max-width: 919px) 46vw, 180px"
-                              className={styles.mentorPhoto}
-                            />
-                          </div>
-                          {isTrailingOdd ? (
-                            <figcaption className={styles.mentorFeaturedMeta}>
-                              <span aria-hidden="true" className={styles.mentorFeaturedRule} />
-                              <span className={styles.mentorName}>{mentor.name}</span>
-                              {(mentor.role || mentor.organization) && (
-                                <span className={styles.mentorRole}>
-                                  {[mentor.role, mentor.organization].filter(Boolean).join(" · ")}
-                                </span>
-                              )}
-                            </figcaption>
-                          ) : (
-                            <figcaption className={styles.mentorName}>{mentor.name}</figcaption>
+                    {mentors.map((mentor, index) => (
+                      <figure key={mentor.id} className={styles.mentorCard}>
+                        <div className={styles.mentorPhotoWrap}>
+                          <Image
+                            src={mentor.portraitSrc}
+                            alt={mentor.name}
+                            fill
+                            loading={index < 4 ? "eager" : undefined}
+                            sizes="(max-width: 919px) 46vw, 180px"
+                            className={styles.mentorPhoto}
+                          />
+                        </div>
+                        <figcaption className={styles.mentorCaption}>
+                          <span className={styles.mentorName}>{mentor.name}</span>
+                          {(mentor.role || mentor.organization) && (
+                            <span className={styles.mentorRole}>
+                              {[mentor.role, mentor.organization].filter(Boolean).join(" · ")}
+                            </span>
                           )}
-                        </figure>
-                      );
-                    })}
+                        </figcaption>
+                      </figure>
+                    ))}
                   </div>
                 </section>
               )}

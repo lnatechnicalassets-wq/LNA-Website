@@ -27,10 +27,12 @@
   --adm-obsidian-soft: #1b1d24;
   --adm-obsidian-hover: #272a34;
   --adm-ink: #111216;
-  --adm-ink-muted: #666a73;
+  --adm-ink-muted: #434854;
+  --adm-emerald: #0a5c4b;
+  --adm-emerald-deep: #074639;
   --adm-champagne: #c29b61;
-  --adm-champagne-light: #e7c892;
-  --adm-bronze: #8f6b32;
+  --adm-champagne-light: #f3dcb6;
+  --adm-bronze: #755622;
   --adm-bronze-tint: #faf6ef;
   --adm-ivory: #f9f7f3;
   --adm-alabaster: #f7f7f8;
@@ -47,16 +49,16 @@
   background-color: var(--adm-alabaster);
   background-image:
     radial-gradient(
-      62% 52% at 6% 4%,
-      rgba(247, 178, 119, 0.11) 0%,
-      rgba(247, 178, 119, 0.04) 48%,
+      58% 48% at 6% 3%,
+      rgba(247, 178, 119, 0.14) 0%,
+      rgba(247, 178, 119, 0.045) 48%,
       rgba(247, 178, 119, 0) 100%
     ),
     radial-gradient(
-      55% 48% at 94% 6%,
-      rgba(180, 184, 245, 0.1) 0%,
-      rgba(180, 184, 245, 0.03) 50%,
-      rgba(180, 184, 245, 0) 100%
+      52% 46% at 94% 5%,
+      rgba(130, 198, 180, 0.12) 0%,
+      rgba(130, 198, 180, 0.035) 50%,
+      rgba(130, 198, 180, 0) 100%
     );
   color: var(--adm-ink);
   font-family: "LNA Admissions Sans", var(--font-sans), system-ui, sans-serif;
@@ -64,7 +66,7 @@
 
 .container {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1240px;
   margin-inline: auto;
   padding-inline: 24px;
 }
@@ -323,8 +325,8 @@
 /* Two-column editorial splits */
 .screenOneGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
-  gap: 32px 44px;
+  grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+  gap: 32px 40px;
   align-items: start;
 }
 
@@ -419,17 +421,17 @@
 
 .countdownLabel {
   margin-top: 4px;
-  font-size: 12px;
-  line-height: 1.2;
-  font-weight: 500;
-  color: var(--adm-ink-muted);
+  font-size: 13.5px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: #363b47;
 }
 
 .countdownSep {
   font-size: clamp(21px, 2.5vw, 28px);
   line-height: 1.04;
   font-weight: 400;
-  color: #a1a6b0;
+  color: #6d7380;
   user-select: none;
 }
 
@@ -445,7 +447,7 @@
   font-weight: 600;
 }
 
-/* Plan A Admission Cards (Ceramic Pearl vs Vellum Obsidian) */
+/* Plan A Admission Cards: Jewel-toned Left Slab + Crisp White Detail Panel */
 .passList {
   display: flex;
   flex-direction: column;
@@ -455,50 +457,42 @@
 .passCard {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(196px, 0.39fr) minmax(0, 0.61fr);
+  grid-template-columns: minmax(176px, 0.35fr) minmax(0, 0.65fr);
   border: 1px solid var(--adm-border);
   border-radius: 18px;
   background: var(--adm-surface);
+  color: var(--adm-ink);
   overflow: hidden;
-  box-shadow: 0 10px 30px -16px rgba(17, 18, 22, 0.12);
+  box-shadow: 0 12px 30px -16px rgba(17, 18, 22, 0.14);
   transition:
     border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.passCard[data-tone="teal"] {
+  box-shadow: 0 12px 30px -16px rgba(10, 92, 75, 0.16);
+}
+
 .passCard:hover {
-  border-color: #b7bac4;
-  box-shadow: 0 16px 36px -18px rgba(17, 18, 22, 0.18);
+  border-color: #aeb3be;
+  box-shadow: 0 16px 36px -18px rgba(17, 18, 22, 0.2);
 }
 
-/* Full payment: Matte Vellum Obsidian Flagship Card */
-.passCard[data-tone="ocean"] {
-  border-color: rgba(231, 200, 146, 0.24);
-  background-color: var(--adm-obsidian-card);
-  background-image: radial-gradient(
-    78% 72% at 10% 8%,
-    rgba(212, 180, 131, 0.14) 0%,
-    rgba(212, 180, 131, 0.04) 48%,
-    rgba(212, 180, 131, 0) 100%
-  );
-  color: #f6f6f8;
-  box-shadow: 0 18px 42px -18px rgba(17, 18, 22, 0.45);
-}
-
-.passCard[data-tone="ocean"]:hover {
-  border-color: rgba(231, 200, 146, 0.45);
+.passCard[data-tone="teal"]:hover {
+  border-color: #82b0a4;
+  box-shadow: 0 16px 36px -18px rgba(10, 92, 75, 0.22);
 }
 
 /* Clearly visible selected card state */
 .passCard[data-selected="true"] {
   border-width: 2px;
   border-color: var(--adm-obsidian);
-  box-shadow: 0 0 0 3px rgba(17, 18, 22, 0.12);
+  box-shadow: 0 0 0 3px rgba(17, 18, 22, 0.14);
 }
 
-.passCard[data-tone="ocean"][data-selected="true"] {
-  border-color: var(--adm-champagne-light);
-  box-shadow: 0 0 0 3px rgba(231, 200, 146, 0.28);
+.passCard[data-tone="teal"][data-selected="true"] {
+  border-color: var(--adm-emerald);
+  box-shadow: 0 0 0 3px rgba(10, 92, 75, 0.16);
 }
 
 .passCard[data-unavailable="true"] {
@@ -521,18 +515,26 @@
 
 .passPricePanel[data-tone="teal"],
 .passPricePanel[data-tone="free"] {
-  background-color: var(--adm-ivory);
+  background-color: var(--adm-emerald);
   background-image: radial-gradient(
-    90% 80% at 15% 10%,
-    rgba(247, 178, 119, 0.15) 0%,
-    rgba(247, 178, 119, 0) 75%
+    92% 84% at 14% 12%,
+    rgba(56, 178, 148, 0.28) 0%,
+    rgba(56, 178, 148, 0.06) 54%,
+    rgba(10, 92, 75, 0) 100%
   );
-  color: var(--adm-ink);
+  border-right-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 .passPricePanel[data-tone="ocean"] {
-  background: rgba(255, 255, 255, 0.025);
-  border-right-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--adm-obsidian-card);
+  background-image: radial-gradient(
+    86% 78% at 12% 10%,
+    rgba(212, 180, 131, 0.19) 0%,
+    rgba(212, 180, 131, 0.045) 52%,
+    rgba(18, 19, 24, 0) 100%
+  );
+  border-right-color: rgba(17, 18, 22, 0.16);
   color: #ffffff;
 }
 
@@ -543,21 +545,21 @@
 
 .passPayNow {
   margin: 0 0 6px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--adm-ink-muted);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: rgba(246, 248, 247, 0.9);
 }
 
-.passCard[data-tone="ocean"] .passPayNow {
-  color: rgba(246, 246, 248, 0.72);
+.passPricePanel[data-tone="orange"] .passPayNow {
+  color: #3a3f4a;
 }
 
 .passPanelStrike {
   margin: 0 0 2px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.25;
   font-weight: 500;
-  color: rgba(246, 246, 248, 0.56);
+  color: rgba(246, 246, 248, 0.72);
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
 }
@@ -572,11 +574,11 @@
 }
 
 .passPanelSub {
-  margin: 7px 0 0;
-  font-size: 13.5px;
-  line-height: 1.3;
-  font-weight: 500;
-  color: var(--adm-bronze);
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--adm-champagne-light);
 }
 
 .passInfoPanel {
@@ -584,6 +586,8 @@
   flex-direction: column;
   padding: 20px 24px 22px;
   min-width: 0;
+  background: var(--adm-surface);
+  color: var(--adm-ink);
 }
 
 .passHeadingRow {
@@ -603,10 +607,6 @@
   color: var(--adm-ink);
 }
 
-.passCard[data-tone="ocean"] .passHeading {
-  color: #ffffff;
-}
-
 .savingsBadge {
   display: inline-flex;
   align-items: center;
@@ -622,22 +622,12 @@
   white-space: nowrap;
 }
 
-.passCard[data-tone="ocean"] .savingsBadge {
-  border-color: rgba(231, 200, 146, 0.34);
-  background: rgba(231, 200, 146, 0.12);
-  color: var(--adm-champagne-light);
-}
-
 .passSupportingText {
   margin: 0 0 10px;
   font-size: 15px;
   line-height: 1.4;
   font-weight: 500;
   color: var(--adm-ink-muted);
-}
-
-.passCard[data-tone="ocean"] .passSupportingText {
-  color: rgba(246, 246, 248, 0.78);
 }
 
 .feeLedger {
@@ -655,19 +645,9 @@
   font-size: 15px;
 }
 
-.passCard[data-tone="ocean"] .feeLedgerRow,
-.summaryPanel[data-tone="ocean"] .feeLedgerRow {
-  border-bottom-color: rgba(255, 255, 255, 0.11);
-}
-
 .feeLedgerRow dt {
   color: var(--adm-ink-muted);
   font-weight: 400;
-}
-
-.passCard[data-tone="ocean"] .feeLedgerRow dt,
-.summaryPanel[data-tone="ocean"] .feeLedgerRow dt {
-  color: rgba(246, 246, 248, 0.7);
 }
 
 .feeLedgerRow dd {
@@ -677,11 +657,6 @@
   white-space: nowrap;
 }
 
-.passCard[data-tone="ocean"] .feeLedgerRow dd,
-.summaryPanel[data-tone="ocean"] .feeLedgerRow dd {
-  color: #ffffff;
-}
-
 .discountedPricePair {
   display: inline-flex;
   align-items: baseline;
@@ -689,23 +664,15 @@
 }
 
 .strikeFee {
-  color: #828792;
+  color: #595e6b;
   font-weight: 500;
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
 }
 
-.passCard[data-tone="ocean"] .strikeFee {
-  color: rgba(246, 246, 248, 0.52);
-}
-
 .savingsValue {
   color: var(--adm-bronze);
   font-weight: 600;
-}
-
-.passCard[data-tone="ocean"] .savingsValue {
-  color: var(--adm-champagne-light);
 }
 
 .passNotesGroup {
@@ -721,10 +688,6 @@
   line-height: 1.4;
   font-weight: 500;
   color: var(--adm-bronze);
-}
-
-.passCard[data-tone="ocean"] .passDeadlineLine {
-  color: var(--adm-champagne-light);
 }
 
 .passNote {
@@ -747,10 +710,6 @@
   color: var(--adm-bronze);
 }
 
-.passCard[data-tone="ocean"] .unavailableNote {
-  color: var(--adm-champagne-light);
-}
-
 .unavailableBadge {
   display: inline-flex;
   align-items: center;
@@ -762,12 +721,6 @@
   color: var(--adm-ink-muted);
   font-size: 14px;
   font-weight: 500;
-}
-
-.passCard[data-tone="ocean"] .unavailableBadge {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(246, 246, 248, 0.72);
 }
 
 .passActionWrap {
@@ -801,13 +754,12 @@
   background: var(--adm-obsidian-hover);
 }
 
-.passCard[data-tone="ocean"] .primaryBtn {
-  background: #ffffff;
-  color: var(--adm-obsidian);
+.passCard[data-tone="teal"] .primaryBtn {
+  background: var(--adm-emerald);
 }
 
-.passCard[data-tone="ocean"] .primaryBtn:hover:not(:disabled) {
-  background: var(--adm-champagne-light);
+.passCard[data-tone="teal"] .primaryBtn:hover:not(:disabled) {
+  background: var(--adm-emerald-deep);
 }
 
 .primaryBtn:focus-visible,
@@ -820,8 +772,8 @@
   outline-offset: 2px;
 }
 
-.passCard[data-tone="ocean"] .primaryBtn:focus-visible {
-  outline-color: var(--adm-champagne-light);
+.passCard[data-tone="teal"] .primaryBtn:focus-visible {
+  outline-color: var(--adm-emerald);
 }
 
 .primaryBtn:active:not(:disabled) {
@@ -907,36 +859,32 @@
 .mentorGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 16px;
+  align-items: start;
+  gap: 18px 16px;
+}
+
+@media (min-width: 920px) {
+  .mentorGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 18px 14px;
+  }
+
+  .mentorCard {
+    grid-column: span 2;
+  }
+
+  .mentorCard:nth-child(4):nth-last-child(2) {
+    grid-column: 2 / span 2;
+  }
+
+  .mentorCard:nth-child(5):last-child {
+    grid-column: 4 / span 2;
+  }
 }
 
 .mentorCard {
   margin: 0;
   min-width: 0;
-}
-
-.mentorCardFeatured {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: center;
-  padding-top: 2px;
-}
-
-.mentorFeaturedMeta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-}
-
-.mentorFeaturedRule {
-  width: 24px;
-  height: 2.5px;
-  margin-bottom: 8px;
-  border-radius: 2px;
-  background: var(--adm-teal);
 }
 
 .mentorPhotoWrap {
@@ -954,24 +902,35 @@
   object-position: 50% 12%;
 }
 
+.mentorCaption {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
 .mentorName {
-  margin-top: 7px;
-  font-size: 14px;
-  line-height: 1.3;
+  font-size: 13.5px;
+  line-height: 1.28;
   font-weight: 600;
   color: var(--adm-ink);
 }
 
-.mentorCardFeatured .mentorName {
-  margin-top: 0;
-  font-size: 15px;
-}
-
 .mentorRole {
   margin-top: 3px;
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: 12.5px;
+  line-height: 1.32;
+  font-weight: 500;
   color: var(--adm-ink-muted);
+}
+
+@media (max-width: 919px) {
+  .mentorName {
+    font-size: 14.5px;
+  }
+
+  .mentorRole {
+    font-size: 13.5px;
+  }
 }
 
 /* Screen 2 Form & Summary */
@@ -1210,19 +1169,11 @@
   border-radius: 18px;
   background: var(--adm-surface);
   color: var(--adm-ink);
-  box-shadow: 0 12px 30px -16px rgba(17, 18, 22, 0.12);
+  box-shadow: 0 12px 30px -16px rgba(17, 18, 22, 0.14);
 }
 
-.summaryPanel[data-tone="ocean"] {
-  border-color: rgba(231, 200, 146, 0.24);
-  background-color: var(--adm-obsidian-card);
-  background-image: radial-gradient(
-    80% 70% at 15% 5%,
-    rgba(212, 180, 131, 0.14) 0%,
-    rgba(212, 180, 131, 0) 70%
-  );
-  color: #ffffff;
-  box-shadow: 0 18px 42px -18px rgba(17, 18, 22, 0.45);
+.summaryPanel[data-tone="teal"] {
+  box-shadow: 0 12px 30px -16px rgba(10, 92, 75, 0.16);
 }
 
 @media (min-width: 920px) and (min-height: 680px) {
@@ -1244,10 +1195,6 @@
   color: var(--adm-ink);
 }
 
-.summaryPanel[data-tone="ocean"] .summaryTitle {
-  color: #ffffff;
-}
-
 .summarySubRow {
   display: flex;
   flex-wrap: wrap;
@@ -1258,14 +1205,6 @@
   color: var(--adm-ink-muted);
 }
 
-.summaryPanel[data-tone="ocean"] .summarySubRow {
-  color: rgba(246, 246, 248, 0.76);
-}
-
-.summaryPanel[data-tone="ocean"] .inlineActionLink {
-  color: var(--adm-champagne-light);
-}
-
 .summaryPayBox {
   padding: 16px 18px;
   border-radius: 12px;
@@ -1274,14 +1213,22 @@
 
 .summaryPayBox[data-tone="teal"],
 .summaryPayBox[data-tone="free"] {
-  background: var(--adm-ivory);
-  border: 1px solid #e6dfd2;
-  color: var(--adm-ink);
+  background-color: var(--adm-emerald);
+  background-image: radial-gradient(
+    90% 80% at 14% 10%,
+    rgba(56, 178, 148, 0.28) 0%,
+    rgba(10, 92, 75, 0) 75%
+  );
+  color: #ffffff;
 }
 
 .summaryPayBox[data-tone="ocean"] {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--adm-obsidian-card);
+  background-image: radial-gradient(
+    86% 78% at 12% 10%,
+    rgba(212, 180, 131, 0.18) 0%,
+    rgba(18, 19, 24, 0) 72%
+  );
   color: #ffffff;
 }
 
@@ -1293,13 +1240,13 @@
 
 .summaryPayLabel {
   margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--adm-ink-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(246, 248, 247, 0.9);
 }
 
-.summaryPayBox[data-tone="ocean"] .summaryPayLabel {
-  color: rgba(246, 246, 248, 0.76);
+.summaryPayBox[data-tone="orange"] .summaryPayLabel {
+  color: #3a3f4a;
 }
 
 .summaryPayAmount {
@@ -1326,11 +1273,6 @@
   color: var(--adm-ink-muted);
 }
 
-.summaryPanel[data-tone="ocean"] .summaryMetaDivider {
-  border-top-color: rgba(255, 255, 255, 0.12);
-  color: rgba(246, 246, 248, 0.76);
-}
-
 .summaryDeadline {
   display: flex;
   align-items: flex-start;
@@ -1338,10 +1280,6 @@
   margin: 0 0 6px;
   font-weight: 600;
   color: var(--adm-bronze);
-}
-
-.summaryPanel[data-tone="ocean"] .summaryDeadline {
-  color: var(--adm-champagne-light);
 }
 
 .summaryRegularNote {
@@ -1352,18 +1290,10 @@
   color: var(--adm-ink);
 }
 
-.summaryPanel[data-tone="ocean"] .summaryRegularNote strong {
-  color: #ffffff;
-}
-
 .summaryBalanceNote {
   margin: 0;
   font-weight: 500;
   color: var(--adm-ink);
-}
-
-.summaryPanel[data-tone="ocean"] .summaryBalanceNote {
-  color: #ffffff;
 }
 
 /* Error / Alert Banners */
@@ -1480,8 +1410,17 @@
     font-size: 21px;
   }
 
+  .countdownLabel {
+    font-size: 12.5px;
+  }
+
   .countdownSep {
     font-size: 20px;
+  }
+
+  .feeLedgerRow {
+    font-size: 13.5px;
+    gap: 8px;
   }
 
   .statGrid {

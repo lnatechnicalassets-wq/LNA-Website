@@ -315,17 +315,23 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
     expect(screen.getByText("15 January, 10 AM.")).toBeDefined();
 
     expect(screen.getByText("Full Payment")).toBeDefined();
-    expect(screen.getByText("Pay in full and save 40%.")).toBeDefined();
-    expect(screen.getByText("40% OFF")).toBeDefined();
-    expect(screen.getAllByText("Save BDT 5,000").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText("BDT 12,500").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("One-time payment for the full course.")).toBeDefined();
+    expect(screen.getAllByText("Save BDT 5,000").length).toBe(2);
+    expect(screen.queryByText(/40% OFF/i)).toBeNull();
+    expect(screen.queryByText("Savings")).toBeNull();
+    expect(screen.getAllByText("Course fee").length).toBe(1);
+    expect(screen.getAllByText("BDT 12,500").length).toBe(2);
+    expect(screen.getByText("BDT 12,500.")).toBeDefined();
     expect(screen.getByText("No remaining balance.")).toBeDefined();
-    expect(screen.getAllByText("BDT 7,500").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText("BDT 7,500").length).toBe(2);
     expect(screen.queryByText(/Installment plan/i)).toBeNull();
 
-    // All 5 authentic mentor names rendered
+    // All 5 authentic mentor names and role/organization lines rendered consistently
     for (const mentor of testMentors["mto-readiness"]) {
       expect(screen.getByText(mentor.name)).toBeDefined();
+      expect(
+        screen.getByText([mentor.role, mentor.organization].filter(Boolean).join(" · "))
+      ).toBeDefined();
     }
   });
 
@@ -421,9 +427,9 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
 
     expect(screen.queryByText("Early-bird Booking")).toBeNull();
     expect(screen.queryByText("Early-bird offer ends in")).toBeNull();
-    expect(screen.queryByText("40% OFF")).toBeNull();
+    expect(screen.queryByText(/Save BDT 5,000/i)).toBeNull();
     expect(screen.getByText("Full Payment")).toBeDefined();
-    expect(screen.getAllByText("BDT 12,500").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("BDT 12,500")).toBeDefined();
   });
 
   it("blocks unavailable requested intakes cleanly without substituting another paid course", () => {
@@ -625,9 +631,9 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
       />
     );
 
-    expect(screen.getByText("25% OFF")).toBeDefined();
-    expect(screen.getByText("Pay in full and save 25%.")).toBeDefined();
-    expect(screen.getAllByText("Save BDT 2,500").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("One-time payment for the full course.")).toBeDefined();
+    expect(screen.getAllByText("Save BDT 2,500").length).toBe(2);
+    expect(screen.queryByText(/25% OFF/i)).toBeNull();
     expect(screen.getByText("BDT 2,000")).toBeDefined();
     expect(screen.getByText("BDT 5,500")).toBeDefined();
   });
@@ -682,10 +688,9 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
 
     expect(screen.queryByText("Early-bird offer ends in")).toBeNull();
     expect(screen.queryByText("Early-bird Booking")).toBeNull();
-    expect(screen.queryByText("40% OFF")).toBeNull();
     expect(screen.queryByText(/Save BDT 5,000/i)).toBeNull();
     const regularBtn = screen.getByRole<HTMLButtonElement>("button", { name: /Pay in full/i });
     expect(regularBtn.disabled).toBe(false);
-    expect(screen.getAllByText("BDT 12,500").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("BDT 12,500")).toBeDefined();
   });
 });
