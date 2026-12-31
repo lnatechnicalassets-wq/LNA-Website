@@ -14,7 +14,7 @@
   font-display: swap;
 }
 
-:global(#main-content:has(.root)) {
+:global(#main-content):has(.root) {
   background: #ffffff;
   display: flex;
   flex-direction: column;
@@ -33,12 +33,12 @@
   --adm-orange-header: #f9eae0;
   --adm-burgundy: #a82a4b;
   --adm-ink: #102c3b;
-  --adm-ink-muted: #3c5663;
-  --adm-border: #cbd8df;
-  --adm-border-subtle: #dce6eb;
+  --adm-ink-muted: #38515e;
+  --adm-border: #bdcdd6;
+  --adm-border-subtle: #dbe5ea;
   --adm-surface: #ffffff;
   --adm-surface-muted: #f7fafb;
-  --adm-mentor-bg: #b4d0d8;
+  --adm-mentor-bg: #bed6de;
 
   flex: 1 0 auto;
   width: 100%;
@@ -407,10 +407,10 @@
 
 .passAmount {
   margin: 0;
-  font-size: clamp(28px, 2.5vw, 35px);
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: clamp(29px, 2.5vw, 36px);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   white-space: nowrap;
 }
 
@@ -605,6 +605,30 @@
   min-width: 0;
 }
 
+.mentorCardFeatured {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: center;
+  padding-top: 2px;
+}
+
+.mentorFeaturedMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.mentorFeaturedRule {
+  width: 24px;
+  height: 2.5px;
+  margin-bottom: 8px;
+  border-radius: 2px;
+  background: var(--adm-teal);
+}
+
 .mentorPhotoWrap {
   position: relative;
   width: 100%;
@@ -612,11 +636,12 @@
   border-radius: 6px;
   overflow: hidden;
   background: var(--adm-mentor-bg);
+  box-shadow: inset 0 0 0 1px rgba(16, 44, 59, 0.06);
 }
 
 .mentorPhoto {
   object-fit: cover;
-  object-position: 50% 14%;
+  object-position: 50% 12%;
 }
 
 .mentorName {
@@ -627,8 +652,13 @@
   color: var(--adm-ink);
 }
 
+.mentorCardFeatured .mentorName {
+  margin-top: 0;
+  font-size: 15px;
+}
+
 .mentorRole {
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 13px;
   line-height: 1.35;
   color: var(--adm-ink-muted);
@@ -716,7 +746,7 @@
   min-width: 0;
   min-height: 48px;
   padding: 11px 14px;
-  border: 1px solid #b8c9d2;
+  border: 1px solid #7992a0;
   border-radius: 8px;
   background: #ffffff;
   color: var(--adm-ink);
@@ -725,6 +755,12 @@
   transition:
     border-color 150ms ease,
     box-shadow 150ms ease;
+}
+
+.input:hover,
+.select:hover,
+.textarea:hover {
+  border-color: #4b6c7c;
 }
 
 .textarea {
@@ -884,10 +920,10 @@
 
 .summaryPayAmount {
   margin: 0;
-  font-size: clamp(26px, 2.2vw, 32px);
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: clamp(28px, 2.3vw, 34px);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 
 .summaryMetaDivider {

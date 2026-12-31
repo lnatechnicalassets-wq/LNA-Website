@@ -326,21 +326,40 @@ export function PaymentOptionStep({
                     Your industry mentors
                   </h2>
                   <div className={styles.mentorGrid}>
-                    {mentors.map((mentor, index) => (
-                      <figure key={mentor.id} className={styles.mentorCard}>
-                        <div className={styles.mentorPhotoWrap}>
-                          <Image
-                            src={mentor.portraitSrc}
-                            alt={mentor.name}
-                            fill
-                            loading={index < 4 ? "eager" : undefined}
-                            sizes="(max-width: 919px) 46vw, 180px"
-                            className={styles.mentorPhoto}
-                          />
-                        </div>
-                        <figcaption className={styles.mentorName}>{mentor.name}</figcaption>
-                      </figure>
-                    ))}
+                    {mentors.map((mentor, index) => {
+                      const isTrailingOdd =
+                        mentors.length % 2 === 1 && index === mentors.length - 1;
+                      return (
+                        <figure
+                          key={mentor.id}
+                          className={`${styles.mentorCard} ${isTrailingOdd ? styles.mentorCardFeatured : ""}`}
+                        >
+                          <div className={styles.mentorPhotoWrap}>
+                            <Image
+                              src={mentor.portraitSrc}
+                              alt={mentor.name}
+                              fill
+                              loading={index < 4 ? "eager" : undefined}
+                              sizes="(max-width: 919px) 46vw, 180px"
+                              className={styles.mentorPhoto}
+                            />
+                          </div>
+                          {isTrailingOdd ? (
+                            <figcaption className={styles.mentorFeaturedMeta}>
+                              <span aria-hidden="true" className={styles.mentorFeaturedRule} />
+                              <span className={styles.mentorName}>{mentor.name}</span>
+                              {(mentor.role || mentor.organization) && (
+                                <span className={styles.mentorRole}>
+                                  {[mentor.role, mentor.organization].filter(Boolean).join(" · ")}
+                                </span>
+                              )}
+                            </figcaption>
+                          ) : (
+                            <figcaption className={styles.mentorName}>{mentor.name}</figcaption>
+                          )}
+                        </figure>
+                      );
+                    })}
                   </div>
                 </section>
               )}
