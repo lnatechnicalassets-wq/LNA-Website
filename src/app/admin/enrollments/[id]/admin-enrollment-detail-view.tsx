@@ -146,10 +146,15 @@ export function AdminEnrollmentDetailView({
               href={`${adminPaths.admissions}/${detail.id}/manage`}
               className="mb-3 inline-flex min-h-9 items-center text-sm font-semibold text-primary-900 underline"
             >
-              {detail.status === "moved" ? "View linked admission history" : "Cancel or transfer admission"}
+              {detail.status === "moved"
+                ? "View linked admission history"
+                : "Cancel or transfer admission"}
             </Link>
             {detail.collectionOriginId && (
-              <Link className="mb-3 ml-3 inline-flex min-h-9 items-center text-sm font-semibold text-primary-900 underline" href={`${adminPaths.admissions}/${detail.collectionOriginId}`}>
+              <Link
+                className="mb-3 ml-3 inline-flex min-h-9 items-center text-sm font-semibold text-primary-900 underline"
+                href={`${adminPaths.admissions}/${detail.collectionOriginId}`}
+              >
                 Original payment and receipt
               </Link>
             )}
@@ -166,7 +171,8 @@ export function AdminEnrollmentDetailView({
               showView={false}
               allowPurge={process.env.NODE_ENV !== "production" && staff.role === "super_admin"}
               leadingAction={
-                detail.status !== "moved" && canViewRefund &&
+                detail.status !== "moved" &&
+                canViewRefund &&
                 refundAttempt?.sandboxRefund &&
                 refundAttempt.trxId &&
                 refundAttempt.validatedAmountPoisha !== null && (
@@ -250,7 +256,11 @@ export function AdminEnrollmentDetailView({
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
                   <dt className="text-text-secondary">
-                    {detail.collectionOriginId ? "New base collection" : detail.staffPaymentDetails ? "Adjusted fee" : "Base fee"}
+                    {detail.collectionOriginId
+                      ? "New base collection"
+                      : detail.staffPaymentDetails
+                        ? "Adjusted fee"
+                        : "Base fee"}
                   </dt>
                   <dd className="font-semibold text-text-primary text-right">
                     {formatMoneyBdt(detail.baseFeePoisha)}
@@ -265,13 +275,54 @@ export function AdminEnrollmentDetailView({
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="font-semibold text-primary-900">{detail.collectionOriginId ? "New collection" : "Final payable amount"}</dt>
+                  <dt className="font-semibold text-primary-900">
+                    {detail.collectionOriginId ? "New collection" : "Final payable amount"}
+                  </dt>
                   <dd className="font-bold text-primary-800 text-base text-right">
-                    {detail.collectionOriginId ? "No new collection" : detail.payablePoisha === 0 && !detail.staffPaymentDetails
-                      ? "Free"
-                      : formatMoneyBdt(detail.payablePoisha)}
+                    {detail.collectionOriginId
+                      ? "No new collection"
+                      : detail.payablePoisha === 0 && !detail.staffPaymentDetails
+                        ? "Free"
+                        : formatMoneyBdt(detail.payablePoisha)}
                   </dd>
                 </div>
+                {detail.financialAgreement && (
+                  <>
+                    <div className="py-2.5 flex justify-between gap-4">
+                      <dt className="text-text-secondary">Payment option / tier</dt>
+                      <dd className="font-semibold text-primary-900 text-right">
+                        {detail.financialAgreement.paymentOption.replace(/_/g, " ")} (
+                        {detail.financialAgreement.pricingTier.replace(/_/g, " ")})
+                      </dd>
+                    </div>
+                    <div className="py-2.5 flex justify-between gap-4">
+                      <dt className="text-text-secondary">Financial status</dt>
+                      <dd className="text-right">
+                        <PaymentStatusBadge status={detail.financialAgreement.financialStatus} />
+                      </dd>
+                    </div>
+                    <div className="py-2.5 flex justify-between gap-4">
+                      <dt className="text-text-secondary">Verified amount paid</dt>
+                      <dd className="font-semibold text-[#107C6A] text-right">
+                        {formatMoneyBdt(detail.financialAgreement.verifiedPaidPoisha)}
+                      </dd>
+                    </div>
+                    <div className="py-2.5 flex justify-between gap-4">
+                      <dt className="text-text-secondary">Outstanding balance</dt>
+                      <dd className="font-semibold text-[#A82A4B] text-right">
+                        {formatMoneyBdt(detail.financialAgreement.outstandingPoisha)}
+                      </dd>
+                    </div>
+                    {detail.financialAgreement.agreedBalanceDueAt && (
+                      <div className="py-2.5 flex justify-between gap-4">
+                        <dt className="text-text-secondary">Agreed balance deadline</dt>
+                        <dd className="font-medium text-text-primary text-right">
+                          {formatDhakaTimestamp(detail.financialAgreement.agreedBalanceDueAt)}
+                        </dd>
+                      </div>
+                    )}
+                  </>
+                )}
                 {detail.staffPaymentDetails && (
                   <>
                     <div className="py-2.5 flex justify-between gap-4">
@@ -321,12 +372,13 @@ export function AdminEnrollmentDetailView({
                     {detail.status === "application_in_process" && !detail.archivedAt && (
                       <p className="text-sm text-text-secondary">{reviewCopy.pending}</p>
                     )}
-                    {(["confirmed", "moved", "cancelled"].includes(detail.status) && detail.paymentStatus === "verified") && (
-                      <p className="text-sm text-text-secondary">
-                        {reviewCopy.verified}
-                        {detail.verifiedAt && <> · {formatDhakaTimestamp(detail.verifiedAt)}</>}
-                      </p>
-                    )}
+                    {["confirmed", "moved", "cancelled"].includes(detail.status) &&
+                      detail.paymentStatus === "verified" && (
+                        <p className="text-sm text-text-secondary">
+                          {reviewCopy.verified}
+                          {detail.verifiedAt && <> · {formatDhakaTimestamp(detail.verifiedAt)}</>}
+                        </p>
+                      )}
                     {detail.status === "cancelled" && detail.paymentStatus === "rejected" && (
                       <p className="text-sm text-text-secondary">{reviewCopy.rejected}</p>
                     )}
@@ -335,6 +387,45 @@ export function AdminEnrollmentDetailView({
             </CardContent>
           </Card>
         </div>
+
+        {/* Verified Payment Collections & Receipts */}
+        {detail.paymentCollections && detail.paymentCollections.length > 0 && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <CreditCard className="w-4 h-4 text-[#107C6A]" aria-hidden="true" />
+                <span>Verified Collections & Receipts ({detail.paymentCollections.length})</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y divide-border-subtle text-xs sm:text-sm">
+                {detail.paymentCollections.map((coll) => (
+                  <li
+                    key={coll.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <div className="space-y-0.5">
+                      <p className="font-semibold text-primary-900">
+                        #{coll.collectionSeq} · {coll.collectionKind.replace(/_/g, " ")} ·{" "}
+                        {formatMoneyBdt(coll.collectedPoisha)}
+                      </p>
+                      <p className="font-mono text-xs text-text-secondary">
+                        Receipt {coll.receiptNumber}
+                        {coll.trxId ? ` · trxID ${coll.trxId}` : ""}
+                      </p>
+                    </div>
+                    <a
+                      href={`/api/admin/receipts/${encodeURIComponent(detail.id)}?collectionId=${encodeURIComponent(coll.id)}`}
+                      className="inline-flex min-h-9 items-center rounded-lg border border-border-default px-3 py-1.5 text-xs font-semibold text-primary-900 hover:bg-surface-muted"
+                    >
+                      Download receipt PDF
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
 
         {/* bKash Payment Attempts */}
         <Card>
@@ -509,9 +600,23 @@ export function AdminEnrollmentDetailView({
                         Provider ID: {em.providerMessageId}
                       </div>
                     )}
-                    {em.deliveryStatus && <p>Delivery: {emailStatusLabels[em.deliveryStatus] ?? em.deliveryStatus}</p>}
-                    {em.updatedAt && (em.status === "pending" || em.status === "failed") && <EmailRetryForm id={em.id} enrollmentId={detail.id} revision={em.updatedAt} operation={em.status === "pending" ? "send_pending" : "retry"} />}
-                    <Link href={emailQueuePath} className="inline-flex min-h-11 items-center underline">Review delivery and resend history</Link>
+                    {em.deliveryStatus && (
+                      <p>Delivery: {emailStatusLabels[em.deliveryStatus] ?? em.deliveryStatus}</p>
+                    )}
+                    {em.updatedAt && (em.status === "pending" || em.status === "failed") && (
+                      <EmailRetryForm
+                        id={em.id}
+                        enrollmentId={detail.id}
+                        revision={em.updatedAt}
+                        operation={em.status === "pending" ? "send_pending" : "retry"}
+                      />
+                    )}
+                    <Link
+                      href={emailQueuePath}
+                      className="inline-flex min-h-11 items-center underline"
+                    >
+                      Review delivery and resend history
+                    </Link>
                     {em.lastError && (
                       <div className="text-status-danger-text font-medium">{em.lastError}</div>
                     )}

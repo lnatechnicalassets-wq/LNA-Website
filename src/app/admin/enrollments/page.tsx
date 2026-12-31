@@ -42,7 +42,7 @@ export default async function AdminEnrollmentsPage({
 
   const parsed = admissionQuery.safeParse(await searchParams);
   if (!parsed.success) notFound();
-  const { view, q, status, page, batchId, courseId: requestedCourseId } = parsed.data;
+  const { view, q, status, financial, page, batchId, courseId: requestedCourseId } = parsed.data;
 
   const [batch, courses] = await Promise.all([
     batchId ? getAdminCatalogBatchContext(batchId) : null,
@@ -54,15 +54,17 @@ export default async function AdminEnrollmentsPage({
   if (courseId && !courses.some((course) => course.id === courseId)) notFound();
 
   const selectedStatus = view !== "students" ? status : "";
+  const selectedFinancial = view !== "archived" ? financial : "";
   const [list, batches] = await Promise.all([
     listAdminEnrollments(
       {
         search: q || undefined,
         status: view === "students" ? "confirmed" : selectedStatus || undefined,
+        financial: selectedFinancial || undefined,
         courseId,
         batchId,
         archived: view === "archived",
-        currentOnly: view === "applications" && !selectedStatus && !q,
+        currentOnly: view === "applications" && !selectedStatus && !selectedFinancial && !q,
         page,
         pageSize: 20,
       },
@@ -80,6 +82,7 @@ export default async function AdminEnrollmentsPage({
         batchId,
         search: q,
         status: selectedStatus,
+        financial: selectedFinancial,
         page: lastPage,
       })
     );
@@ -92,6 +95,7 @@ export default async function AdminEnrollmentsPage({
       view={view}
       currentSearch={q}
       currentStatus={selectedStatus}
+      currentFinancial={selectedFinancial}
       courseId={courseId}
       courses={courses}
       batch={batch ?? undefined}

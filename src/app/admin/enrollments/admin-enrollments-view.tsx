@@ -40,6 +40,7 @@ export interface AdminEnrollmentsViewProps {
   list: AdminEnrollmentListResult;
   currentSearch: string;
   currentStatus: string;
+  currentFinancial?: string;
   view?: AdmissionView;
   courseId?: string;
   courses?: readonly { id: string; title: string }[];
@@ -90,11 +91,22 @@ function formatMoneyBdt(poisha: number): string {
   return formatPoishaToBDT(poisha).replace("৳", "BDT ");
 }
 
+const FINANCIAL_OPTIONS = [
+  { value: "", label: "All payment states" },
+  { value: "booking_confirmed", label: "Booking confirmed" },
+  { value: "fully_paid", label: "Fully paid" },
+  { value: "outstanding", label: "Outstanding balance" },
+  { value: "overdue", label: "Overdue balance" },
+  { value: "pending_failed", label: "Pending or failed" },
+  { value: "review_hold", label: "Reconciliation hold" },
+];
+
 export function AdminEnrollmentsView({
   staff,
   list,
   currentSearch,
   currentStatus,
+  currentFinancial = "",
   view = "applications",
   courseId,
   courses = [],
@@ -104,6 +116,7 @@ export function AdminEnrollmentsView({
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState<string>(currentSearch);
   const [statusFilter, setStatusFilter] = useState<string>(currentStatus);
+  const [financialFilter, setFinancialFilter] = useState<string>(currentFinancial);
 
   useEffect(() => {
     setSearchQuery(currentSearch);
@@ -113,6 +126,10 @@ export function AdminEnrollmentsView({
     setStatusFilter(currentStatus);
   }, [currentStatus]);
 
+  useEffect(() => {
+    setFinancialFilter(currentFinancial);
+  }, [currentFinancial]);
+
   const batchId = batch?.id;
   const isStudents = view === "students";
   const canAddStudent =
@@ -120,7 +137,7 @@ export function AdminEnrollmentsView({
   const scope = { view, courseId, batchId };
   const resetHref = adminEnrollmentsHref(scope);
   const totalPages = Math.max(1, Math.ceil(list.totalCount / list.pageSize));
-  const hasFilters = Boolean(currentSearch || currentStatus);
+  const hasFilters = Boolean(currentSearch || currentStatus || currentFinancial);
   let scopeDescription = hasFilters
     ? "No applications match your current search or status filter. Clear the filters to inspect all saved enrollments."
     : copy.noRecords;
@@ -129,13 +146,19 @@ export function AdminEnrollmentsView({
     scopeDescription = t(hasFilters ? "noMatchingBatchEnrollments" : "noBatchEnrollments");
   else if (courseId)
     scopeDescription = t(hasFilters ? "noMatchingCourseEnrollments" : "noCourseEnrollments");
-  const showResetControl = hasFilters || searchQuery !== "" || statusFilter !== "";
+  const showResetControl =
+    hasFilters || searchQuery !== "" || statusFilter !== "" || financialFilter !== "";
   const startIndex = list.totalCount === 0 ? 0 : (list.page - 1) * list.pageSize + 1;
   const endIndex = Math.min(list.totalCount, list.page * list.pageSize);
 
   const navigateWithFilters = (nextScope: typeof scope) => {
     router.push(
-      adminEnrollmentsHref({ ...nextScope, search: searchQuery.trim(), status: statusFilter })
+      adminEnrollmentsHref({
+        ...nextScope,
+        search: searchQuery.trim(),
+        status: statusFilter,
+        financial: financialFilter,
+      })
     );
   };
 
@@ -147,6 +170,7 @@ export function AdminEnrollmentsView({
   const handleResetFilters = () => {
     setSearchQuery("");
     setStatusFilter("");
+    setFinancialFilter("");
     router.push(resetHref);
   };
 
@@ -179,7 +203,9 @@ export function AdminEnrollmentsView({
             <Link href="/admin/enrollments/attention" className={recordTabClass}>
               Needs Attention
             </Link>
-            <Link href="/admin/enrollments/emails" className={recordTabClass}>Email queue</Link>
+            <Link href="/admin/enrollments/emails" className={recordTabClass}>
+              Email queue
+            </Link>
           </nav>
           <p
             className="py-2 text-xs font-medium tabular-nums text-text-secondary sm:text-sm"
@@ -335,6 +361,30 @@ export function AdminEnrollmentsView({
                 </div>
               )}
 
+              {view !== "archived" && (
+                <div className="sm:col-span-6 lg:col-span-3 space-y-1.5 @5xl:col-span-1">
+                  <label
+                    htmlFor="admin-enrollment-financial"
+                    className="block text-xs sm:text-sm font-semibold text-primary-900"
+                  >
+                    Payment state
+                  </label>
+                  <select
+                    id="admin-enrollment-financial"
+                    name="financial"
+                    value={financialFilter}
+                    onChange={(e) => setFinancialFilter(e.target.value)}
+                    className={selectClassName}
+                  >
+                    {FINANCIAL_OPTIONS.map((opt) => (
+                      <option key={opt.value || "all"} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div
                 className={
                   isStudents
@@ -390,6 +440,7 @@ export function AdminEnrollmentsView({
                     onClick={() => {
                       setSearchQuery("");
                       setStatusFilter("");
+                      setFinancialFilter("");
                     }}
                     className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-primary-800 text-text-inverse text-xs sm:text-sm font-semibold hover:bg-primary-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
                   >
@@ -473,11 +524,22 @@ export function AdminEnrollmentsView({
                         {copy.payment}
                       </p>
                       <p className="font-semibold tabular-nums text-primary-900">
-                        {item.collectionOriginId ? "No new collection" : formatMoneyBdt(item.payablePoisha)}
+                        {item.collectionOriginId
+                          ? "No new collection"
+                          : item.financialSummary
+                            ? `${formatMoneyBdt(item.financialSummary.verifiedPaidPoisha)} / ${formatMoneyBdt(item.financialSummary.agreedTotalFeePoisha)}`
+                            : formatMoneyBdt(item.payablePoisha)}
                       </p>
+                      {item.financialSummary && item.financialSummary.outstandingPoisha > 0 && (
+                        <p className="text-[11px] font-medium text-[#A82A4B]">
+                          Due: {formatMoneyBdt(item.financialSummary.outstandingPoisha)}
+                        </p>
+                      )}
                       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pt-0.5 text-xs text-text-secondary">
                         <span>{formatPaymentMethodLabel(item.paymentMethod)}</span>
-                        <PaymentStatusBadge status={item.paymentStatus} />
+                        <PaymentStatusBadge
+                          status={item.financialSummary?.financialStatus ?? item.paymentStatus}
+                        />
                       </div>
                     </div>
                     <div className="col-span-2 flex justify-end border-t border-border-subtle pt-2 @4xl:col-span-1 @4xl:border-0 @4xl:pt-0">
@@ -504,6 +566,7 @@ export function AdminEnrollmentsView({
                         ...scope,
                         search: currentSearch,
                         status: currentStatus,
+                        financial: currentFinancial,
                         page: list.page - 1,
                       })}
                       className="inline-flex items-center gap-1 min-h-[44px] px-3.5 rounded-lg border border-border-default bg-surface-card text-primary-900 font-semibold hover:bg-surface-muted transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
@@ -531,6 +594,7 @@ export function AdminEnrollmentsView({
                         ...scope,
                         search: currentSearch,
                         status: currentStatus,
+                        financial: currentFinancial,
                         page: list.page + 1,
                       })}
                       className="inline-flex items-center gap-1 min-h-[44px] px-3.5 rounded-lg border border-border-default bg-surface-card text-primary-900 font-semibold hover:bg-surface-muted transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"

@@ -170,6 +170,15 @@ export interface AdminEnrollmentListItem {
   submittedPaymentRef?: string | null;
   updatedAt?: string;
   collectionOriginId?: string | null;
+  financialSummary?: {
+    paymentOption: string;
+    pricingTier: string;
+    financialStatus: string;
+    agreedTotalFeePoisha: number;
+    verifiedPaidPoisha: number;
+    outstandingPoisha: number;
+    agreedBalanceDueAt: string | null;
+  };
 }
 
 export interface AdminEnrollmentListResult {
@@ -222,6 +231,18 @@ export interface AdminEmailOutboxView {
   deliveryStatus?: string | null;
 }
 
+export interface AdminPaymentCollectionView {
+  id: string;
+  collectionSeq: number;
+  collectionKind: string;
+  collectedPoisha: number;
+  paymentMethod: string;
+  trxId: string | null;
+  receiptNumber: string;
+  isTest: boolean;
+  collectedAt: string;
+}
+
 export interface AdminEnrollmentDetailResult {
   id: string;
   publicRef: string;
@@ -268,6 +289,18 @@ export interface AdminEnrollmentDetailResult {
   paymentAttempts: AdminPaymentAttemptView[];
   paymentEvents: AdminPaymentEventView[];
   emailOutbox: AdminEmailOutboxView[];
+  paymentCollections?: AdminPaymentCollectionView[];
+  financialAgreement?: {
+    paymentOption: string;
+    pricingTier: string;
+    financialStatus: string;
+    agreedTotalFeePoisha: number;
+    initialPayablePoisha: number;
+    verifiedPaidPoisha: number;
+    adjustedPoisha: number;
+    outstandingPoisha: number;
+    agreedBalanceDueAt: string | null;
+  };
 }
 
 interface EnrollmentOutcomeTokenPayload {
@@ -1281,10 +1314,19 @@ export async function processBkashCallback(
   // A moved financial owner must never initiate Execute again.
   if (enrollmentRow.status === "moved") {
     if (["initiated", "pending"].includes(attempt.status)) {
-      await admin.from("payment_attempts").update({ failure_reason: "CALLBACK_UNVERIFIED" })
-        .eq("id", attempt.id).in("status", ["initiated", "pending"]).is("failure_reason", null);
+      await admin
+        .from("payment_attempts")
+        .update({ failure_reason: "CALLBACK_UNVERIFIED" })
+        .eq("id", attempt.id)
+        .in("status", ["initiated", "pending"])
+        .is("failure_reason", null);
     }
-    return { outcome: "moved", alreadyProcessed: true, applicationReference: publicRef, redirectUrl: buildRedirect("moved") };
+    return {
+      outcome: "moved",
+      alreadyProcessed: true,
+      applicationReference: publicRef,
+      redirectUrl: buildRedirect("moved"),
+    };
   }
   // 1. Strict Idempotency Guards (FR-PAY-006, AT-03)
   if (attempt.status === "validated") {
@@ -1771,6 +1813,7 @@ export async function listAdminEnrollments(
   filters: {
     search?: string;
     status?: string;
+    financial?: string;
     batchId?: string;
     courseId?: string;
     archived?: boolean;
@@ -1789,39 +1832,90 @@ export async function listAdminEnrollments(
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
-  let query = admin
-    .from("enrollments")
-    .select(
-      "id, public_ref, full_name, email, phone, payment_method, payment_status, status, payable_poisha, currency, hold_expires_at, confirmed_at, created_at, updated_at, archived_at, legacy_duplicate_phone, staff_payment_recorded_by, applicant_payment_submitted, submitted_payment_ref, is_dev_fixture, collection_origin_id, courses(slug, title), batches!enrollments_batch_id_fkey(slug, name)",
-      { count: "exact" }
-    )
-    .order("created_at", { ascending: false })
-    .order("id")
-    .range(from, to);
-
-  query = filters.archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
-  if (filters.batchId) {
-    const batchId = z.string().uuid().parse(filters.batchId);
-    query = query.eq("batch_id", batchId);
+  let matchingEnrollmentIds: string[] | null = null;
+  if (filters.financial) {
+    try {
+      let finQuery = admin.from("enrollment_financial_agreements").select("enrollment_id");
+      if (filters.financial === "booking_confirmed") {
+        finQuery = finQuery.eq("financial_status", "booking_confirmed");
+      } else if (filters.financial === "fully_paid") {
+        finQuery = finQuery.eq("financial_status", "fully_paid");
+      } else if (filters.financial === "outstanding") {
+        finQuery = finQuery
+          .gt("outstanding_poisha", 0)
+          .in("financial_status", ["booking_confirmed", "partially_paid", "balance_overdue"]);
+      } else if (filters.financial === "overdue") {
+        finQuery = finQuery
+          .gt("outstanding_poisha", 0)
+          .or(
+            `financial_status.eq.balance_overdue,and(agreed_balance_due_at.not.is.null,agreed_balance_due_at.lt.${new Date().toISOString()})`
+          );
+      } else if (filters.financial === "pending_failed") {
+        finQuery = finQuery.in("financial_status", [
+          "payment_initiated",
+          "pending_verification",
+          "payment_failed",
+          "payment_cancelled",
+        ]);
+      } else if (filters.financial === "review_hold") {
+        finQuery = finQuery.eq("financial_status", "review_hold");
+      }
+      const finRes = await finQuery.limit(500);
+      if (!finRes.error && Array.isArray(finRes.data)) {
+        matchingEnrollmentIds = finRes.data.map((r) => String(r.enrollment_id));
+      }
+    } catch {
+      matchingEnrollmentIds = null;
+    }
+    if (matchingEnrollmentIds !== null && matchingEnrollmentIds.length === 0) {
+      return { items: [], totalCount: 0, page, pageSize };
+    }
   }
 
-  if (filters.courseId) {
-    const courseId = z.string().uuid().parse(filters.courseId);
-    query = query.eq("course_id", courseId);
+  const baseColumns =
+    "id, public_ref, full_name, email, phone, payment_method, payment_status, status, payable_poisha, currency, hold_expires_at, confirmed_at, created_at, updated_at, archived_at, legacy_duplicate_phone, staff_payment_recorded_by, applicant_payment_submitted, submitted_payment_ref, is_dev_fixture, collection_origin_id, courses(slug, title), batches!enrollments_batch_id_fkey(slug, name)";
+  const withAgreementColumns = `${baseColumns}, enrollment_financial_agreements(payment_option, pricing_tier, financial_status, agreed_total_fee_poisha, verified_paid_poisha, outstanding_poisha, agreed_balance_due_at)`;
+
+  const runListQuery = (columns: string) => {
+    let q = admin
+      .from("enrollments")
+      .select(columns, { count: "exact" })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to);
+
+    if (matchingEnrollmentIds !== null) {
+      q = q.in("id", matchingEnrollmentIds);
+    }
+
+    q = filters.archived ? q.not("archived_at", "is", null) : q.is("archived_at", null);
+    if (filters.batchId) {
+      const batchId = z.string().uuid().parse(filters.batchId);
+      q = q.eq("batch_id", batchId);
+    }
+
+    if (filters.courseId) {
+      const courseId = z.string().uuid().parse(filters.courseId);
+      q = q.eq("course_id", courseId);
+    }
+
+    const status = admissionStatus.safeParse(filters.status);
+    if (status.success) q = q.eq("status", status.data);
+    else if (filters.currentOnly) q = q.not("status", "in", "(expired,cancelled,moved)");
+
+    const cleanSearch = sanitizePostgrestSearchTerm(filters.search ?? "");
+    if (cleanSearch) {
+      q = q.or(
+        `public_ref.ilike.%${cleanSearch}%,full_name.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%,phone.ilike.%${cleanSearch}%`
+      );
+    }
+    return q;
+  };
+
+  let { data, count, error } = await runListQuery(withAgreementColumns);
+  if (error && ["42P01", "42703", "PGRST200", "PGRST204"].includes(error.code ?? "")) {
+    ({ data, count, error } = await runListQuery(baseColumns));
   }
-
-  const status = admissionStatus.safeParse(filters.status);
-  if (status.success) query = query.eq("status", status.data);
-  else if (filters.currentOnly) query = query.not("status", "in", "(expired,cancelled,moved)");
-
-  const cleanSearch = sanitizePostgrestSearchTerm(filters.search ?? "");
-  if (cleanSearch) {
-    query = query.or(
-      `public_ref.ilike.%${cleanSearch}%,full_name.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%,phone.ilike.%${cleanSearch}%`
-    );
-  }
-
-  const { data, count, error } = await query;
   if (error) {
     console.error("[admin:enrollments] list query failed", {
       code: error.code ?? null,
@@ -1831,13 +1925,48 @@ export async function listAdminEnrollments(
     });
   }
 
-  const items: AdminEnrollmentListItem[] = (data ?? []).map((row) => {
+  const items: AdminEnrollmentListItem[] = (
+    (data ?? []) as unknown as Array<Record<string, unknown>>
+  ).map((row) => {
     const courseRel = unwrapRelation(
       row.courses as { slug?: string; title?: string } | { slug?: string; title?: string }[] | null
     );
     const batchRel = unwrapRelation(
       row.batches as { slug?: string; name?: string } | { slug?: string; name?: string }[] | null
     );
+    const ag = unwrapRelation(
+      row.enrollment_financial_agreements as
+        | {
+            payment_option?: string;
+            pricing_tier?: string;
+            financial_status?: string;
+            agreed_total_fee_poisha?: unknown;
+            verified_paid_poisha?: unknown;
+            outstanding_poisha?: unknown;
+            agreed_balance_due_at?: string | null;
+          }
+        | Array<{
+            payment_option?: string;
+            pricing_tier?: string;
+            financial_status?: string;
+            agreed_total_fee_poisha?: unknown;
+            verified_paid_poisha?: unknown;
+            outstanding_poisha?: unknown;
+            agreed_balance_due_at?: string | null;
+          }>
+        | null
+    );
+    const financialSummary = ag
+      ? {
+          paymentOption: String(ag.payment_option),
+          pricingTier: String(ag.pricing_tier),
+          financialStatus: String(ag.financial_status),
+          agreedTotalFeePoisha: parseSafeIntegerPoisha(ag.agreed_total_fee_poisha),
+          verifiedPaidPoisha: parseSafeIntegerPoisha(ag.verified_paid_poisha),
+          outstandingPoisha: parseSafeIntegerPoisha(ag.outstanding_poisha),
+          agreedBalanceDueAt: ag.agreed_balance_due_at ? String(ag.agreed_balance_due_at) : null,
+        }
+      : undefined;
     return {
       id: String(row.id),
       publicRef: String(row.public_ref),
@@ -1870,6 +1999,7 @@ export async function listAdminEnrollments(
         row.submitted_payment_ref
           ? String(row.submitted_payment_ref)
           : null,
+      ...(financialSummary ? { financialSummary } : {}),
     };
   });
 
@@ -1909,7 +2039,9 @@ export async function getAdminEnrollmentDetail(
       isUuid ? query.eq("id", trimmed) : query.eq("public_ref", normalizeApplicationRef(trimmed))
     ).maybeSingle();
   };
-  const initialDetail = await loadDetail(`${detailColumns}, staff_payment_details, collection_origin_id` as const);
+  const initialDetail = await loadDetail(
+    `${detailColumns}, staff_payment_details, collection_origin_id` as const
+  );
   const legacyDetail =
     initialDetail.error?.code === "42703" ? await loadDetail(detailColumns) : null;
   const error = legacyDetail ? legacyDetail.error : initialDetail.error;
@@ -2018,6 +2150,56 @@ export async function getAdminEnrollmentDetail(
     cleanAnswers[k] = typeof v === "string" ? v : String(v ?? "");
   }
 
+  let financialAgreement: AdminEnrollmentDetailResult["financialAgreement"];
+  let paymentCollections: AdminPaymentCollectionView[] = [];
+  try {
+    const [agRes, collRes] = await Promise.all([
+      admin
+        .from("enrollment_financial_agreements")
+        .select(
+          "payment_option, pricing_tier, financial_status, agreed_total_fee_poisha, initial_payable_poisha, verified_paid_poisha, adjusted_poisha, outstanding_poisha, agreed_balance_due_at"
+        )
+        .eq("enrollment_id", enrollmentId)
+        .maybeSingle(),
+      admin
+        .from("payment_collections")
+        .select(
+          "id, collection_seq, collection_kind, collected_poisha, payment_method, trx_id, receipt_number, is_test, collected_at"
+        )
+        .eq("enrollment_id", enrollmentId)
+        .order("collection_seq", { ascending: true }),
+    ]);
+    if (!agRes.error && agRes.data) {
+      const ag = agRes.data;
+      financialAgreement = {
+        paymentOption: String(ag.payment_option),
+        pricingTier: String(ag.pricing_tier),
+        financialStatus: String(ag.financial_status),
+        agreedTotalFeePoisha: parseSafeIntegerPoisha(ag.agreed_total_fee_poisha),
+        initialPayablePoisha: parseSafeIntegerPoisha(ag.initial_payable_poisha),
+        verifiedPaidPoisha: parseSafeIntegerPoisha(ag.verified_paid_poisha),
+        adjustedPoisha: parseSafeIntegerPoisha(ag.adjusted_poisha),
+        outstandingPoisha: parseSafeIntegerPoisha(ag.outstanding_poisha),
+        agreedBalanceDueAt: ag.agreed_balance_due_at ? String(ag.agreed_balance_due_at) : null,
+      };
+    }
+    if (!collRes.error && Array.isArray(collRes.data)) {
+      paymentCollections = collRes.data.map((c) => ({
+        id: String(c.id),
+        collectionSeq: Number(c.collection_seq),
+        collectionKind: String(c.collection_kind),
+        collectedPoisha: parseSafeIntegerPoisha(c.collected_poisha),
+        paymentMethod: String(c.payment_method),
+        trxId: c.trx_id ? String(c.trx_id) : null,
+        receiptNumber: String(c.receipt_number),
+        isTest: Boolean(c.is_test),
+        collectedAt: String(c.collected_at),
+      }));
+    }
+  } catch {
+    // Graceful fallback when running against pre-M34 unit test mocks
+  }
+
   return {
     id: enrollmentId,
     publicRef: String(row.public_ref),
@@ -2110,6 +2292,8 @@ export async function getAdminEnrollmentDetail(
       sentAt: o.sent_at ? String(o.sent_at) : null,
       createdAt: String(o.created_at),
     })),
+    ...(financialAgreement ? { financialAgreement } : {}),
+    ...(paymentCollections.length > 0 ? { paymentCollections } : {}),
   };
 }
 

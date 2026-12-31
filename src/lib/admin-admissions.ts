@@ -11,6 +11,16 @@ export const admissionStatus = z.enum([
   "moved",
 ]);
 
+export const admissionFinancialFilter = z.enum([
+  "booking_confirmed",
+  "fully_paid",
+  "outstanding",
+  "overdue",
+  "pending_failed",
+  "review_hold",
+]);
+export type AdmissionFinancialFilter = z.infer<typeof admissionFinancialFilter>;
+
 const admissionView = z.enum(["applications", "students", "archived"]);
 export type AdmissionView = z.infer<typeof admissionView>;
 
@@ -22,6 +32,7 @@ export const admissionQuery = z.object({
   batchId: scopeId,
   q: z.string().trim().max(80).catch(""),
   status: admissionStatus.or(z.literal("")).catch(""),
+  financial: admissionFinancialFilter.or(z.literal("")).catch(""),
   page: z
     .string()
     .regex(/^[1-9][0-9]{0,3}$/)

@@ -22,6 +22,7 @@ import { CatalogArchiveControl } from "../../catalog-archive-control";
 import { saveBatchMentors } from "./batch-mentor-actions";
 import { BatchMentorForm } from "./batch-mentor-form";
 import { BatchIntakeEditor } from "./batch-intake-editor";
+import { BatchPricingEditor } from "./batch-pricing-editor";
 import { saveCatalogEdit } from "./actions";
 import { CourseContentEditor } from "./course-content-editor";
 import { CourseMentorEditor } from "./course-mentor-editor";
@@ -186,6 +187,9 @@ export default async function CatalogEditPage({
                 actorId={staff.userId}
                 saved={(await searchParams)?.intakeSaved === "1"}
               />
+            )}
+            {batch && (
+              <BatchPricingEditor id={id} saved={(await searchParams)?.pricingSaved === "1"} />
             )}
             {batch && (
               <section

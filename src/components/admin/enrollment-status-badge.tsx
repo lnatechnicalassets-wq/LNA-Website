@@ -31,6 +31,14 @@ const PAYMENT_STATUS_MAP: Record<
   refunded: { label: "Refunded", variant: "default" },
   pending_verification: { label: "Pending verification", variant: "warning" },
   verified: { label: "Verified", variant: "success" },
+  fully_paid: { label: "Fully paid", variant: "success" },
+  booking_confirmed: { label: "Booking confirmed", variant: "info" },
+  partially_paid: { label: "Partially paid", variant: "info" },
+  balance_overdue: { label: "Balance overdue", variant: "danger" },
+  awaiting_payment: { label: "Awaiting payment", variant: "warning" },
+  payment_initiated: { label: "Payment initiated", variant: "info" },
+  payment_failed: { label: "Payment failed", variant: "danger" },
+  payment_cancelled: { label: "Payment cancelled", variant: "outline" },
   rejected: { label: "Rejected", variant: "danger" },
 };
 

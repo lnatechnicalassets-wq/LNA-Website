@@ -7,7 +7,7 @@ import { createSupabaseAdminClient } from "@/server/supabase/clients";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     await requireStaff("receipts:download");
     const id = z
@@ -16,14 +16,38 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .safeParse((await params).id);
     if (!id.success)
       return NextResponse.json({ message: "Receipt not found." }, { status: 404, headers });
-    const { data, error } = await createSupabaseAdminClient()
-      .from("payment_receipts")
-      .select("snapshot")
-      .eq("enrollment_id", id.data)
-      .maybeSingle();
-    if (error)
-      return NextResponse.json({ message: "Receipt unavailable." }, { status: 503, headers });
-    const receipt = receiptSchema.safeParse(data?.snapshot);
+
+    const collectionParam = new URL(request.url).searchParams.get("collectionId");
+    const admin = createSupabaseAdminClient();
+    let rawSnapshot: unknown = null;
+
+    if (collectionParam) {
+      const collectionId = z.string().uuid().safeParse(collectionParam);
+      if (!collectionId.success) {
+        return NextResponse.json({ message: "Receipt not found." }, { status: 404, headers });
+      }
+      const { data: coll, error: collError } = await admin
+        .from("payment_collections")
+        .select("receipt_snapshot")
+        .eq("id", collectionId.data)
+        .eq("enrollment_id", id.data)
+        .maybeSingle();
+      if (collError) {
+        return NextResponse.json({ message: "Receipt unavailable." }, { status: 503, headers });
+      }
+      rawSnapshot = coll?.receipt_snapshot ?? null;
+    } else {
+      const { data, error } = await admin
+        .from("payment_receipts")
+        .select("snapshot")
+        .eq("enrollment_id", id.data)
+        .maybeSingle();
+      if (error)
+        return NextResponse.json({ message: "Receipt unavailable." }, { status: 503, headers });
+      rawSnapshot = data?.snapshot ?? null;
+    }
+
+    const receipt = receiptSchema.safeParse(rawSnapshot);
     if (!receipt.success)
       return NextResponse.json(
         {
