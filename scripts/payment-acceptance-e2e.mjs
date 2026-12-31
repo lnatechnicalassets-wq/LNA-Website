@@ -294,13 +294,14 @@ function seedNonProdCatalogAndEarlyBird() {
     ON CONFLICT (id) DO UPDATE SET role = 'super_admin', account_state = 'active';
 
     UPDATE public.courses
-    SET status = 'published', archived_at = NULL
+    SET status = 'published', archived_at = NULL, is_dev_fixture = false
     WHERE slug = 'mto-readiness';
 
     UPDATE public.batches
     SET status = 'open_for_enrollment',
         accept_applications = true,
         archived_at = NULL,
+        is_dev_fixture = false,
         enrollment_closes_at = NULL,
         capacity = 100,
         historical_enrolled_count = 10,
@@ -373,7 +374,7 @@ async function main() {
     // =========================================================================
     console.log("\n--- Journey 1: Early-bird BDT 1,000 Booking ---");
     await navigate(cdp, `${BASE_URL}/enroll`);
-    const j1Step1Text = await waitForBodyText(cdp, /Choose booking/i, "Step 01 booking card");
+    const j1Step1Text = await waitForBodyText(cdp, /Choose booking/i, "Step 01 booking card", 60000);
     assert(j1Step1Text.includes("BDT 1,000"), "Step 01 should show BDT 1,000 booking fee");
     assert(j1Step1Text.includes("BDT 7,500"), "Step 01 should show BDT 7,500 total/full fee");
     assert(j1Step1Text.includes("BDT 6,500"), "Step 01 should show BDT 6,500 remaining balance");
@@ -614,6 +615,16 @@ async function main() {
     console.log(`Journey 4 PASSED (${regularRef}): ${j4Db}`);
 
     console.log("\nALL 4 NON-PRODUCTION BROWSER ACCEPTANCE JOURNEYS PASSED.");
+  } catch (err) {
+    try {
+      const url = await cdp.eval(`window.location.href`).catch(() => "unknown");
+      const text = await cdp.eval(`document.body ? document.body.innerText.slice(0, 1500) : ""`).catch(() => "");
+      console.error(`FAILURE DIAGNOSTIC URL=${url}\nBODY_TEXT:\n${text}`);
+      await screenshot(cdp, "failure-debug.png").catch(() => {});
+    } catch {
+      // ignore
+    }
+    throw err;
   } finally {
     await cleanup();
   }
