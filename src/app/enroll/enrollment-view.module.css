@@ -14,6 +14,12 @@
   font-display: swap;
 }
 
+:global(#main-content:has(.root)) {
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
 .root {
   --adm-teal: #107c6a;
   --adm-teal-hover: #0c6254;
@@ -34,6 +40,7 @@
   --adm-surface-muted: #f7fafb;
   --adm-mentor-bg: #b4d0d8;
 
+  flex: 1 0 auto;
   width: 100%;
   background: var(--adm-surface);
   color: var(--adm-ink);
@@ -49,8 +56,42 @@
 
 /* Stepper */
 .stepperWrap {
-  padding-block: 14px 16px;
+  padding-block: 10px 12px;
   border-bottom: 1px solid var(--adm-border-subtle);
+  background: var(--adm-surface);
+}
+
+.stepperInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 20px;
+}
+
+.stepperUtility {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepperUtilityLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--adm-ocean);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.stepperUtilityLink:hover {
+  color: var(--adm-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .stepperList {

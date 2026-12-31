@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { Check } from "lucide-react";
 import styles from "./enrollment-view.module.css";
 
@@ -25,58 +26,70 @@ export function AdmissionsStepper({
 }: AdmissionsStepperProps) {
   return (
     <div className={styles.stepperWrap}>
-      <nav aria-label="Enrollment progress" className={styles.container}>
-        <ol className={styles.stepperList}>
-          {STEPS.map((step, index) => {
-            const isActive = step.id === activeStep;
-            const isDone = completedSteps.has(step.id);
-            const canClick =
-              Boolean(onSelectStep) &&
-              isDone &&
-              !isActive &&
-              step.id === "choose" &&
-              activeStep === "details";
+      <div className={`${styles.container} ${styles.stepperInner}`}>
+        <nav aria-label="Enrollment progress">
+          <ol className={styles.stepperList}>
+            {STEPS.map((step, index) => {
+              const isActive = step.id === activeStep;
+              const isDone = completedSteps.has(step.id);
+              const canClick =
+                Boolean(onSelectStep) &&
+                isDone &&
+                !isActive &&
+                step.id === "choose" &&
+                activeStep === "details";
 
-            return (
-              <li key={step.id} className={styles.stepItem}>
-                {index > 0 && <span aria-hidden="true" className={styles.stepDivider} />}
-                {canClick ? (
-                  <button
-                    type="button"
-                    className={styles.stepButton}
-                    onClick={() => onSelectStep?.(step.id)}
-                  >
-                    <Check
-                      size={15}
-                      strokeWidth={2.5}
-                      className={styles.stepDoneIcon}
-                      aria-hidden="true"
-                    />
-                    <span className={styles.numerals}>{step.num}</span>
-                    <span>{step.label}</span>
-                  </button>
-                ) : (
-                  <span
-                    aria-current={isActive ? "step" : undefined}
-                    className={`${styles.stepLabel} ${isActive ? styles.stepActive : ""}`}
-                  >
-                    {isDone && (
+              return (
+                <li key={step.id} className={styles.stepItem}>
+                  {index > 0 && <span aria-hidden="true" className={styles.stepDivider} />}
+                  {canClick ? (
+                    <button
+                      type="button"
+                      className={styles.stepButton}
+                      onClick={() => onSelectStep?.(step.id)}
+                    >
                       <Check
                         size={15}
                         strokeWidth={2.5}
                         className={styles.stepDoneIcon}
                         aria-hidden="true"
                       />
-                    )}
-                    <span className={styles.numerals}>{step.num}</span>
-                    <span>{step.label}</span>
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+                      <span className={styles.numerals}>{step.num}</span>
+                      <span>{step.label}</span>
+                    </button>
+                  ) : (
+                    <span
+                      aria-current={isActive ? "step" : undefined}
+                      className={`${styles.stepLabel} ${isActive ? styles.stepActive : ""}`}
+                    >
+                      {isDone && (
+                        <Check
+                          size={15}
+                          strokeWidth={2.5}
+                          className={styles.stepDoneIcon}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className={styles.numerals}>{step.num}</span>
+                      <span>{step.label}</span>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <div className={styles.stepperUtility}>
+          <Link href="/status" className={styles.stepperUtilityLink}>
+            Application status
+          </Link>
+          <span aria-hidden="true" className={styles.stepDivider} />
+          <Link href="/#contact" className={styles.stepperUtilityLink}>
+            Need help?
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
