@@ -907,18 +907,25 @@
   }
 }
 
-@media (max-width: 380px) {
-  .container {
-    padding-inline: 16px;
+@media (max-width: 639px) {
+  .stepperList {
+    gap: 2px 8px;
   }
 
-  .stepperList {
-    gap: 4px 10px;
+  .stepItem {
+    gap: 8px;
   }
 
   .stepLabel,
   .stepButton {
-    font-size: 14px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 380px) {
+  .container {
+    padding-inline: 16px;
   }
 
   .statGrid {

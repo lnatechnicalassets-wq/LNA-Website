@@ -313,13 +313,14 @@ export function PaymentOptionStep({
                     Your industry mentors
                   </h2>
                   <div className={styles.mentorGrid}>
-                    {mentors.map((mentor) => (
+                    {mentors.map((mentor, index) => (
                       <figure key={mentor.id} className={styles.mentorCard}>
                         <div className={styles.mentorPhotoWrap}>
                           <Image
                             src={mentor.portraitSrc}
                             alt={mentor.name}
                             fill
+                            loading={index < 4 ? "eager" : undefined}
                             sizes="(max-width: 919px) 46vw, 180px"
                             className={styles.mentorPhoto}
                           />
