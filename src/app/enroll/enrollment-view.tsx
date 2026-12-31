@@ -80,6 +80,7 @@ export interface EnrollmentViewProps {
   config: EnrollmentConfig;
   batchPricingMap?: Record<string, SerializedBatchPricingConfig>;
   courseMentorsMap?: Record<string, AdmissionsMentorCard[]>;
+  supportWhatsappHref?: string | null;
   checkoutMode?: "closed" | "mock" | "live";
   sandboxPaymentEnabled?: boolean;
   manualPaymentEnabled?: boolean;
@@ -229,6 +230,7 @@ export function EnrollmentView({
   config,
   batchPricingMap,
   courseMentorsMap,
+  supportWhatsappHref = null,
   checkoutMode = "closed",
   manualPaymentEnabled = false,
   freeRegistrationEnabled = false,
@@ -762,6 +764,7 @@ export function EnrollmentView({
           isRefreshingPricing={isRefreshingPricing}
           mentors={currentMentors}
           programStats={programStats}
+          supportWhatsappHref={supportWhatsappHref}
           unavailableMessage={unavailableMessage}
           submitError={submitError}
           canSubmitOnline={canSubmitOnline}

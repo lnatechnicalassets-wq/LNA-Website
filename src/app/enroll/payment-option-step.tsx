@@ -1,9 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { AlertCircle, ArrowRight, Check } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, ArrowLeft, ArrowRight, Check } from "lucide-react";
 import type { Batch, Course } from "@/lib/content";
+import { OfficialCompanyLogo } from "@/components/home/company-logo";
+import { courseHeroPortraitFrames } from "@/lib/content/course-detail-hero";
+import { getMentorCompanyLogo } from "@/lib/mentors";
+import { usesMentorMediaSource } from "@/lib/mentor-media";
 import {
   computeDiscountSummary,
   formatBdtLabel,
@@ -16,6 +21,112 @@ import {
   type ResolvedBatchPricing,
 } from "@/lib/enrollment/pricing";
 import styles from "./enrollment-view.module.css";
+
+const MENTOR_SLIDE_INTERVAL_MS = 3000;
+
+function WhatsAppIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={styles.whatsappIcon}
+    >
+      <path
+        d="M20.5 11.5A8.5 8.5 0 0 1 8.1 19l-4.6 1.5 1.5-4.4A8.5 8.5 0 1 1 20.5 11.5Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.6 9.3c.2-.4.5-.5.8-.5h.6c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c-.1.1-.1.3 0 .5a6.6 6.6 0 0 0 2.9 2.6c.2.1.4.1.5-.1l.6-.7c.2-.2.4-.2.6-.1l1.5.7c.3.1.4.3.4.5v.6c0 .4-.3.8-.7 1-.7.3-1.6.4-2.8-.1a9.8 9.8 0 0 1-5-4.7c-.5-1.1-.4-2-.1-2.9Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function CompactMentorSlide({ mentor }: { mentor: AdmissionsMentorCard }) {
+  const [failed, setFailed] = useState(false);
+  const frame = courseHeroPortraitFrames[mentor.id];
+  const calibrated = Boolean(
+    frame && mentor.portraitSrc && frame.sources.includes(mentor.portraitSrc)
+  );
+  const logo = getMentorCompanyLogo(
+    frame ? { id: mentor.id, organization: mentor.organization } : mentor
+  );
+
+  return (
+    <article className={styles.mentorSlideCard} aria-label={mentor.name}>
+      <div className={styles.mentorSlidePhoto}>
+        {!mentor.portraitSrc || failed ? (
+          <span className={styles.mentorSlideInitials} aria-hidden="true">
+            {mentor.name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("")}
+          </span>
+        ) : calibrated && frame ? (
+          <div
+            className={styles.mentorPortraitCanvas}
+            style={{ aspectRatio: `${frame.crop[2]} / ${frame.crop[3]}` }}
+          >
+            <Image
+              src={mentor.portraitSrc}
+              alt=""
+              width={frame.sourceWidth}
+              height={frame.sourceHeight}
+              loading="eager"
+              sizes="242px"
+              unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
+              className={styles.mentorNormalizedImage}
+              style={{
+                position: "absolute",
+                width: `${(frame.sourceWidth / frame.crop[2]) * 100}%`,
+                height: `${(frame.sourceHeight / frame.crop[3]) * 100}%`,
+                left: `${(-frame.crop[0] / frame.crop[2]) * 100}%`,
+                top: `${(-frame.crop[1] / frame.crop[3]) * 100}%`,
+                maxWidth: "none",
+              }}
+              onError={() => setFailed(true)}
+            />
+          </div>
+        ) : (
+          <Image
+            src={mentor.portraitSrc}
+            alt=""
+            fill
+            loading="eager"
+            sizes="242px"
+            unoptimized={usesMentorMediaSource(mentor.portraitSrc)}
+            className={styles.mentorFallbackImage}
+            onError={() => setFailed(true)}
+          />
+        )}
+      </div>
+
+      <div className={styles.mentorSlideIdentity}>
+        <span className={styles.mentorSlideLabel}>Industry mentor</span>
+        <h3 className={styles.mentorSlideName}>{mentor.name}</h3>
+        {mentor.role && <p className={styles.mentorSlideRole}>{mentor.role}</p>}
+        {Boolean(logo || mentor.organization) && (
+          <div className={styles.mentorSlideEmployer}>
+            {logo && (
+              <span className={styles.mentorEmployerLogo}>
+                <OfficialCompanyLogo src={logo.src} alt="" size="card" />
+              </span>
+            )}
+            <span className={styles.mentorSlideOrg}>{mentor.organization}</span>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
 
 export interface AdmissionsMentorCard {
   id: string;
@@ -47,6 +158,7 @@ export interface PaymentOptionStepProps {
   isRefreshingPricing?: boolean;
   mentors: readonly AdmissionsMentorCard[];
   programStats: ReadonlyArray<{ value: string; label: string }>;
+  supportWhatsappHref?: string | null;
   unavailableMessage: string | null;
   submitError?: string | null;
   canSubmitOnline: boolean;
@@ -95,6 +207,7 @@ export function PaymentOptionStep({
   isRefreshingPricing = false,
   mentors,
   programStats,
+  supportWhatsappHref = null,
   unavailableMessage,
   submitError,
   canSubmitOnline,
@@ -116,6 +229,65 @@ export function PaymentOptionStep({
       !countdown.expired &&
       !isRefreshingPricing
   );
+
+  const mentorSectionRef = useRef<HTMLElement>(null);
+  const mentorCount = mentors.length;
+  const [activeMentorIndex, setActiveMentorIndex] = useState(0);
+  const [mentorHovered, setMentorHovered] = useState(false);
+  const [mentorFocusWithin, setMentorFocusWithin] = useState(false);
+  const [mentorReducedMotion, setMentorReducedMotion] = useState(false);
+  const [mentorInView, setMentorInView] = useState(true);
+  const [mentorDocVisible, setMentorDocVisible] = useState(true);
+  const [mentorAnnouncement, setMentorAnnouncement] = useState("");
+  const currentMentorIndex = mentorCount > 0 ? activeMentorIndex % mentorCount : 0;
+  const canRotateMentors = mentorCount > 1;
+  const mentorsPlaying =
+    canRotateMentors &&
+    !mentorHovered &&
+    !mentorFocusWithin &&
+    !mentorReducedMotion &&
+    mentorInView &&
+    mentorDocVisible;
+
+  useEffect(() => {
+    const motion =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+    const syncMotion = () => setMentorReducedMotion(Boolean(motion?.matches));
+    const syncVisibility = () => setMentorDocVisible(document.visibilityState !== "hidden");
+    syncMotion();
+    syncVisibility();
+    motion?.addEventListener?.("change", syncMotion);
+    document.addEventListener("visibilitychange", syncVisibility);
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(([entry]) => setMentorInView(entry.isIntersecting), {
+            threshold: 0.08,
+          });
+    if (mentorSectionRef.current) observer?.observe(mentorSectionRef.current);
+    return () => {
+      motion?.removeEventListener?.("change", syncMotion);
+      document.removeEventListener("visibilitychange", syncVisibility);
+      observer?.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mentorsPlaying) return;
+    const timer = window.setTimeout(() => {
+      setActiveMentorIndex((curr) => (curr + 1) % mentorCount);
+    }, MENTOR_SLIDE_INTERVAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [currentMentorIndex, mentorCount, mentorsPlaying]);
+
+  const stepMentor = (delta: number) => {
+    if (mentorCount <= 1) return;
+    const next = (((currentMentorIndex + delta) % mentorCount) + mentorCount) % mentorCount;
+    setActiveMentorIndex(next);
+    setMentorAnnouncement(`Showing mentor ${next + 1} of ${mentorCount}: ${mentors[next].name}`);
+  };
 
   return (
     <div className={styles.container}>
@@ -460,118 +632,192 @@ export function PaymentOptionStep({
                   )}
               </div>
 
-              {/* Supporting Column (~37%): Elevated Bento Program Card */}
-              <aside aria-label="Program overview" className={styles.programCard}>
-                <div className={styles.programCardHeader}>
-                  <h2 className={styles.supportHeading}>The program</h2>
-                  <span className={styles.cohortPill}>
-                    {selectedCourse.deliveryMode === "offline" ? "Offline cohort" : "Cohort"}
-                  </span>
-                </div>
-                <p className={styles.programSummary}>{selectedCourse.summary}</p>
-
-                {programStats.length > 0 && (
-                  <div className={styles.statGrid}>
-                    {programStats.map((stat, idx) => {
-                      const tone = (["01", "02", "03"] as const)[idx % 3];
-                      return (
-                        <div key={stat.label} className={styles.statItem} data-stat-tone={tone}>
-                          <span className={`${styles.statValue} ${styles.numerals}`}>
-                            {stat.value}
-                          </span>
-                          <span className={styles.statLabel}>{stat.label}</span>
-                        </div>
-                      );
-                    })}
+              {/* Supporting Column (~39%): The Program + Fanned Mentor Slideshow (equal card width) */}
+              <div className={styles.supportColumn}>
+                <aside aria-label="Program overview" className={styles.programCard}>
+                  <div className={styles.programCardHeader}>
+                    <h2 className={styles.supportHeading}>The program</h2>
+                    <span className={styles.cohortPill}>
+                      {selectedCourse.deliveryMode === "offline" ? "Offline cohort" : "Cohort"}
+                    </span>
                   </div>
-                )}
+                  <p className={styles.programSummary}>{selectedCourse.summary}</p>
 
-                <div className={styles.cohortFactsPanel}>
-                  <h3 className={styles.cohortFactsHeading}>Cohort overview</h3>
-                  <ul className={styles.cohortFactsList}>
-                    {selectedBatch.scheduleDescription && (
-                      <li>
-                        <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-                        <span>{selectedBatch.scheduleDescription}</span>
-                      </li>
-                    )}
-                    {(() => {
-                      const batchVenue = selectedBatch.venue?.trim();
-                      const courseVenue = selectedCourse.venue?.trim();
-                      const isOfflineCourse = selectedCourse.deliveryMode === "offline";
-                      const resolvedVenue =
-                        batchVenue && !(isOfflineCourse && /^online$/i.test(batchVenue))
-                          ? batchVenue
-                          : courseVenue && !(isOfflineCourse && /^online$/i.test(courseVenue))
-                            ? courseVenue
-                            : isOfflineCourse
-                              ? "In-person campus session (Dhaka)"
-                              : null;
-                      return resolvedVenue ? (
+                  {programStats.length > 0 && (
+                    <div className={styles.statGrid}>
+                      {programStats.map((stat, idx) => {
+                        const tone = (["01", "02", "03"] as const)[idx % 3];
+                        return (
+                          <div key={stat.label} className={styles.statItem} data-stat-tone={tone}>
+                            <span className={`${styles.statValue} ${styles.numerals}`}>
+                              {stat.value}
+                            </span>
+                            <span className={styles.statLabel}>{stat.label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className={styles.cohortFactsPanel}>
+                    <h3 className={styles.cohortFactsHeading}>Cohort overview</h3>
+                    <ul className={styles.cohortFactsList}>
+                      {selectedBatch.scheduleDescription && (
                         <li>
                           <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-                          <span>{resolvedVenue}</span>
+                          <span>{selectedBatch.scheduleDescription}</span>
                         </li>
-                      ) : null;
-                    })()}
-                    <li>
-                      <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-                      <span>
-                        {resolvedPricing.effectiveTotalFeePoisha === 0n
-                          ? "Direct online seat confirmation"
-                          : "Verified payment via bKash gateway"}
+                      )}
+                      {(() => {
+                        const batchVenue = selectedBatch.venue?.trim();
+                        const courseVenue = selectedCourse.venue?.trim();
+                        const isOfflineCourse = selectedCourse.deliveryMode === "offline";
+                        const resolvedVenue =
+                          batchVenue && !(isOfflineCourse && /^online$/i.test(batchVenue))
+                            ? batchVenue
+                            : courseVenue && !(isOfflineCourse && /^online$/i.test(courseVenue))
+                              ? courseVenue
+                              : isOfflineCourse
+                                ? "In-person campus session (Dhaka)"
+                                : null;
+                        return resolvedVenue ? (
+                          <li>
+                            <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                            <span>{resolvedVenue}</span>
+                          </li>
+                        ) : null;
+                      })()}
+                      <li>
+                        <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                        <span>
+                          {resolvedPricing.effectiveTotalFeePoisha === 0n
+                            ? "Direct online seat confirmation"
+                            : "Verified payment via bKash gateway"}
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                </aside>
+
+                {mentorCount > 0 && (
+                  <section
+                    ref={mentorSectionRef}
+                    aria-labelledby="enroll-mentors-heading"
+                    className={styles.mentorCarouselCard}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse") setMentorHovered(true);
+                    }}
+                    onPointerLeave={() => setMentorHovered(false)}
+                    onFocusCapture={() => setMentorFocusWithin(true)}
+                    onBlurCapture={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget)) setMentorFocusWithin(false);
+                    }}
+                  >
+                    <div className={styles.mentorCarouselHeader}>
+                      <div>
+                        <p className={styles.mentorSectionEyebrow}>Our mentors</p>
+                        <h2 id="enroll-mentors-heading" className={styles.mentorCarouselTitle}>
+                          Meet the <em className={styles.serifAccent}>mentors</em>
+                        </h2>
+                      </div>
+                      <span className={`${styles.mentorsCountBadge} ${styles.numerals}`}>
+                        {mentorCount} {mentorCount === 1 ? "Mentor" : "Mentors"}
                       </span>
-                    </li>
-                  </ul>
-                </div>
-              </aside>
+                    </div>
+
+                    <div
+                      className={styles.mentorStage}
+                      role="group"
+                      aria-roledescription="carousel"
+                      aria-label="Course mentor slideshow"
+                    >
+                      <div className={styles.mentorCardTrack} aria-live="off">
+                        {mentors.map((mentor, idx) => {
+                          const prevIdx = (currentMentorIndex - 1 + mentorCount) % mentorCount;
+                          const nextIdx = (currentMentorIndex + 1) % mentorCount;
+                          const slot =
+                            idx === currentMentorIndex
+                              ? "current"
+                              : mentorCount > 1 && idx === prevIdx
+                                ? "prev"
+                                : mentorCount > 2 && idx === nextIdx
+                                  ? "next"
+                                  : "hidden";
+                          return (
+                            <div
+                              key={mentor.id}
+                              data-slot={slot}
+                              aria-hidden={slot !== "current" ? true : undefined}
+                              className={styles.mentorDeckSlot}
+                            >
+                              <CompactMentorSlide mentor={mentor} />
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {canRotateMentors && (
+                        <div className={styles.mentorStageControls}>
+                          <button
+                            type="button"
+                            aria-label="Previous mentor"
+                            className={styles.mentorStageArrow}
+                            onClick={() => stepMentor(-1)}
+                          >
+                            <ArrowLeft size={15} aria-hidden="true" />
+                          </button>
+                          <span
+                            data-testid="mentor-slide-counter"
+                            className={`${styles.mentorStageCounter} ${styles.numerals}`}
+                            aria-hidden="true"
+                          >
+                            {String(currentMentorIndex + 1).padStart(2, "0")} /{" "}
+                            {String(mentorCount).padStart(2, "0")}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Next mentor"
+                            className={styles.mentorStageArrow}
+                            onClick={() => stepMentor(1)}
+                          >
+                            <ArrowRight size={15} aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <span
+                      className={styles.srOnly}
+                      role="status"
+                      aria-live="polite"
+                      aria-atomic="true"
+                    >
+                      {mentorAnnouncement}
+                    </span>
+                  </section>
+                )}
+              </div>
             </div>
 
-            {/* Full-Width Elevated Mentor Showcase Panel (3 + 2 desktop, 2-col mobile) */}
-            {mentors.length > 0 && (
-              <section aria-labelledby="enroll-mentors-heading" className={styles.mentorsShowcase}>
-                <div className={styles.mentorsHeader}>
-                  <h2 id="enroll-mentors-heading" className={styles.mentorsHeading}>
-                    Your industry mentors.
-                  </h2>
-                  <span className={`${styles.mentorsCountBadge} ${styles.numerals}`}>
-                    {mentors.length} {mentors.length === 1 ? "Mentor" : "Mentors"}
-                  </span>
-                </div>
-
-                <div className={styles.mentorGrid}>
-                  {mentors.map((mentor, index) => {
-                    const accentTone = (["01", "02", "03", "04"] as const)[index % 4];
-                    return (
-                      <figure
-                        key={mentor.id}
-                        className={styles.mentorCard}
-                        data-accent={accentTone}
-                      >
-                        <div className={styles.mentorPhotoWrap}>
-                          <Image
-                            src={mentor.portraitSrc}
-                            alt={mentor.name}
-                            fill
-                            loading={index < 4 ? "eager" : undefined}
-                            sizes="(max-width: 919px) 46vw, 340px"
-                            className={styles.mentorPhoto}
-                          />
-                        </div>
-                        <figcaption className={styles.mentorCaption}>
-                          <span className={styles.mentorName}>{mentor.name}</span>
-                          {(mentor.role || mentor.organization) && (
-                            <span className={styles.mentorRole}>
-                              {[mentor.role, mentor.organization].filter(Boolean).join(" · ")}
-                            </span>
-                          )}
-                        </figcaption>
-                      </figure>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
+            {/* Bottom Support Strip: Payment problem? Contact us + WhatsApp */}
+            <div className={styles.paymentHelpRow}>
+              <span className={styles.paymentHelpText}>
+                <strong>Payment problem?</strong>{" "}
+                <Link href="/#contact" className={styles.paymentHelpLink}>
+                  Contact us
+                </Link>
+              </span>
+              {supportWhatsappHref && (
+                <a
+                  href={supportWhatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.whatsappBtn}
+                >
+                  <WhatsAppIcon />
+                  <span>WhatsApp</span>
+                </a>
+              )}
+            </div>
           </>
         )}
       </div>

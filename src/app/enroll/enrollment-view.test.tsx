@@ -291,6 +291,7 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
           balanceDueAt: "2027-01-15T10:00:00+06:00",
         })}
         courseMentorsMap={testMentors}
+        supportWhatsappHref="https://wa.me/message/OKHV5EGPO7MHI1"
         checkoutMode="live"
         initialNowMs={Date.parse("2026-12-31T22:21:10+06:00")}
       />
@@ -326,13 +327,19 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
     expect(screen.getAllByText("BDT 7,500").length).toBe(2);
     expect(screen.queryByText(/Installment plan/i)).toBeNull();
 
-    // All 5 authentic mentor names and role/organization lines rendered consistently
+    // All 5 authentic mentor names rendered and interactive mentor slideshow cycles smoothly
     for (const mentor of testMentors["mto-readiness"]) {
       expect(screen.getByText(mentor.name)).toBeDefined();
-      expect(
-        screen.getByText([mentor.role, mentor.organization].filter(Boolean).join(" · "))
-      ).toBeDefined();
+      expect(screen.getByText(mentor.role)).toBeDefined();
     }
+    expect(screen.getByTestId("mentor-slide-counter").textContent).toBe("01 / 05");
+    fireEvent.click(screen.getByRole("button", { name: "Next mentor" }));
+    expect(screen.getByTestId("mentor-slide-counter").textContent).toBe("02 / 05");
+
+    // Payment help row + WhatsApp support link
+    expect(screen.getByText("Payment problem?")).toBeDefined();
+    const waLink = screen.getByRole("link", { name: /WhatsApp/i });
+    expect(waLink.getAttribute("href")).toBe("https://wa.me/message/OKHV5EGPO7MHI1");
   });
 
   it("selects Early-bird booking -> Screen 2 -> preserves inputs when switching options -> launches bKash BDT 1,000", async () => {
