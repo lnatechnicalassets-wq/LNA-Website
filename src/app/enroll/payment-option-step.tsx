@@ -3,7 +3,14 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CalendarClock } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  Building2,
+  CalendarClock,
+  UsersRound,
+} from "lucide-react";
 import type { Batch, Course } from "@/lib/content";
 import { OfficialCompanyLogo } from "@/components/home/company-logo";
 import { courseHeroPortraitFrames } from "@/lib/content/course-detail-hero";
@@ -118,15 +125,16 @@ function MentorRosterRow({
         {mentor.role && <p className={styles.mentorRosterRole}>{mentor.role}</p>}
       </div>
 
-      {Boolean(logo || mentor.organization) && (
-        <div className={styles.mentorRosterOrgBox} title={mentor.organization}>
-          {logo && (
-            <span className={styles.mentorRosterLogoWrap}>
-              <OfficialCompanyLogo src={logo.src} alt={mentor.organization} size="card" />
-            </span>
-          )}
-          <span className={styles.mentorRosterOrgName}>{mentor.organization}</span>
+      {logo ? (
+        <div className={styles.mentorRosterLogoWrap} title={mentor.organization}>
+          <OfficialCompanyLogo src={logo.src} alt={mentor.organization} size="modal" />
         </div>
+      ) : (
+        mentor.organization && (
+          <div className={styles.mentorRosterLogoWrap}>
+            <span className={styles.mentorRosterOrgFallback}>{mentor.organization}</span>
+          </div>
+        )
       )}
     </li>
   );
@@ -600,12 +608,29 @@ export function PaymentOptionStep({
                     <div className={styles.statGrid}>
                       {programStats.map((stat, idx) => {
                         const tone = (["01", "02", "03"] as const)[idx % 3];
+                        const lowerLabel = stat.label.toLowerCase();
+                        const StatIcon = lowerLabel.includes("visit")
+                          ? Building2
+                          : lowerLabel.includes("mentor")
+                            ? UsersRound
+                            : BookOpen;
                         return (
                           <div key={stat.label} className={styles.statItem} data-stat-tone={tone}>
+                            <div className={styles.statTopRow}>
+                              <span className={styles.statIconBadge} aria-hidden="true">
+                                <StatIcon size={17} strokeWidth={2.2} />
+                              </span>
+                            </div>
                             <span className={`${styles.statValue} ${styles.numerals}`}>
                               {stat.value}
                             </span>
                             <span className={styles.statLabel}>{stat.label}</span>
+                            <StatIcon
+                              size={54}
+                              strokeWidth={1.25}
+                              aria-hidden="true"
+                              className={styles.statWatermark}
+                            />
                           </div>
                         );
                       })}
