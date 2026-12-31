@@ -981,13 +981,47 @@ jobs:
             src/server/auth/require-staff.test.ts \
             src/server/supabase/connection.test.ts
 
-  full-application-regression:
-    name: Full Repository Vitest Suite
+  enrollment-acceptance-e2e:
+    name: Non-Prod Browser Acceptance E2E (PG17 + Mock bKash)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      # Safe empty placeholders solely for supabase/config.toml env() parsing; zero real secrets or hosted targets.
+      OPENAI_API_KEY: ""
+      SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN: ""
+      SUPABASE_AUTH_EXTERNAL_APPLE_SECRET: ""
+      S3_HOST: ""
+      S3_REGION: ""
+      S3_ACCESS_KEY: ""
+      S3_SECRET_KEY: ""
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Verify production isolation safeguards
+        run: |
+          set -euo pipefail
+          for forbidden_var in DATABASE_URL SUPABASE_DB_PASSWORD SUPABASE_SECRET_KEY SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_ID; do
+            if [ -n "${!forbidden_var:-}" ]; then
+              echo "::error::Forbidden hosted credential/variable $forbidden_var is set in CI environment."
+              exit 1
+            fi
+          done
+          if [ -d "supabase/.temp" ]; then
+            echo "::error::Unexpected supabase/.temp directory detected; refusing to risk hosted link."
+            exit 1
+          fi
+
+      - name: Setup pinned Supabase CLI (v2.stable)
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: "2.122.1"
+
+      - name: Start isolated local Supabase stack (PostgreSQL 17)
+        run: |
+          set -euo pipefail
+          supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector
+          supabase db reset --local
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -999,6 +1033,131 @@ jobs:
           set -euo pipefail
           npm install -g pnpm@12.16.1
           pnpm install --frozen-lockfile
+
+      - name: Run headless Chrome enrollment acceptance journeys (1-4)
+        env:
+          LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          set -euo pipefail
+          STATUS_ENV="$(supabase status -o env)"
+          get_env_val() {
+            printf '%s\n' "$STATUS_ENV" | awk -v k="$1" '
+              index($0, k "=") == 1 {
+                v = substr($0, length(k) + 2)
+                gsub(/^"|"$/, "", v)
+                out = v
+              }
+              END { print out }
+            '
+          }
+
+          LOCAL_API_URL="$(get_env_val API_URL)"
+          LOCAL_PUB_KEY="$(get_env_val PUBLISHABLE_KEY)"
+          if [ -z "$LOCAL_PUB_KEY" ]; then
+            LOCAL_PUB_KEY="$(get_env_val ANON_KEY)"
+          fi
+          LOCAL_SEC_KEY="$(get_env_val SECRET_KEY)"
+          if [ -z "$LOCAL_SEC_KEY" ]; then
+            LOCAL_SEC_KEY="$(get_env_val SERVICE_ROLE_KEY)"
+          fi
+          if [[ ! "$LOCAL_API_URL" =~ ^http://(127\.0\.0\.1|localhost):[0-9]+$ ]] || [ -z "$LOCAL_PUB_KEY" ] || [ -z "$LOCAL_SEC_KEY" ]; then
+            echo "::error::Invalid or missing isolated local Supabase stack variables."
+            exit 1
+          fi
+
+          export NEXT_PUBLIC_SUPABASE_URL="$LOCAL_API_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$LOCAL_PUB_KEY"
+          export SUPABASE_SECRET_KEY="$LOCAL_SEC_KEY"
+          export NEXT_PUBLIC_SITE_URL="http://127.0.0.1:3000"
+          export APP_URL="http://127.0.0.1:3000"
+          export APP_SECRET="ci_isolated_app_secret_minimum_32_characters_long_01"
+          export BKASH_CHECKOUT_MODE="mock"
+          export STATUS_LOOKUP_ENABLED="true"
+          export EMAIL_DISPATCH_MODE="live"
+          export EMAIL_PROVIDER_LIMITS_VERIFIED="true"
+          export EMAIL_DAILY_SEND_LIMIT="100"
+          export EMAIL_MONTHLY_SEND_LIMIT="3000"
+          export EMAIL_RECOVERY_DAILY_LIMIT="10"
+          export EMAIL_NOTICE_DAILY_LIMIT="10"
+          export RESEND_API_KEY="re_ci_nonprod_placeholder"
+          export RESEND_FROM_EMAIL="admissions@example.invalid"
+          export RESEND_WEBHOOK_SECRET="whsec_$(node -e "process.stdout.write(Buffer.alloc(32, 9).toString('base64'))")"
+          export EMAIL_PAYLOAD_ENCRYPTION_KEY="$(node -e "process.stdout.write(Buffer.alloc(32, 7).toString('base64'))")"
+          export ADMIN_AUTH_ENABLED="false"
+
+          NEXT_LOG="/tmp/lna-next-e2e.log"
+          pnpm exec next dev -H 127.0.0.1 -p 3000 >"$NEXT_LOG" 2>&1 &
+          NEXT_PID=$!
+          stop_next() {
+            if [ -n "${NEXT_PID:-}" ]; then
+              kill "$NEXT_PID" 2>/dev/null || true
+            fi
+          }
+          trap stop_next EXIT
+
+          READY=0
+          for _ in $(seq 1 90); do
+            if curl -fsS "http://127.0.0.1:3000/api/health" >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "::error::Next.js dev server failed to become healthy within 90s."
+            tail -n 80 "$NEXT_LOG" || true
+            exit 1
+          fi
+
+          node scripts/payment-acceptance-e2e.mjs
+
+      - name: Upload E2E acceptance screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b54045096b70043f85fb6226d # v4.6.2
+        with:
+          name: payment-acceptance-e2e-screenshots
+          path: artifacts/e2e/
+          if-no-files-found: warn
+
+      - name: Clean up isolated local Supabase environment
+        if: always()
+        run: supabase stop --no-backup || true
+
+  full-application-regression:
+    name: Full Repository Vitest Suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install workspace packages with pinned pnpm
+        run: |
+          set -euo pipefail
+          npm install -g pnpm@12.16.1
+          pnpm install --frozen-lockfile
+
+      - name: Confirm CI-only popup failure on original main baseline (e0e430c)
+        run: |
+          set -euo pipefail
+          MAIN_WT="/tmp/main-baseline-ci"
+          rm -rf "$MAIN_WT"
+          git worktree add --detach "$MAIN_WT" e0e430ce2a0784023b8cbd882de71d74a39e58db
+          ln -s "$PWD/node_modules" "$MAIN_WT/node_modules"
+          set +e
+          (cd "$MAIN_WT" && pnpm vitest run src/lib/content/mto-free-session-popup.test.ts)
+          MAIN_POPUP_EXIT=$?
+          set -e
+          rm -f "$MAIN_WT/node_modules"
+          git worktree remove --force "$MAIN_WT"
+          echo "origin/main (e0e430c) mto-free-session-popup.test.ts exit=$MAIN_POPUP_EXIT under Ubuntu 24.04 + Node $(node -v)"
 
       - name: Run full repository Vitest suite
         run: |
