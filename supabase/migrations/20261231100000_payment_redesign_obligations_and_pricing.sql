@@ -2287,7 +2287,7 @@ AS $$
         AND (
           agreement.verified_paid_poisha > 0
           OR agreement.adjusted_poisha > 0
-          OR agreement.financial_status NOT IN ('pending', 'payment_initiated', 'payment_failed', 'expired', 'cancelled', 'not_required')
+          OR agreement.financial_status NOT IN ('pending', 'awaiting_payment', 'payment_initiated', 'payment_failed', 'expired', 'cancelled', 'not_required')
         )
     )
     AND NOT EXISTS (

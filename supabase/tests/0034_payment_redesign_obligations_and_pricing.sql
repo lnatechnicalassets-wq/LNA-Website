@@ -233,7 +233,7 @@ SELECT is(
 SELECT is(
   (SELECT public.start_public_enrollment_v2(
     'pr34-course', 'pr34-batch-1', 'LNA-PR34-0005', 'Booking Purge Guard', 'booking-guard@example.invalid', '01799003406',
-    '{}', '[]', NULL, 1250000, 1250000, 'full', 'hosted', true
+    '{}', '[]', NULL, 1250000, 1250000, 'full_payment', 'hosted', true
   )->>'ok'),
   'true',
   'Starts enrollment for red-team cascade purge test'
