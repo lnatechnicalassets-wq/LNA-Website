@@ -166,11 +166,16 @@ async function launchBrowser() {
   const cleanup = async () => {
     await cdp.close();
     try {
-      proc.kill("SIGTERM");
+      proc.kill("SIGKILL");
     } catch {
       // ignore
     }
-    fs.rmSync(userDataDir, { recursive: true, force: true });
+    await new Promise((r) => setTimeout(r, 250));
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+    } catch {
+      // Chrome on Linux can briefly retain temp sockets after exit; do not mask test assertions
+    }
   };
 
   return { cdp, cleanup };
@@ -180,11 +185,16 @@ async function navigate(cdp, url) {
   await cdp.send("Page.navigate", { url });
   await waitFor(
     () =>
-      cdp.eval(`document.readyState === "complete" && document.body && document.body.innerText.length > 0`),
+      cdp.eval(`
+        document.readyState === "complete" &&
+        document.body &&
+        document.body.innerText.length > 0 &&
+        (document.documentElement.dataset.lnaOpening === "done" || !document.querySelector("#lna-opening-screen"))
+      `),
     `page load ${url}`
   );
-  // Let React hydrate & clear transient loading gates
-  await new Promise((r) => setTimeout(r, 400));
+  // Let React hydrate & settle animations cleanly before interacting/screenshotting
+  await new Promise((r) => setTimeout(r, 300));
 }
 
 async function waitForBodyText(cdp, pattern, label, timeoutMs = 30000) {
@@ -486,34 +496,58 @@ async function main() {
     await waitFor(async () => {
       const state = await cdp.eval(`(() => {
         const txt = document.body.innerText;
+        const closeCount = Array.from(document.querySelectorAll("button")).filter((b) => /Close receipt/i.test(b.innerText)).length;
         const downloadCount = Array.from(document.querySelectorAll("button")).filter((b) => /Download PDF/i.test(b.innerText)).length;
         return {
           hasAmounts: /(?:BDT\\s*|৳)1,000/.test(txt) && /(?:BDT\\s*|৳)6,500/.test(txt),
           receiptCount: (txt.match(/LNA-R-/g) || []).length,
+          closeCount,
           downloadCount,
         };
       })()`);
-      return Boolean(state && state.hasAmounts && state.receiptCount >= 2 && state.downloadCount === 2);
+      return Boolean(
+        state &&
+          state.hasAmounts &&
+          state.receiptCount >= 2 &&
+          state.closeCount === 2 &&
+          state.downloadCount === 2
+      );
     }, "both live collection receipts rendered");
 
     // Verify both Download PDF buttons fetch valid application/pdf (%PDF-) documents through the UI
     const collectionPdfResults = await cdp.eval(`(async () => {
       const origCreate = URL.createObjectURL.bind(URL);
       const origRevoke = URL.revokeObjectURL.bind(URL);
+      const origFetch = window.fetch.bind(window);
       const captured = [];
+      const fetchStatuses = [];
+      window.fetch = async (...args) => {
+        const res = await origFetch(...args);
+        fetchStatuses.push(String(args[0]) + ":" + res.status);
+        return res;
+      };
       URL.createObjectURL = (blob) => {
         captured.push(blob);
         return origCreate(blob);
       };
       URL.revokeObjectURL = () => {};
       try {
-        const btns = Array.from(document.querySelectorAll("button")).filter((b) => /Download PDF/i.test(b.innerText));
-        for (let i = 0; i < btns.length; i += 1) {
+        for (let i = 0; i < 2; i += 1) {
+          const btns = Array.from(document.querySelectorAll("button")).filter((b) => /Download PDF/i.test(b.innerText));
+          const btn = btns[i];
+          if (!btn || !btn.isConnected || btn.disabled) {
+            throw new Error("Download PDF button missing/disabled at index " + i + " (found " + btns.length + ")");
+          }
+          btn.scrollIntoView({ block: "center" });
           const targetCount = captured.length + 1;
-          btns[i].click();
+          btn.click();
           const btnDeadline = Date.now() + 20000;
           while (captured.length < targetCount && Date.now() < btnDeadline) {
             await new Promise((r) => setTimeout(r, 150));
+          }
+          if (captured.length < targetCount) {
+            const alerts = Array.from(document.querySelectorAll("[role='alert']")).map((el) => el.innerText.trim());
+            throw new Error("PDF timed out at index " + i + " fetches=" + JSON.stringify(fetchStatuses) + " alerts=" + JSON.stringify(alerts));
           }
         }
         const out = [];
@@ -523,6 +557,7 @@ async function main() {
         }
         return out;
       } finally {
+        window.fetch = origFetch;
         URL.createObjectURL = origCreate;
         URL.revokeObjectURL = origRevoke;
       }

@@ -1109,7 +1109,11 @@ jobs:
             exit 1
           fi
 
-          node scripts/payment-acceptance-e2e.mjs
+          if ! node scripts/payment-acceptance-e2e.mjs; then
+            echo "--- Next.js E2E Server Log Tail ---"
+            tail -n 100 "$NEXT_LOG" || true
+            exit 1
+          fi
 
       - name: Upload E2E acceptance screenshots
         if: always()
