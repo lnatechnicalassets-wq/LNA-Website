@@ -250,7 +250,8 @@ WHERE enrollment_id = (SELECT id FROM public.enrollments WHERE public_ref = 'LNA
 INSERT INTO public.students (id, full_name, email, phone)
 VALUES ('f3400000-0000-4000-8000-000000000077', 'Booking Guard Student', 'booking-guard@example.invalid', '01799003406');
 INSERT INTO public.student_contacts (student_id, email, phone)
-VALUES ('f3400000-0000-4000-8000-000000000077', 'booking-guard@example.invalid', '01799003406');
+VALUES ('f3400000-0000-4000-8000-000000000077', 'booking-guard@example.invalid', '01799003406')
+ON CONFLICT DO NOTHING;
 INSERT INTO public.student_enrollment_links (student_id, enrollment_id)
 VALUES ('f3400000-0000-4000-8000-000000000077', (SELECT id FROM public.enrollments WHERE public_ref = 'LNA-PR34-0005'));
 
