@@ -1079,7 +1079,7 @@ jobs:
           export EMAIL_MONTHLY_SEND_LIMIT="3000"
           export EMAIL_RECOVERY_DAILY_LIMIT="10"
           export EMAIL_NOTICE_DAILY_LIMIT="10"
-          export RESEND_API_KEY="re_ci_nonprod_placeholder"
+          export RESEND_API_KEY="re_ci_isolated_test_key_000000000000"
           export RESEND_FROM_EMAIL="admissions@example.invalid"
           export RESEND_WEBHOOK_SECRET="whsec_$(node -e "process.stdout.write(Buffer.alloc(32, 9).toString('base64'))")"
           export EMAIL_PAYLOAD_ENCRYPTION_KEY="$(node -e "process.stdout.write(Buffer.alloc(32, 7).toString('base64'))")"
