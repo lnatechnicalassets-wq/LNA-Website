@@ -519,31 +519,36 @@ export function DetailsPaymentStep({
                 selectedOption.remainingBalancePoisha > 0n) && (
                 <div className={styles.summaryMetaCard}>
                   {resolvedPricing.isEarlyBirdActive && resolvedPricing.earlyBirdEndsAt && (
-                    <>
-                      <p className={`${styles.summaryDeadline} ${styles.numerals}`}>
-                        <CalendarClock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                        <span>
-                          Early-bird offer ends {formatDhakaDate(resolvedPricing.earlyBirdEndsAt)}
-                        </span>
-                      </p>
-                      {resolvedPricing.regularFeePoisha > selectedOption.totalFeePoisha && (
-                        <p className={styles.summaryRegularNote}>
-                          Regular fee from{" "}
-                          <span className={styles.numerals}>{nextRegularDate}:</span>{" "}
-                          <strong className={styles.numerals}>
-                            {formatBdtLabel(resolvedPricing.regularFeePoisha)}.
-                          </strong>
-                        </p>
-                      )}
-                    </>
+                    <div className={styles.summaryMetaBanner}>
+                      <CalendarClock size={16} strokeWidth={2.2} aria-hidden="true" />
+                      <span className={styles.numerals}>
+                        Early-bird offer ends {formatDhakaDate(resolvedPricing.earlyBirdEndsAt)}
+                      </span>
+                    </div>
                   )}
 
-                  {selectedOption.remainingBalancePoisha > 0n && (
-                    <p className={styles.summaryBalanceNote}>
-                      {selectedOption.balanceDueAt
-                        ? `Balance due before ${formatDhakaDayMonthTime(selectedOption.balanceDueAt)}`
-                        : "Balance due date: to be confirmed"}
-                    </p>
+                  {(resolvedPricing.regularFeePoisha > selectedOption.totalFeePoisha ||
+                    selectedOption.remainingBalancePoisha > 0n) && (
+                    <div className={styles.summaryMetaBody}>
+                      {resolvedPricing.isEarlyBirdActive &&
+                        resolvedPricing.regularFeePoisha > selectedOption.totalFeePoisha && (
+                          <p className={styles.summaryRegularNote}>
+                            Regular fee from{" "}
+                            <span className={styles.numerals}>{nextRegularDate}:</span>{" "}
+                            <strong className={styles.numerals}>
+                              {formatBdtLabel(resolvedPricing.regularFeePoisha)}.
+                            </strong>
+                          </p>
+                        )}
+
+                      {selectedOption.remainingBalancePoisha > 0n && (
+                        <p className={styles.summaryBalanceNote}>
+                          {selectedOption.balanceDueAt
+                            ? `Balance due before ${formatDhakaDayMonthTime(selectedOption.balanceDueAt)}`
+                            : "Balance due date: to be confirmed"}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
               )}
