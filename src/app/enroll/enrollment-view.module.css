@@ -1421,21 +1421,42 @@
 
 /* Screen 2 Form & Summary */
 .formGroup {
-  margin-bottom: 26px;
-  padding: 20px 22px;
-  border: 1px solid var(--adm-border);
-  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 22px;
+  padding: 20px 22px 22px;
+  border: 1px solid rgba(16, 36, 60, 0.08);
+  border-radius: 20px;
   background: var(--adm-surface);
-  box-shadow: 0 6px 22px -14px rgba(17, 18, 22, 0.08);
+  box-shadow:
+    0 6px 16px rgba(16, 36, 60, 0.07),
+    0 1px 3px rgba(16, 36, 60, 0.04);
+}
+
+.formGroup::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3.5px;
+  content: "";
+}
+
+.formGroup[data-tone="ocean"]::before {
+  background: var(--adm-ocean);
+}
+
+.formGroup[data-tone="orange"]::before {
+  background: var(--adm-orange);
 }
 
 .groupHeader {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  margin-bottom: 16px;
-  border-radius: 8px;
+  gap: 11px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  border-radius: 12px;
 }
 
 .groupHeader[data-tone="ocean"] {
@@ -1446,18 +1467,21 @@
   background: var(--adm-orange-tint);
 }
 
-.groupBadge {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+.groupBadgeIcon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: #ffffff;
   flex-shrink: 0;
 }
 
-.groupHeader[data-tone="ocean"] .groupBadge {
+.groupHeader[data-tone="ocean"] .groupBadgeIcon {
   background: var(--adm-ocean);
 }
 
-.groupHeader[data-tone="orange"] .groupBadge {
+.groupHeader[data-tone="orange"] .groupBadgeIcon {
   background: var(--adm-orange);
 }
 
@@ -1564,27 +1588,45 @@
 }
 
 /* Payment handover block */
-.bkashStrip {
+.bkashStripCard {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 10px 14px;
-  margin-top: 6px;
+  margin-top: 4px;
   margin-bottom: 14px;
-  font-size: 16px;
-  font-weight: 600;
+  padding: 12px 16px;
+  border: 1px solid rgba(16, 36, 60, 0.1);
+  border-radius: 14px;
+  background: var(--adm-surface);
+  box-shadow: 0 4px 12px rgba(16, 36, 60, 0.05);
+}
+
+.bkashMethodLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
   color: var(--adm-ink);
+}
+
+.bkashMethodLabel svg {
+  color: var(--adm-emerald);
 }
 
 .bkashBrand {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding-left: 14px;
-  border-left: 1px solid var(--adm-border);
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--adm-ink);
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #fdf2f6;
+  border: 1px solid rgba(226, 19, 110, 0.18);
+  font-size: 14px;
+  font-weight: 700;
+  color: #9b1250;
 }
 
 .consentLabel {
@@ -1593,9 +1635,9 @@
   gap: 10px;
   min-height: 44px;
   margin-bottom: 16px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border: 1.5px solid var(--adm-border);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--adm-surface);
   font-size: 15px;
   line-height: 1.45;
@@ -1641,6 +1683,17 @@
   font-size: 16.5px;
 }
 
+.submitBtnFull[data-tone="teal"],
+.submitBtnFull[data-tone="free"] {
+  background: var(--adm-emerald);
+  box-shadow: 0 8px 18px -4px rgba(14, 124, 102, 0.36);
+}
+
+.submitBtnFull[data-tone="teal"]:hover:not(:disabled),
+.submitBtnFull[data-tone="free"]:hover:not(:disabled) {
+  background: var(--adm-emerald-deep);
+}
+
 .handoverCaption {
   margin: 10px 0 0;
   text-align: center;
@@ -1650,16 +1703,40 @@
 
 /* Financial Summary Card (Screen 2 right / mobile top) */
 .summaryPanel {
+  position: relative;
+  overflow: hidden;
   padding: 22px 24px;
-  border: 1px solid var(--adm-border);
-  border-radius: 18px;
+  border: 1px solid rgba(16, 36, 60, 0.09);
+  border-radius: 22px;
   background: var(--adm-surface);
   color: var(--adm-ink);
-  box-shadow: 0 12px 30px -16px rgba(17, 18, 22, 0.14);
+  box-shadow:
+    0 8px 20px rgba(16, 36, 60, 0.08),
+    0 1px 3px rgba(16, 36, 60, 0.04);
+}
+
+.summaryPanel::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3.5px;
+  content: "";
+}
+
+.summaryPanel[data-tone="teal"]::before,
+.summaryPanel[data-tone="free"]::before {
+  background: var(--adm-emerald);
+}
+
+.summaryPanel[data-tone="ocean"]::before {
+  background: var(--adm-ocean);
 }
 
 .summaryPanel[data-tone="teal"] {
-  box-shadow: 0 12px 30px -16px rgba(10, 92, 75, 0.16);
+  box-shadow:
+    0 10px 24px -6px rgba(14, 124, 102, 0.16),
+    0 2px 6px rgba(16, 36, 60, 0.04);
 }
 
 @media (min-width: 920px) and (min-height: 680px) {
@@ -1673,11 +1750,20 @@
   margin-bottom: 14px;
 }
 
+.summaryTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  margin-bottom: 4px;
+}
+
 .summaryTitle {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 19px;
   line-height: 1.3;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--adm-ink);
 }
 
@@ -1693,7 +1779,7 @@
 
 .summaryPayBox {
   padding: 16px 18px;
-  border-radius: 12px;
+  border-radius: 14px;
   margin-bottom: 14px;
 }
 
@@ -1739,7 +1825,7 @@
   margin: 0;
   font-size: clamp(28px, 2.3vw, 34px);
   line-height: 1.08;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.025em;
 }
 
@@ -1750,10 +1836,13 @@
   color: var(--adm-ink-muted);
 }
 
-.summaryMetaDivider {
+.summaryMetaCard {
   margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--adm-border-subtle);
+  padding: 13px 15px;
+  border: 1px solid rgba(168, 40, 70, 0.16);
+  border-left: 3.5px solid var(--adm-rose);
+  border-radius: 12px;
+  background: var(--adm-rose-tint);
   font-size: 14px;
   line-height: 1.45;
   color: var(--adm-ink-muted);
@@ -1763,13 +1852,17 @@
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  margin: 0 0 6px;
-  font-weight: 600;
+  margin: 0 0 5px;
+  font-weight: 700;
   color: var(--adm-rose);
 }
 
 .summaryRegularNote {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
+}
+
+.summaryRegularNote:last-child {
+  margin-bottom: 0;
 }
 
 .summaryRegularNote strong {

@@ -362,6 +362,7 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
         config={createOfficialConfig(true)}
         batchPricingMap={makeMtoPricingMap()}
         courseMentorsMap={testMentors}
+        supportWhatsappHref="https://wa.me/message/OKHV5EGPO7MHI1"
         checkoutMode="live"
         onStartCheckout={onStartCheckout}
         onRedirectToCheckout={onRedirectToCheckout}
@@ -371,6 +372,11 @@ describe("Redesigned 3-Step EnrollmentView (01 Choose option -> 02 Your details 
     fireEvent.click(screen.getByRole("button", { name: /Book your seat/i }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(
       /Complete your\s+enrollment\./i
+    );
+    expect(screen.getByText("Save BDT 5,000")).toBeDefined();
+    expect(screen.getByText("Payment problem?")).toBeDefined();
+    expect(screen.getByRole("link", { name: /WhatsApp/i }).getAttribute("href")).toBe(
+      "https://wa.me/message/OKHV5EGPO7MHI1"
     );
     expect(screen.getByRole("button", { name: /Continue to bKash · BDT 1,000/i })).toBeDefined();
 

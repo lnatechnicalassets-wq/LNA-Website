@@ -788,6 +788,7 @@ export function EnrollmentView({
             manualPaymentEnabled={manualPaymentEnabled}
             canSubmitOnline={canSubmitOnline}
             config={config}
+            supportWhatsappHref={supportWhatsappHref}
             transactionId={transactionId}
             policyAccepted={policyAccepted}
             isSubmitting={isSubmitting}
