@@ -136,6 +136,21 @@ export function BatchPricingForm({
         </p>
       )}
 
+      {workspace.migrationReady === false && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-status-danger-text"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div>
+            <strong>Database migration pending:</strong> Versioned pricing tables (
+            <code>20261231100000_payment_redesign_obligations_and_pricing</code>) are not yet
+            applied to this Supabase project. Complete database verification and apply the migration
+            before publishing pricing updates or enabling live booking.
+          </div>
+        </div>
+      )}
+
       {bookingEnabled && !balanceDue && (
         <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

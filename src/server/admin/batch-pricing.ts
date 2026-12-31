@@ -82,6 +82,7 @@ export interface BatchPricingHistoryItem {
 export interface BatchPricingWorkspaceData {
   batchId: string;
   isAcceptingApplications: boolean;
+  migrationReady?: boolean;
   current: {
     versionNumber: number;
     regularFeePoisha: string;
@@ -108,7 +109,7 @@ export async function loadBatchPricingWorkspace(
   const { data: batchRow, error: batchError } = await admin
     .from("batches")
     .select(
-      "id, course_id, batch_number, fee_poisha, discount_fee_poisha, status, accept_applications"
+      "id, slug, course_id, batch_number, fee_poisha, discount_fee_poisha, status, accept_applications"
     )
     .eq("id", batchId)
     .is("archived_at", null)
@@ -134,7 +135,10 @@ export async function loadBatchPricingWorkspace(
     .order("version_number", { ascending: false })
     .limit(20);
 
-  if (versionsError && !["42P01", "PGRST205"].includes(versionsError.code ?? "")) {
+  const migrationMissing = Boolean(
+    versionsError && ["42P01", "PGRST205"].includes(versionsError.code ?? "")
+  );
+  if (versionsError && !migrationMissing) {
     throw new AppError("Unable to load batch pricing versions.", "ADMIN_PRICING_UNAVAILABLE", 503);
   }
 
@@ -143,16 +147,22 @@ export async function loadBatchPricingWorkspace(
   const currentRow = rows.find((r) => r.is_current) ?? rows[0];
   const currentConfig = currentRow
     ? rowToPricingConfig(currentRow)
-    : deriveFallbackBatchPricingConfig({
-        id: String(batchRow.id),
-        courseId: String(batchRow.course_id),
-        batchNumber: Number(batchRow.batch_number),
-        feePoisha: Number(batchRow.fee_poisha),
-        discountFeePoisha:
-          batchRow.discount_fee_poisha !== null && batchRow.discount_fee_poisha !== undefined
-            ? Number(batchRow.discount_fee_poisha)
-            : undefined,
-      });
+    : batchRow.slug === "batch-mto-2026-01"
+      ? {
+          id: "fallback-batch-mto-2026-01",
+          batchId: String(batchRow.id),
+          ...MTO_BATCH_1_CANONICAL_CONFIG,
+        }
+      : deriveFallbackBatchPricingConfig({
+          id: String(batchRow.id),
+          courseId: String(batchRow.course_id),
+          batchNumber: Number(batchRow.batch_number),
+          feePoisha: Number(batchRow.fee_poisha),
+          discountFeePoisha:
+            batchRow.discount_fee_poisha !== null && batchRow.discount_fee_poisha !== undefined
+              ? Number(batchRow.discount_fee_poisha)
+              : undefined,
+        });
 
   const isAcceptingApplications =
     batchRow.accept_applications === null || batchRow.accept_applications === undefined
@@ -163,6 +173,7 @@ export async function loadBatchPricingWorkspace(
   return {
     batchId: String(batchRow.id),
     isAcceptingApplications,
+    migrationReady: !migrationMissing,
     current: {
       versionNumber: currentConfig.versionNumber,
       regularFeePoisha: currentConfig.regularFeePoisha.toString(),
@@ -266,6 +277,10 @@ export async function loadBatchPricingConfigsMap(
   adminOverride?: SupabaseClient
 ): Promise<Record<string, BatchPricingConfig>> {
   const result: Record<string, BatchPricingConfig> = {};
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const dbUuidToOutputKey = new Map<string, string>();
+  const slugKeys: string[] = [];
+
   for (const batch of batches) {
     if (batch.id === "batch-mto-2026-01") {
       result[batch.id] = {
@@ -276,30 +291,54 @@ export async function loadBatchPricingConfigsMap(
     } else {
       result[batch.id] = deriveFallbackBatchPricingConfig(batch);
     }
+
+    if (uuidPattern.test(batch.id)) {
+      dbUuidToOutputKey.set(batch.id, batch.id);
+    } else {
+      slugKeys.push(batch.id);
+    }
   }
-  const uuidBatches = batches.filter((b) =>
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id)
-  );
-  if (uuidBatches.length === 0) return result;
 
   try {
     const admin = adminOverride ?? createSupabaseAdminClient();
+    if (slugKeys.length > 0) {
+      const { data: slugRows, error: slugErr } = await admin
+        .from("batches")
+        .select("id, slug")
+        .in("slug", slugKeys)
+        .is("archived_at", null);
+
+      if (!slugErr && Array.isArray(slugRows)) {
+        for (const row of slugRows) {
+          if (row && typeof row.id === "string" && typeof row.slug === "string") {
+            dbUuidToOutputKey.set(row.id, row.slug);
+          }
+        }
+      }
+    }
+
+    const dbUuids = [...dbUuidToOutputKey.keys()];
+    if (dbUuids.length === 0) return result;
+
     const { data, error } = await admin
       .from("batch_pricing_versions")
       .select(
         "id, batch_id, version_number, is_current, regular_fee_poisha, early_bird_fee_poisha, early_bird_starts_at, early_bird_ends_at, booking_enabled, booking_amount_poisha, balance_due_at, full_payment_enabled, installments_enabled, early_bird_installment_poisha, regular_installment_poisha, installment_due_at, change_reason, created_at"
       )
-      .in(
-        "batch_id",
-        uuidBatches.map((b) => b.id)
-      )
+      .in("batch_id", dbUuids)
       .eq("is_current", true);
 
     if (error || !data) return result;
     const parsed = z.array(pricingRowSchema).safeParse(data);
     if (!parsed.success) return result;
     for (const row of parsed.data) {
-      result[row.batch_id] = rowToPricingConfig(row);
+      const outputKey = dbUuidToOutputKey.get(row.batch_id);
+      if (outputKey) {
+        result[outputKey] = {
+          ...rowToPricingConfig(row),
+          batchId: outputKey,
+        };
+      }
     }
   } catch {
     // Non-fatal fallback keeps legacy batches operational

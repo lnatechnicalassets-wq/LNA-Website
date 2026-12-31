@@ -136,7 +136,16 @@ export async function saveBatchPricing(
     p_require_booking_deadline_if_live: true,
   });
 
-  if (error || !data || typeof data !== "object") {
+  if (error) {
+    if (["PGRST202", "42883"].includes(error.code ?? "")) {
+      return {
+        message:
+          "Database migration 20261231100000_payment_redesign_obligations_and_pricing is required on this Supabase database before publishing versioned pricing.",
+      };
+    }
+    return { message: "Payment configuration could not be saved. Try again shortly." };
+  }
+  if (!data || typeof data !== "object") {
     return { message: "Payment configuration could not be saved. Try again shortly." };
   }
 
