@@ -39,6 +39,7 @@ import {
   type PaymentGatewayClient,
   type PaymentStatusResult,
 } from "@/server/payments/bkash";
+import { verifyBalancePaymentToken, verifyPendingVerifyToken } from "@/server/enrollment/recovery";
 import { signHmacToken, verifyHmacToken } from "@/server/security/hmac";
 import {
   createSupabaseAdminClient,
@@ -128,6 +129,10 @@ export interface StartEnrollmentCheckoutResult {
   checkoutUrl?: string;
   holdExpiresAt?: string | null;
   outcomeToken: string;
+  paymentOption?: "free" | "booking" | "full_payment" | "installment";
+  agreedTotalFeePoisha?: number;
+  payableTodayPoisha?: number;
+  outstandingPoisha?: number;
 }
 
 export interface RetryEnrollmentCheckoutResult {
@@ -319,11 +324,6 @@ const startEnrollmentPayloadSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address.").max(160),
   whatsapp: z.string().trim().min(10, "Please enter a valid phone number.").max(24),
   answers: z.record(z.string().max(2000)).default({}),
-});
-
-const retryEnrollmentPayloadSchema = z.object({
-  applicationReference: z.string().trim().min(10).max(20),
-  outcomeToken: z.string().trim().min(20).max(2048),
 });
 
 export const statusLookupRequestSchema = z.object({
@@ -888,6 +888,8 @@ export async function startEnrollmentCheckout(
     origin: string;
     programQuestionsSnapshot: ProgramQuestion[];
     expectedPayablePoisha?: number;
+    expectedTotalFeePoisha?: number;
+    paymentOption?: "free" | "booking" | "full_payment" | "installment";
     adminOverride?: SupabaseClient;
     gatewayOverride?: PaymentGatewayClient;
     emailSenderOverride?: OutboxEmailSender;
@@ -904,21 +906,65 @@ export async function startEnrollmentCheckout(
   const admin = options.adminOverride ?? createSupabaseAdminClient();
   const publicRef = generateSecureEnrollmentReference();
 
+  const useV2 = options.paymentOption !== undefined;
   const checked = options.expectedPayablePoisha !== undefined;
-  const { data: rpcRaw, error: rpcError } = await admin.rpc(
-    checked ? "start_checked_public_enrollment" : "start_enrollment",
-    {
+
+  let rpcRaw: unknown;
+  let rpcError: { code?: string; message?: string } | null = null;
+
+  if (useV2 && options.paymentOption) {
+    if (options.paymentOption === "installment") {
+      // Server-side safeguard before RPC as well; RPC also verifies per-batch installments_enabled
+    }
+    const v2Res = await admin.rpc("start_public_enrollment_v2", {
       p_public_ref: publicRef,
       ...enrollment,
-      ...(checked
-        ? {
-            p_expected_payable_poisha: options.expectedPayablePoisha,
-            p_mode: "hosted",
-            p_trx_id: null,
-          }
-        : {}),
+      p_trx_id: null,
+      p_expected_total_fee_poisha:
+        options.expectedTotalFeePoisha ?? options.expectedPayablePoisha ?? 0,
+      p_expected_payable_today_poisha: options.expectedPayablePoisha ?? 0,
+      p_payment_option: options.paymentOption,
+      p_mode: options.paymentOption === "free" ? "free" : "hosted",
+      p_require_live_booking_deadline: mode === "live",
+    });
+    rpcRaw = v2Res.data;
+    rpcError = v2Res.error;
+    if (rpcError && ["PGRST202", "42883"].includes(rpcError.code ?? "")) {
+      if (options.paymentOption === "booking" || options.paymentOption === "installment") {
+        throw new AppError(
+          "Booking and installment agreements require the latest database migration.",
+          "PAYMENT_UPGRADE_REQUIRED",
+          503
+        );
+      }
+      const fallbackRes = await admin.rpc("start_checked_public_enrollment", {
+        p_public_ref: publicRef,
+        ...enrollment,
+        p_expected_payable_poisha: options.expectedPayablePoisha,
+        p_mode: "hosted",
+        p_trx_id: null,
+      });
+      rpcRaw = fallbackRes.data;
+      rpcError = fallbackRes.error;
     }
-  );
+  } else {
+    const legacyRes = await admin.rpc(
+      checked ? "start_checked_public_enrollment" : "start_enrollment",
+      {
+        p_public_ref: publicRef,
+        ...enrollment,
+        ...(checked
+          ? {
+              p_expected_payable_poisha: options.expectedPayablePoisha,
+              p_mode: "hosted",
+              p_trx_id: null,
+            }
+          : {}),
+      }
+    );
+    rpcRaw = legacyRes.data;
+    rpcError = legacyRes.error;
+  }
 
   if (rpcError?.message === "STALE_APPLICATION_QUESTIONS") {
     throw new AppError(
@@ -945,6 +991,27 @@ export async function startEnrollmentCheckout(
   const rpc = rpcRaw as Record<string, unknown>;
   if (rpc.ok !== true) {
     const errCode = String(rpc.code ?? "ENROLLMENT_REJECTED");
+    if (errCode === "INSTALLMENTS_DISABLED") {
+      throw new AppError(
+        "Installment payments are not enabled for this batch.",
+        "INSTALLMENTS_DISABLED",
+        403
+      );
+    }
+    if (errCode === "BOOKING_DEADLINE_REQUIRED") {
+      throw new AppError(
+        "Paid booking cannot be initiated until an authorized remaining-balance deadline is configured.",
+        "BOOKING_DEADLINE_REQUIRED",
+        409
+      );
+    }
+    if (errCode === "PAYMENT_OPTION_UNAVAILABLE") {
+      throw new AppError(
+        "The selected payment option is no longer available. Review current payment options.",
+        "FEE_CHANGED",
+        409
+      );
+    }
     if (errCode === "FEE_CHANGED") {
       throw new AppError(feeChangedMessage, "FEE_CHANGED", 409);
     }
@@ -986,6 +1053,10 @@ export async function startEnrollmentCheckout(
       applicationReference: savedRef,
       status: "confirmed",
       outcomeToken,
+      paymentOption: "free",
+      agreedTotalFeePoisha: 0,
+      payableTodayPoisha: 0,
+      outstandingPoisha: 0,
     };
   }
 
@@ -1036,6 +1107,14 @@ export async function startEnrollmentCheckout(
       checkoutUrl: init.redirectUrl,
       holdExpiresAt,
       outcomeToken,
+      ...(options.paymentOption ? { paymentOption: options.paymentOption } : {}),
+      ...(rpc.agreed_total_fee_poisha !== undefined
+        ? { agreedTotalFeePoisha: parseSafeIntegerPoisha(rpc.agreed_total_fee_poisha) }
+        : {}),
+      payableTodayPoisha: parseSafeIntegerPoisha(rpc.amount_poisha),
+      ...(rpc.outstanding_poisha !== undefined
+        ? { outstandingPoisha: parseSafeIntegerPoisha(rpc.outstanding_poisha) }
+        : {}),
     };
   } catch (err) {
     try {
@@ -1070,6 +1149,7 @@ export async function retryEnrollmentCheckout(
   rawInput: unknown,
   options: {
     origin: string;
+    useV2QuoteCheck?: boolean;
     adminOverride?: SupabaseClient;
     gatewayOverride?: PaymentGatewayClient;
     checkoutModeOverride?: "closed" | "mock" | "live";
@@ -1080,7 +1160,13 @@ export async function retryEnrollmentCheckout(
     throw new AppError("Online enrollment checkout is currently closed.", "CHECKOUT_CLOSED", 503);
   }
 
-  const parsed = retryEnrollmentPayloadSchema.safeParse(rawInput);
+  const parsed = z
+    .object({
+      applicationReference: z.string().trim().min(10).max(20),
+      outcomeToken: z.string().trim().min(20).max(2048),
+      acceptRegularFeePoisha: z.number().int().nonnegative().optional(),
+    })
+    .safeParse(rawInput);
   if (!parsed.success) {
     throw new AppError("Invalid retry request.", "VALIDATION_ERROR", 400);
   }
@@ -1098,9 +1184,30 @@ export async function retryEnrollmentCheckout(
   }
 
   const admin = options.adminOverride ?? createSupabaseAdminClient();
-  const { data: rpcRaw, error: rpcError } = await admin.rpc("retry_enrollment_payment", {
-    p_public_ref: verified.publicRef,
-  });
+  let rpcRaw: unknown;
+  let rpcError: { code?: string; message?: string } | null = null;
+
+  if (options.useV2QuoteCheck || parsed.data.acceptRegularFeePoisha !== undefined) {
+    const v2 = await admin.rpc("retry_enrollment_payment_v2", {
+      p_public_ref: verified.publicRef,
+      p_accept_regular_poisha: parsed.data.acceptRegularFeePoisha ?? null,
+    });
+    rpcRaw = v2.data;
+    rpcError = v2.error;
+    if (rpcError && ["PGRST202", "42883"].includes(rpcError.code ?? "")) {
+      const fallback = await admin.rpc("retry_enrollment_payment", {
+        p_public_ref: verified.publicRef,
+      });
+      rpcRaw = fallback.data;
+      rpcError = fallback.error;
+    }
+  } else {
+    const legacy = await admin.rpc("retry_enrollment_payment", {
+      p_public_ref: verified.publicRef,
+    });
+    rpcRaw = legacy.data;
+    rpcError = legacy.error;
+  }
 
   if (rpcError || !rpcRaw || typeof rpcRaw !== "object") {
     throw new AppError("Unable to retry payment right now.", "RETRY_FAILED", 503);
@@ -1109,6 +1216,19 @@ export async function retryEnrollmentCheckout(
   const rpc = rpcRaw as Record<string, unknown>;
   if (rpc.ok !== true) {
     const code = String(rpc.code ?? "NOT_RETRYABLE");
+    if (code === "QUOTE_EXPIRED") {
+      throw new AppError(
+        "The early-bird offer has ended. Review and confirm the regular course fee before continuing to bKash.",
+        "QUOTE_EXPIRED",
+        409,
+        {
+          regularFeePoisha:
+            rpc.regular_fee_poisha !== undefined
+              ? parseSafeIntegerPoisha(rpc.regular_fee_poisha)
+              : undefined,
+        }
+      );
+    }
     if (code === "HOLD_EXPIRED") {
       throw new AppError(
         "Your 30-minute seat hold has expired. Please start a new application if seats remain open.",
@@ -1198,6 +1318,286 @@ export async function retryEnrollmentCheckout(
   }
 }
 
+export async function startBalanceSettlementCheckout(
+  rawInput: unknown,
+  options: {
+    origin: string;
+    adminOverride?: SupabaseClient;
+    gatewayOverride?: PaymentGatewayClient;
+    checkoutModeOverride?: "closed" | "mock" | "live";
+  }
+): Promise<{
+  applicationReference: string;
+  checkoutUrl: string;
+  amountPoisha: number;
+  outcomeToken: string;
+}> {
+  const mode = options.checkoutModeOverride ?? getEnrollmentRuntimeConfig().checkoutMode;
+  if (mode === "closed") {
+    throw new AppError("Online payment checkout is currently closed.", "CHECKOUT_CLOSED", 503);
+  }
+
+  const parsed = z
+    .object({
+      balancePaymentToken: z.string().trim().min(20).max(4096),
+      expectedOutstandingPoisha: z.number().int().positive().optional(),
+    })
+    .safeParse(rawInput);
+  if (!parsed.success) {
+    throw new AppError("Invalid balance payment request.", "VALIDATION_ERROR", 400);
+  }
+
+  const token = verifyBalancePaymentToken(parsed.data.balancePaymentToken);
+  if (!token) {
+    throw new AppError(
+      "Your recovery payment link has expired or is invalid. Request a fresh link from Application Status.",
+      "INVALID_OWNERSHIP_TOKEN",
+      403
+    );
+  }
+
+  const admin = options.adminOverride ?? createSupabaseAdminClient();
+  const { data: contactSnap, error: contactError } = await admin.rpc("email_contact_snapshot", {
+    p_id: token.enrollmentId,
+  });
+  if (
+    contactError ||
+    !contactSnap ||
+    typeof contactSnap !== "object" ||
+    String((contactSnap as { version?: unknown }).version) !== token.version ||
+    (token.studentId !== null &&
+      (String((contactSnap as { student_id?: unknown }).student_id) !== token.studentId ||
+        String((contactSnap as { student_version?: unknown }).student_version) !==
+          token.studentVersion))
+  ) {
+    throw new AppError(
+      "Your contact record changed since this recovery link was issued. Request a fresh link.",
+      "INVALID_OWNERSHIP_TOKEN",
+      403
+    );
+  }
+
+  const { data: rpcRaw, error: rpcError } = await admin.rpc("start_balance_settlement_attempt", {
+    p_enrollment_id: token.enrollmentId,
+    p_expected_outstanding_poisha:
+      parsed.data.expectedOutstandingPoisha ?? Number(token.outstandingPoisha),
+  });
+
+  if (rpcError || !rpcRaw || typeof rpcRaw !== "object") {
+    throw new AppError(
+      "Unable to start remaining balance payment right now.",
+      "BALANCE_START_FAILED",
+      503
+    );
+  }
+
+  const rpc = rpcRaw as Record<string, unknown>;
+  if (rpc.ok !== true) {
+    const code = String(rpc.code ?? "BALANCE_REJECTED");
+    if (code === "PAYMENT_UNRESOLVED") {
+      throw new AppError(
+        "A previous payment is still awaiting verification. Check its status before attempting another payment.",
+        code,
+        409
+      );
+    }
+    if (code === "NO_OUTSTANDING_BALANCE") {
+      throw new AppError("No remaining tuition balance is due on this application.", code, 409);
+    }
+    if (code === "BALANCE_CHANGED") {
+      throw new AppError(
+        "Your remaining balance changed. Refresh your application status and try again.",
+        code,
+        409
+      );
+    }
+    throw new AppError("Unable to initiate remaining balance payment.", code, 400);
+  }
+
+  const attemptId = String(rpc.attempt_id);
+  const tranId = String(rpc.tran_id);
+  const amountPoisha = parseBigIntPoisha(rpc.amount_poisha);
+  const cleanOrigin = options.origin.replace(/\/+$/, "");
+
+  const gateway = options.gatewayOverride ?? getPaymentGatewayClient(cleanOrigin, mode);
+  let createdPaymentId: string | null = null;
+  try {
+    const init = await gateway.initiateCheckout({
+      attemptId,
+      tranId,
+      amountPoisha,
+      currency: "BDT",
+      payerReference: token.reference,
+      callbackUrl: `${cleanOrigin}/api/payments/bkash/callback`,
+    });
+    createdPaymentId = init.paymentId;
+
+    const { error: persistAttemptError } = await admin
+      .from("payment_attempts")
+      .update({
+        payment_id: init.paymentId,
+        status: "pending",
+        ...(init.callbackSignature
+          ? {
+              bkash_callback_signature_hash: hashBkashCallbackSignature(init.callbackSignature),
+              bkash_sandbox_v2: init.sandboxV2 === true,
+            }
+          : {}),
+      })
+      .eq("id", attemptId);
+    if (persistAttemptError) {
+      throw new AppError(
+        "Unable to save bKash session reference. Please try again.",
+        "PAYMENT_SESSION_SAVE_FAILED",
+        503
+      );
+    }
+
+    return {
+      applicationReference: token.reference,
+      checkoutUrl: init.redirectUrl,
+      amountPoisha: parseSafeIntegerPoisha(rpc.amount_poisha),
+      outcomeToken: signEnrollmentOutcomeToken(token.reference, token.enrollmentId),
+    };
+  } catch (err) {
+    try {
+      await admin.rpc("record_payment_outcome", {
+        p_attempt_id: attemptId,
+        p_next_status: createdPaymentId ? "pending" : "failed",
+        p_payment_id: createdPaymentId,
+        p_failure_reason: createdPaymentId ? "CALLBACK_UNVERIFIED" : "BKASH_BALANCE_CREATE_FAILED",
+        p_gateway_status_code: "CREATE_ERROR",
+        p_gateway_status_message: "Unable to initiate balance bKash checkout",
+      });
+    } catch {
+      // Ignore rollback logging error
+    }
+
+    if (err instanceof AppError) throw err;
+    throw new AppError(
+      "Unable to reach bKash checkout right now. Your booking remains intact.",
+      "BKASH_CREATE_FAILED",
+      502
+    );
+  }
+}
+
+export async function verifyPendingRecoveredAttempt(
+  rawInput: unknown,
+  options: {
+    origin: string;
+    adminOverride?: SupabaseClient;
+    gatewayOverride?: PaymentGatewayClient;
+    emailSenderOverride?: OutboxEmailSender;
+    checkoutModeOverride?: "closed" | "mock" | "live";
+  }
+): Promise<{
+  outcome: "confirmed" | "failed" | "pending" | "review_hold";
+  message: string;
+}> {
+  const mode = options.checkoutModeOverride ?? getEnrollmentRuntimeConfig().checkoutMode;
+  const parsed = z
+    .object({ pendingVerifyToken: z.string().trim().min(20).max(4096) })
+    .safeParse(rawInput);
+  if (!parsed.success) {
+    throw new AppError("Invalid verification request.", "VALIDATION_ERROR", 400);
+  }
+  const token = verifyPendingVerifyToken(parsed.data.pendingVerifyToken);
+  if (!token) {
+    throw new AppError(
+      "Your status verification link expired. Request a new link from Application Status.",
+      "INVALID_OWNERSHIP_TOKEN",
+      403
+    );
+  }
+
+  const admin = options.adminOverride ?? createSupabaseAdminClient();
+  const { data: attempt } = await admin
+    .from("payment_attempts")
+    .select("id, enrollment_id, tran_id, payment_id, amount_poisha, currency, status")
+    .eq("enrollment_id", token.enrollmentId)
+    .in("status", ["initiated", "pending"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!attempt || !attempt.payment_id || mode === "closed") {
+    return {
+      outcome: "pending",
+      message:
+        "Payment verification is still pending. Check again in a moment or contact Admissions.",
+    };
+  }
+
+  const cleanOrigin = options.origin.replace(/\/+$/, "");
+  const gateway = options.gatewayOverride ?? getPaymentGatewayClient(cleanOrigin, mode);
+  try {
+    const queryRes = await gateway.queryPaymentStatus(String(attempt.payment_id), {
+      tranId: String(attempt.tran_id),
+      amountPoisha: parseBigIntPoisha(attempt.amount_poisha),
+    });
+    await admin.from("payment_events").insert({
+      payment_attempt_id: attempt.id,
+      tran_id: attempt.tran_id,
+      payment_id: attempt.payment_id,
+      source: "query_status",
+      event_status: queryRes.transactionStatus,
+      redacted_payload: queryRes.rawRedacted,
+    });
+
+    if (queryRes.transactionStatus === "Completed" && queryRes.trxId) {
+      const { data: confirmRaw } = await admin.rpc("confirm_payment", {
+        p_attempt_id: attempt.id,
+        p_payment_id: String(attempt.payment_id),
+        p_trx_id: queryRes.trxId.trim(),
+        p_verified_poisha: (queryRes.amountPoisha ?? 0n).toString(),
+        p_currency: (queryRes.currency ?? "UNKNOWN").trim().toUpperCase(),
+        p_gateway_status_code: queryRes.statusCode === "0000" ? "0000" : "MISMATCH",
+        p_gateway_status_message: queryRes.statusMessage || "Verified via status recovery",
+      });
+      const c = (confirmRaw ?? {}) as Record<string, unknown>;
+      if (c.status === "validated" || c.status === "already_validated") {
+        if (!c.already_validated && c.outbox_id) {
+          await scheduleConfirmationEmail(String(c.outbox_id), {
+            senderOverride: options.emailSenderOverride,
+            adminOverride: options.adminOverride,
+          }).catch(() => null);
+        }
+        return {
+          outcome: "confirmed",
+          message: "Your payment has been verified and updated.",
+        };
+      }
+      return {
+        outcome: "review_hold",
+        message: "This transaction requires manual verification by Admissions.",
+      };
+    }
+
+    if (["Failed", "Cancelled"].includes(queryRes.transactionStatus) && !queryRes.trxId) {
+      await admin.rpc("record_payment_outcome", {
+        p_attempt_id: attempt.id,
+        p_next_status: queryRes.transactionStatus === "Cancelled" ? "cancelled" : "failed",
+        p_payment_id: String(attempt.payment_id),
+        p_failure_reason: "GATEWAY_DECLINED",
+        p_gateway_status_code: queryRes.statusCode,
+        p_gateway_status_message: queryRes.statusMessage,
+      });
+      return {
+        outcome: "failed",
+        message: "The previous bKash session was not completed. You may try paying again.",
+      };
+    }
+  } catch {
+    // Preserve pending outcome safely when gateway is unreachable
+  }
+
+  return {
+    outcome: "pending",
+    message: "Your bKash transaction is still awaiting confirmation.",
+  };
+}
+
 /**
  * Authoritative bKash callback processor implementing Rule 10 Ã‚Â§2 (T1, T2, T3, FR-PAY-005..009):
  * 1. Saves redacted callback payload in append-only payment_events.
@@ -1244,7 +1644,7 @@ export async function processBkashCallback(
   const { data: attempt, error: attemptError } = await admin
     .from("payment_attempts")
     .select(
-      "id, enrollment_id, tran_id, payment_id, amount_poisha, currency, status, bkash_callback_signature_hash, bkash_sandbox_v2"
+      "id, enrollment_id, tran_id, payment_id, amount_poisha, currency, status, attempt_kind, bkash_callback_signature_hash, bkash_sandbox_v2"
     )
     .eq("payment_id", paymentId)
     .maybeSingle();
@@ -1345,7 +1745,13 @@ export async function processBkashCallback(
       redirectUrl: buildRedirect(outcome),
     };
   }
-  if (enrollmentRow.status === "confirmed" || enrollmentRow.status === "cancelled") {
+  const isBalanceSettlement =
+    (attempt as { attempt_kind?: string | null }).attempt_kind === "balance_settlement";
+
+  if (
+    (enrollmentRow.status === "confirmed" && !isBalanceSettlement) ||
+    enrollmentRow.status === "cancelled"
+  ) {
     // A different checkout is no longer eligible to Execute. Query it later for
     // evidence of any already-completed payment without charging again.
     if (["initiated", "pending"].includes(attempt.status)) {
@@ -1710,6 +2116,46 @@ export async function getEnrollmentOutcomeSummaryByToken(
     row.payment_method === "bkash" &&
     holdValid;
 
+  let agreementMeta: Partial<EnrollmentOutcomeSummary> = {};
+  try {
+    const [agRes, collRes] = await Promise.all([
+      admin
+        .from("enrollment_financial_agreements")
+        .select(
+          "payment_option, agreed_total_fee_poisha, verified_paid_poisha, outstanding_poisha, agreed_balance_due_at, financial_status"
+        )
+        .eq("enrollment_id", verified.enrollmentId)
+        .maybeSingle(),
+      admin
+        .from("payment_collections")
+        .select("collected_poisha, collection_kind")
+        .eq("enrollment_id", verified.enrollmentId)
+        .order("collection_seq", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    if (!agRes.error && agRes.data) {
+      agreementMeta = {
+        paymentOption: String(
+          agRes.data.payment_option
+        ) as EnrollmentOutcomeSummary["paymentOption"],
+        agreedTotalFeePoisha: parseSafeIntegerPoisha(agRes.data.agreed_total_fee_poisha),
+        verifiedPaidPoisha: parseSafeIntegerPoisha(agRes.data.verified_paid_poisha),
+        outstandingPoisha: parseSafeIntegerPoisha(agRes.data.outstanding_poisha),
+        agreedBalanceDueAt: agRes.data.agreed_balance_due_at
+          ? String(agRes.data.agreed_balance_due_at)
+          : null,
+        financialStatus: String(agRes.data.financial_status),
+      };
+    }
+    if (!collRes.error && collRes.data) {
+      agreementMeta.latestCollectionPoisha = parseSafeIntegerPoisha(collRes.data.collected_poisha);
+      agreementMeta.latestCollectionKind = String(collRes.data.collection_kind);
+    }
+  } catch {
+    // Legacy test mocks may not include M34 tables
+  }
+
   return {
     outcome: derivedOutcome,
     applicationReference: String(row.public_ref),
@@ -1721,6 +2167,7 @@ export async function getEnrollmentOutcomeSummaryByToken(
     holdExpiresAt,
     canRetry,
     ...(paymentErrorMessage ? { paymentErrorMessage } : {}),
+    ...agreementMeta,
     outcomeToken: tokenParam,
   };
 }

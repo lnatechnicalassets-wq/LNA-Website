@@ -76,6 +76,14 @@ export interface EnrollmentOutcomeSummary {
   canRetry: boolean;
   paymentErrorMessage?: string;
   outcomeToken: string;
+  paymentOption?: "free" | "booking" | "full_payment" | "installment" | "manual_staff" | "waiver";
+  agreedTotalFeePoisha?: number;
+  verifiedPaidPoisha?: number;
+  outstandingPoisha?: number;
+  agreedBalanceDueAt?: string | null;
+  financialStatus?: string;
+  latestCollectionPoisha?: number;
+  latestCollectionKind?: string;
 }
 
 export interface EnrollmentState {

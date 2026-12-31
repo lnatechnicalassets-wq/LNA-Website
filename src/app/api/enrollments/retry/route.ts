@@ -52,12 +52,18 @@ export async function POST(request: NextRequest) {
   try {
     const result = await retryEnrollmentCheckout(body, {
       origin: resolveSafeAppOrigin(request),
+      useV2QuoteCheck: true,
     });
     return NextResponse.json({ ok: true, ...result }, { status: 200, headers: noStoreHeaders });
   } catch (err) {
     if (err instanceof AppError) {
       return NextResponse.json(
-        { ok: false, code: err.code, message: err.message },
+        {
+          ok: false,
+          code: err.code,
+          message: err.message,
+          ...(err.details && typeof err.details === "object" ? err.details : {}),
+        },
         { status: err.statusCode, headers: noStoreHeaders }
       );
     }
