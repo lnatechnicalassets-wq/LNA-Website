@@ -247,15 +247,10 @@ UPDATE public.enrollment_financial_agreements
 SET verified_paid_poisha = 100000, outstanding_poisha = 1150000, financial_status = 'booking_confirmed'
 WHERE enrollment_id = (SELECT id FROM public.enrollments WHERE public_ref = 'LNA-PR34-0005');
 
-INSERT INTO public.students (id, full_name, email, phone)
-VALUES ('f3400000-0000-4000-8000-000000000077', 'Booking Guard Student', 'booking-guard@example.invalid', '01799003406');
-INSERT INTO public.student_contacts (student_id, email, phone)
-VALUES ('f3400000-0000-4000-8000-000000000077', 'booking-guard@example.invalid', '01799003406')
-ON CONFLICT DO NOTHING;
-INSERT INTO public.student_enrollment_links (student_id, enrollment_id)
-VALUES ('f3400000-0000-4000-8000-000000000077', (SELECT id FROM public.enrollments WHERE public_ref = 'LNA-PR34-0005'));
+SET LOCAL ROLE service_role;
 
 -- Archived dev fixture whose agreement already has verified_paid_poisha > 0
+RESET ROLE;
 INSERT INTO public.enrollments (id, public_ref, course_id, batch_id, full_name, email, phone, payment_method, payment_status, base_fee_poisha, payable_poisha, status, archived_at, is_dev_fixture, fixture_label)
 VALUES ('f3400000-0000-4000-8000-000000000012', 'LNA-PR34-0006', 'f3400000-0000-4000-8000-000000000002', 'f3400000-0000-4000-8000-000000000003', 'Dev Paid Guard', 'dev-paid-guard@example.invalid', '01799003407', 'bkash', 'pending_verification', 1250000, 1250000, 'cancelled', now(), true, 'red-team fixture');
 UPDATE public.enrollment_financial_agreements
@@ -270,8 +265,11 @@ SELECT is(
   'Super Admin cannot purge fully paid enrollment with collections/receipts'
 );
 SELECT is(
-  (SELECT public.purge_staff_student('f3400000-0000-4000-8000-000000000001', id, updated_at, email)
-   FROM public.students WHERE id = 'f3400000-0000-4000-8000-000000000077'),
+  (SELECT public.purge_staff_student('f3400000-0000-4000-8000-000000000001', s.id, s.updated_at, s.email)
+   FROM public.student_enrollment_links l
+   JOIN public.students s ON s.id = l.student_id
+   JOIN public.enrollments e ON e.id = l.enrollment_id
+   WHERE e.public_ref = 'LNA-PR34-0005'),
   'PAYMENT_PROTECTED',
   'Super Admin student purge refuses to delete a linked booking_confirmed agreement'
 );
