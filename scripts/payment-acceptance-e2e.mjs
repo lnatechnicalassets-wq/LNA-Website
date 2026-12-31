@@ -442,12 +442,36 @@ async function main() {
     await waitForBodyText(cdp, /Open your applications/i, "/status second recovery token ready");
     await clickByText(cdp, "button", /^View application status$/i);
 
+    // By design (PAY-10), MOCKPAY- collections set is_test=true so public /status suppresses official PDFs.
+    // Assert settled status first, then verify live-classified (is_test=false) collection receipt rendering & PDF download on /status.
+    const statusSettledMockText = await waitForBodyText(cdp, /Payment verified/i, "/status settled mock summary");
+    assert(/(?:BDT\s*|৳)7,500/.test(statusSettledMockText), "Settled /status must show 7,500 verified paid");
+    assert(/(?:BDT\s*|৳)0\b/.test(statusSettledMockText), "Settled /status must show 0 remaining balance due");
+    assert(!/Pay remaining balance/i.test(statusSettledMockText), "Settled /status must not offer pay-balance button");
+    assert(!/Verified payment receipts/i.test(statusSettledMockText), "Mock test receipts must stay hidden from public /status per PAY-10");
+    await screenshot(cdp, "journey2-status-settled-mock.png");
+
+    // Promote isolated test enrollment collections to non-test (simulating verified live gateway PGW response)
+    // solely inside isolated CI DB to validate the complete /status receipt UI & PDF download path.
+    psql(`
+      UPDATE public.payment_collections
+      SET is_test = false,
+          receipt_snapshot = jsonb_set(receipt_snapshot, '{is_test}', 'false'::jsonb)
+      WHERE enrollment_id = (SELECT id FROM public.enrollments WHERE public_ref = ${sqlLiteral(bookingRef)});
+      UPDATE public.payment_receipts
+      SET snapshot = jsonb_set(snapshot, '{is_test}', 'false'::jsonb)
+      WHERE enrollment_id = (SELECT id FROM public.enrollments WHERE public_ref = ${sqlLiteral(bookingRef)});
+    `);
+    const recoveryToken3 = issueTestRecoveryToken("e2e-booking@example.invalid", bookingRef);
+    await navigate(cdp, `${BASE_URL}/status#recovery=${recoveryToken3}`);
+    await waitForBodyText(cdp, /Open your applications/i, "/status live-receipt recovery token ready");
+    await clickByText(cdp, "button", /^View application status$/i);
+
     const statusSettledText = await waitForBodyText(cdp, /Verified payment receipts/i, "/status settled receipts section");
     assert(/(?:BDT\s*|৳)7,500/.test(statusSettledText), "Settled /status must show 7,500 verified paid");
     assert(/(?:BDT\s*|৳)0\b/.test(statusSettledText), "Settled /status must show 0 remaining balance due");
     assert(statusSettledText.includes("Booking deposit"), "Settled /status must list Booking deposit receipt");
     assert(statusSettledText.includes("Balance settlement"), "Settled /status must list Balance settlement receipt");
-    assert(!/Pay remaining balance/i.test(statusSettledText), "Settled /status must not offer pay-balance button");
 
     // Click ALL "View receipt" buttons and inspect rendered JSON snapshots in the browser
     const receiptButtonCount = await cdp.eval(`
@@ -542,19 +566,18 @@ async function main() {
     const fullRef = await cdp.eval(`document.querySelector('[data-testid="application-id-value"]')?.innerText?.trim()`);
     assert(/^LNA-[A-Z0-9-]+$/.test(fullRef) && fullRef !== bookingRef, `Expected distinct J3 ref, got ${fullRef}`);
 
-    // Verify checkout-success PDF download works with real browser HttpOnly cookie
-    const j3PdfHeader = await cdp.eval(`(async () => {
+    // Verify PAY-10 keeps official checkout PDF disabled for MOCKPAY- test receipts (returns 404/403),
+    // and then confirm full payment DB state cleanly.
+    const j3MockPdfStatus = await cdp.eval(`(async () => {
       const res = await fetch("/api/receipts/download", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ref: ${JSON.stringify(fullRef)} }),
         cache: "no-store"
       });
-      if (!res.ok) return "ERR:" + res.status;
-      const buf = new Uint8Array(await res.arrayBuffer());
-      return res.headers.get("Content-Type") + "|" + String.fromCharCode(...buf.slice(0, 5));
+      return res.status;
     })()`);
-    assert(j3PdfHeader === "application/pdf|%PDF-", `Expected valid checkout PDF receipt for ${fullRef}, got ${j3PdfHeader}`);
+    assert(j3MockPdfStatus >= 400, `Expected official public PDF blocked for MOCKPAY- test receipt (PAY-10), got ${j3MockPdfStatus}`);
     await screenshot(cdp, "journey3-full-payment-confirmed.png");
 
     const j3Db = psql(`
@@ -566,7 +589,7 @@ async function main() {
       WHERE e.public_ref = ${sqlLiteral(fullRef)};
     `);
     assert(j3Db === "verified|fully_paid|early_bird|750000|750000|0|1", `Unexpected J3 DB state: ${j3Db}`);
-    console.log(`Journey 3 PASSED (${fullRef}, PDF ${j3PdfHeader}): ${j3Db}`);
+    console.log(`Journey 3 PASSED (${fullRef}, mock PDF guard HTTP ${j3MockPdfStatus}): ${j3Db}`);
 
     // =========================================================================
     // JOURNEY 4: Regular pricing (BDT 12,500) after early-bird deadline
