@@ -484,8 +484,16 @@ async function main() {
         .forEach((b) => b.click())
     `);
     await waitFor(async () => {
-      const txt = await cdp.eval(`document.body.innerText`);
-      return /(?:BDT\s*|৳)1,000/.test(txt) && /(?:BDT\s*|৳)6,500/.test(txt) && (txt.match(/LNA-R-/g) || []).length >= 2;
+      const state = await cdp.eval(`(() => {
+        const txt = document.body.innerText;
+        const downloadCount = Array.from(document.querySelectorAll("button")).filter((b) => /Download PDF/i.test(b.innerText)).length;
+        return {
+          hasAmounts: /(?:BDT\\s*|৳)1,000/.test(txt) && /(?:BDT\\s*|৳)6,500/.test(txt),
+          receiptCount: (txt.match(/LNA-R-/g) || []).length,
+          downloadCount,
+        };
+      })()`);
+      return Boolean(state && state.hasAmounts && state.receiptCount >= 2 && state.downloadCount === 2);
     }, "both live collection receipts rendered");
 
     // Verify both Download PDF buttons fetch valid application/pdf (%PDF-) documents through the UI
@@ -500,13 +508,13 @@ async function main() {
       URL.revokeObjectURL = () => {};
       try {
         const btns = Array.from(document.querySelectorAll("button")).filter((b) => /Download PDF/i.test(b.innerText));
-        for (const btn of btns) {
-          btn.click();
-          await new Promise((r) => setTimeout(r, 400));
-        }
-        const deadline = Date.now() + 10000;
-        while (captured.length < btns.length && Date.now() < deadline) {
-          await new Promise((r) => setTimeout(r, 150));
+        for (let i = 0; i < btns.length; i += 1) {
+          const targetCount = captured.length + 1;
+          btns[i].click();
+          const btnDeadline = Date.now() + 20000;
+          while (captured.length < targetCount && Date.now() < btnDeadline) {
+            await new Promise((r) => setTimeout(r, 150));
+          }
         }
         const out = [];
         for (const blob of captured) {
