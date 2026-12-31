@@ -389,7 +389,7 @@ async function main() {
     await screenshot(cdp, "journey1-step2-booking-form.png");
 
     await clickByText(cdp, "button[type='submit']", /Continue to bKash\s*·\s*BDT 1,000/i);
-    await completeMockCheckout(cdp, "BDT 1,000");
+    await completeMockCheckout(cdp, "BDT 1000.00");
 
     const j1OutcomeText = await waitForBodyText(cdp, /Booking confirmed\./i, "Journey 1 outcome heading");
     assert(j1OutcomeText.includes("BDT 1,000"), "Outcome must show BDT 1,000 paid");
@@ -428,7 +428,7 @@ async function main() {
     await screenshot(cdp, "journey2-status-booking-due.png");
 
     await clickByText(cdp, "button", /Pay remaining balance\s*·\s*BDT 6,500/i);
-    await completeMockCheckout(cdp, "BDT 6,500");
+    await completeMockCheckout(cdp, "BDT 6500.00");
 
     const j2OutcomeText = await waitForBodyText(cdp, /Tuition balance settled\./i, "Journey 2 settlement outcome");
     assert(j2OutcomeText.includes("BDT 6,500"), "Settlement outcome must show BDT 6,500 received");
@@ -534,7 +534,7 @@ async function main() {
       whatsapp: "01799110002",
     });
     await clickByText(cdp, "button[type='submit']", /Continue to bKash\s*·\s*BDT 7,500/i);
-    await completeMockCheckout(cdp, "BDT 7,500");
+    await completeMockCheckout(cdp, "BDT 7500.00");
 
     const j3OutcomeText = await waitForBodyText(cdp, /Enrollment confirmed\./i, "Journey 3 outcome heading");
     assert(j3OutcomeText.includes("BDT 7,500"), "J3 outcome must show BDT 7,500 paid");
@@ -593,7 +593,7 @@ async function main() {
       whatsapp: "01799110003",
     });
     await clickByText(cdp, "button[type='submit']", /Continue to bKash\s*·\s*BDT 12,500/i);
-    await completeMockCheckout(cdp, "BDT 12,500");
+    await completeMockCheckout(cdp, "BDT 12500.00");
 
     const j4OutcomeText = await waitForBodyText(cdp, /Enrollment confirmed\./i, "Journey 4 outcome heading");
     assert(j4OutcomeText.includes("BDT 12,500"), "J4 outcome must show BDT 12,500 paid");
