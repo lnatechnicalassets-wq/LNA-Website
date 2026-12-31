@@ -419,15 +419,15 @@ async function main() {
     await waitForBodyText(cdp, /Open your applications/i, "/status recovery token ready");
     await clickByText(cdp, "button", /^View application status$/i);
 
-    const statusBookingText = await waitForBodyText(cdp, /Pay remaining balance\s*·\s*BDT 6,500/i, "/status recovered booking details");
+    const statusBookingText = await waitForBodyText(cdp, /Pay remaining balance\s*·\s*(?:BDT\s*|৳)6,500/i, "/status recovered booking details");
     assert(statusBookingText.includes(bookingRef), "/status must show booking ref");
     assert(statusBookingText.includes("Early-bird booking"), "/status must show Early-bird booking");
-    assert(statusBookingText.includes("BDT 7,500"), "/status must show BDT 7,500 agreed fee");
-    assert(statusBookingText.includes("BDT 1,000"), "/status must show BDT 1,000 verified paid");
-    assert(statusBookingText.includes("BDT 6,500"), "/status must show BDT 6,500 balance due");
+    assert(/(?:BDT\s*|৳)7,500/.test(statusBookingText), "/status must show 7,500 agreed fee");
+    assert(/(?:BDT\s*|৳)1,000/.test(statusBookingText), "/status must show 1,000 verified paid");
+    assert(/(?:BDT\s*|৳)6,500/.test(statusBookingText), "/status must show 6,500 balance due");
     await screenshot(cdp, "journey2-status-booking-due.png");
 
-    await clickByText(cdp, "button", /Pay remaining balance\s*·\s*BDT 6,500/i);
+    await clickByText(cdp, "button", /Pay remaining balance\s*·\s*(?:BDT\s*|৳)6,500/i);
     await completeMockCheckout(cdp, "BDT 6500.00");
 
     const j2OutcomeText = await waitForBodyText(cdp, /Tuition balance settled\./i, "Journey 2 settlement outcome");
@@ -443,8 +443,8 @@ async function main() {
     await clickByText(cdp, "button", /^View application status$/i);
 
     const statusSettledText = await waitForBodyText(cdp, /Verified payment receipts/i, "/status settled receipts section");
-    assert(statusSettledText.includes("BDT 7,500"), "Settled /status must show BDT 7,500 verified paid");
-    assert(statusSettledText.includes("BDT 0"), "Settled /status must show BDT 0 remaining balance due");
+    assert(/(?:BDT\s*|৳)7,500/.test(statusSettledText), "Settled /status must show 7,500 verified paid");
+    assert(/(?:BDT\s*|৳)0\b/.test(statusSettledText), "Settled /status must show 0 remaining balance due");
     assert(statusSettledText.includes("Booking deposit"), "Settled /status must list Booking deposit receipt");
     assert(statusSettledText.includes("Balance settlement"), "Settled /status must list Balance settlement receipt");
     assert(!/Pay remaining balance/i.test(statusSettledText), "Settled /status must not offer pay-balance button");
@@ -461,7 +461,7 @@ async function main() {
     `);
     await waitFor(async () => {
       const txt = await cdp.eval(`document.body.innerText`);
-      return txt.includes("BDT 1,000") && txt.includes("BDT 6,500") && (txt.match(/LNA-R-/g) || []).length >= 2;
+      return /(?:BDT\s*|৳)1,000/.test(txt) && /(?:BDT\s*|৳)6,500/.test(txt) && (txt.match(/LNA-R-/g) || []).length >= 2;
     }, "both live collection receipts rendered");
 
     // Verify both Download PDF buttons fetch valid application/pdf (%PDF-) documents through the UI
