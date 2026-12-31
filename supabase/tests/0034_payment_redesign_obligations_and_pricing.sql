@@ -229,14 +229,7 @@ SELECT is(
   'Verified paid enrollment with collections/receipts is payment_protected in delete eligibility'
 );
 
-INSERT INTO auth.users (id, email)
-VALUES ('f3400000-0000-4000-8000-000000000099', 'super-admin-pr34@example.invalid')
-ON CONFLICT (id) DO NOTHING;
-INSERT INTO public.profiles (id, email, full_name, role, account_state)
-VALUES ('f3400000-0000-4000-8000-000000000099', 'super-admin-pr34@example.invalid', 'Red Team Super Admin', 'super_admin', 'active')
-ON CONFLICT (id) DO NOTHING;
-
--- Confirmed booking (BDT 1,000 paid, BDT 6,500 due) with linked student profile
+-- Confirmed booking (BDT 1,000 paid, BDT 11,500 due) with linked student profile
 SELECT is(
   (SELECT public.start_public_enrollment_v2(
     'pr34-course', 'pr34-batch-1', 'LNA-PR34-0005', 'Booking Purge Guard', 'booking-guard@example.invalid', '01799003406',
@@ -245,6 +238,8 @@ SELECT is(
   'true',
   'Starts enrollment for red-team cascade purge test'
 );
+
+RESET ROLE;
 UPDATE public.enrollments
 SET payment_status = 'booking_confirmed', verified_at = now(), confirmed_at = now(), status = 'confirmed'
 WHERE public_ref = 'LNA-PR34-0005';
@@ -259,28 +254,29 @@ VALUES ('f3400000-0000-4000-8000-000000000077', 'booking-guard@example.invalid',
 INSERT INTO public.student_enrollment_links (student_id, enrollment_id)
 VALUES ('f3400000-0000-4000-8000-000000000077', (SELECT id FROM public.enrollments WHERE public_ref = 'LNA-PR34-0005'));
 
-SELECT is(
-  (SELECT public.purge_staff_admission('f3400000-0000-4000-8000-000000000099', id, updated_at, public_ref)
-   FROM public.enrollments WHERE public_ref = 'LNA-PR34-0002'),
-  'PAYMENT_PROTECTED',
-  'Super Admin cannot purge fully paid enrollment with collections/receipts'
-);
-SELECT is(
-  (SELECT public.purge_staff_student('f3400000-0000-4000-8000-000000000099', id, updated_at, email)
-   FROM public.students WHERE id = 'f3400000-0000-4000-8000-000000000077'),
-  'PAYMENT_PROTECTED',
-  'Super Admin student purge refuses to delete a linked booking_confirmed agreement'
-);
-
--- Even if marked is_dev_fixture + archived, an agreement with verified_paid_poisha > 0 blocks purge_staff_dev_admission
+-- Archived dev fixture whose agreement already has verified_paid_poisha > 0
 INSERT INTO public.enrollments (id, public_ref, course_id, batch_id, full_name, email, phone, payment_method, payment_status, base_fee_poisha, payable_poisha, status, archived_at, is_dev_fixture, fixture_label)
 VALUES ('f3400000-0000-4000-8000-000000000012', 'LNA-PR34-0006', 'f3400000-0000-4000-8000-000000000002', 'f3400000-0000-4000-8000-000000000003', 'Dev Paid Guard', 'dev-paid-guard@example.invalid', '01799003407', 'bkash', 'pending_verification', 1250000, 1250000, 'cancelled', now(), true, 'red-team fixture');
 UPDATE public.enrollment_financial_agreements
 SET verified_paid_poisha = 100000, outstanding_poisha = 1150000, financial_status = 'booking_confirmed'
 WHERE enrollment_id = 'f3400000-0000-4000-8000-000000000012';
+SET LOCAL ROLE service_role;
 
 SELECT is(
-  (SELECT public.purge_staff_dev_admission('f3400000-0000-4000-8000-000000000099', id, updated_at, public_ref)
+  (SELECT public.purge_staff_admission('f3400000-0000-4000-8000-000000000001', id, updated_at, public_ref)
+   FROM public.enrollments WHERE public_ref = 'LNA-PR34-0002'),
+  'PAYMENT_PROTECTED',
+  'Super Admin cannot purge fully paid enrollment with collections/receipts'
+);
+SELECT is(
+  (SELECT public.purge_staff_student('f3400000-0000-4000-8000-000000000001', id, updated_at, email)
+   FROM public.students WHERE id = 'f3400000-0000-4000-8000-000000000077'),
+  'PAYMENT_PROTECTED',
+  'Super Admin student purge refuses to delete a linked booking_confirmed agreement'
+);
+
+SELECT is(
+  (SELECT public.purge_staff_dev_admission('f3400000-0000-4000-8000-000000000001', id, updated_at, public_ref)
    FROM public.enrollments WHERE public_ref = 'LNA-PR34-0006'),
   'PROTECTED',
   'Dev fixture purge cannot delete an archived record when financial agreement has paid balance'
